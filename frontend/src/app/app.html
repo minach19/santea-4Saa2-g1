@@ -1,0 +1,257 @@
+<div class="page-shell">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Santea, accueil">
+      <span class="brand-mark">S</span>
+      <span>santea<span class="brand-dot">.</span></span>
+    </a>
+   
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">ESPACE PERSONNEL</p>
+        <h1>Votre santé,<br /><span>au quotidien.</span></h1>
+        <p class="intro-copy">Enregistrez votre journée, choisissez vos symptômes et consultez votre historique de santé.</p>
+      </div>
+     
+    </section>
+
+    @if (notice()) {
+      <div class="notice" [class.notice-error]="noticeType() === 'error'" role="status">
+        <span>{{ notice() }}</span>
+        <button type="button" class="notice-close" aria-label="Fermer" (click)="notice.set('')">×</button>
+      </div>
+    }
+
+    <section class="dashboard-grid">
+      <article class="card entry-card" #entryFormCard>
+        <div class="card-heading">
+          <div class="heading-icon">01</div>
+          <div>
+            <p class="eyebrow">{{ editingEntryId() !== null ? 'MODIFICATION' : 'NOUVELLE ENTRÉE' }}</p>
+            <h2>{{ editingEntryId() !== null ? 'Modifier la journée' : 'Journée de santé' }}</h2>
+          </div>
+        </div>
+
+        <form (ngSubmit)="createEntry()" #entryForm="ngForm">
+          <div class="form-grid">
+            
+            <label>
+              <span>Date <b>*</b></span>
+              <input type="date" name="date" required [(ngModel)]="entry.date" />
+            </label>
+            <label>
+              <span>Poids <small>kg</small></span>
+              <input type="number" name="poids" min="0" step="0.1" placeholder="Ex. 68.5" [(ngModel)]="entry.poids" />
+            </label>
+            <label>
+              <span>Taille <small>cm</small></span>
+              <input type="number" name="taille" min="0" step="0.1" placeholder="Ex. 172" [(ngModel)]="entry.taille" />
+            </label>
+            <label>
+              <span>Tension systolique</span>
+              <input type="number" name="tensionSystolique" placeholder="Ex. 120" [(ngModel)]="entry.tensionSystolique" />
+            </label>
+            <label>
+              <span>Tension diastolique</span>
+              <input type="number" name="tensionDiastolique" placeholder="Ex. 80" [(ngModel)]="entry.tensionDiastolique" />
+            </label>
+            <label>
+              <span>Eau bue <small>ml</small></span>
+              <input type="number" name="eauBue" min="0" placeholder="Ex. 1500" [(ngModel)]="entry.eauBue" />
+            </label>
+            <label>
+              <span>Calories</span>
+              <input type="number" name="calories" min="0" placeholder="Ex. 2000" [(ngModel)]="entry.calories" />
+            </label>
+            <label>
+              <span>Symptôme du jour</span>
+              <select name="symptomeId" [(ngModel)]="selectedSymptomId" [disabled]="editingEntryId() !== null || loadingSymptoms() || symptoms().length === 0">
+                @if (editingEntryId() !== null) {
+                  <option [ngValue]="null">Symptômes associés conservés</option>
+                } @else if (loadingSymptoms()) {
+                  <option [ngValue]="null">Chargement des symptômes…</option>
+                } @else if (symptoms().length === 0) {
+                  <option [ngValue]="null">Aucun symptôme disponible</option>
+                } @else {
+                  <option [ngValue]="null">Aucun symptôme</option>
+                }
+                @for (symptom of symptoms(); track symptom.id) {
+                  <option [ngValue]="symptom.id">{{ symptom.nomSymptome }}</option>
+                }
+              </select>
+            </label>
+            @if (editingEntryId() !== null) {
+              <p class="form-hint full-width">Les symptômes associés à cette journée ne sont pas modifiés ici.</p>
+            } @else if (selectedSymptomId !== null) {
+              <label>
+                <span>Intensité</span>
+                <select name="symptomIntensity" [(ngModel)]="symptomIntensity">
+                  <option value="Légère">Légère</option>
+                  <option value="Modérée">Modérée</option>
+                  <option value="Forte">Forte</option>
+                </select>
+              </label>
+            }
+            <label>
+              <span>Sommeil</span>
+              <input type="text" name="sommeil" placeholder="Ex. 7 h 30" [(ngModel)]="entry.sommeil" />
+            </label>
+            <label>
+              <span>Activité physique</span>
+              <select name="activitePhysique" [(ngModel)]="entry.activitePhysique">
+                <option [ngValue]="null">Choisir une activité</option>
+                <option value="Aucune">Aucune</option>
+                <option value="Marche">Marche</option>
+                <option value="Course à pied">Course à pied</option>
+                <option value="Vélo">Vélo</option>
+                <option value="Natation">Natation</option>
+                <option value="Musculation">Musculation</option>
+                <option value="Yoga ou étirements">Yoga ou étirements</option>
+                <option value="Autre activité">Autre activité</option>
+              </select>
+            </label>
+            <label>
+              <span>Humeur</span>
+              <select name="humeur" [(ngModel)]="entry.humeur">
+                <option [ngValue]="null">Choisir une humeur</option>
+                <option value="Très bonne">Très bonne</option>
+                <option value="Bonne">Bonne</option>
+                <option value="Neutre">Neutre</option>
+                <option value="Mauvaise">Mauvaise</option>
+                <option value="Très mauvaise">Très mauvaise</option>
+              </select>
+            </label>
+            <label>
+              <span>Stress</span>
+              <select name="stress" [(ngModel)]="entry.stress">
+                <option [ngValue]="null">Choisir un niveau de stress</option>
+                <option value="Très faible">Très faible</option>
+                <option value="Faible">Faible</option>
+                <option value="Modéré">Modéré</option>
+                <option value="Élevé">Élevé</option>
+                <option value="Très élevé">Très élevé</option>
+              </select>
+            </label>
+            <label class="full-width">
+              <span>Alimentation</span>
+              <select name="alimentation" [(ngModel)]="entry.alimentation">
+                <option [ngValue]="null">Choisir une option</option>
+                <option value="Équilibrée">Équilibrée</option>
+                <option value="Plutôt équilibrée">Plutôt équilibrée</option>
+                <option value="Peu équilibrée">Peu équilibrée</option>
+                <option value="Riche en fruits et légumes">Riche en fruits et légumes</option>
+                <option value="Riche en sucre ou en gras">Riche en sucre ou en gras</option>
+                <option value="Repas sauté">Repas sauté</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="primary-button" type="submit" [disabled]="entryForm.invalid || savingEntry()">
+              {{ savingEntry() ? 'Enregistrement…' : editingEntryId() !== null ? 'Enregistrer les modifications' : 'Enregistrer la journée' }}
+              <span aria-hidden="true">→</span>
+            </button>
+            @if (editingEntryId() !== null) {
+              <button class="cancel-button" type="button" [disabled]="savingEntry()" (click)="cancelEdit()">Annuler</button>
+            }
+          </div>
+        </form>
+      </article>
+
+      
+    </section>
+
+    <section class="card history-card">
+      <div class="history-heading">
+        <div class="card-heading">
+          <div class="heading-icon">03</div>
+          <div>
+            <p class="eyebrow">VOTRE SUIVI</p>
+            <h2>Historique de santé</h2>
+          </div>
+        </div>
+        <button class="refresh-button" type="button" (click)="loadEntries()" [disabled]="loadingEntries()">
+          {{ loadingEntries() ? 'Actualisation…' : 'Actualiser' }} <span aria-hidden="true">↻</span>
+        </button>
+      </div>
+
+      @if (loadingEntries()) {
+        <p class="empty-state history-empty">Chargement de l’historique…</p>
+      } @else if (entries().length === 0) {
+        <p class="empty-state history-empty">Aucune journée trouvée pour l’utilisateur {{ entry.userId }}. Ajoutez-en une avec le formulaire ci-dessus.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Symptômes du jour</th>
+                <th>Poids</th>
+                <th>IMC</th>
+                <th>Tension</th>
+                <th>Eau</th>
+                <th>Activité</th>
+                <th>Humeur</th>
+                <th>Stress</th>
+                <th>Alimentation</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of entries(); track item.id) {
+                <tr>
+                  <td><strong>{{ item.date }}</strong></td>
+                  <td>
+                    @if (item.symptomesQuotidiens?.length) {
+                      <div class="daily-symptoms">
+                        @for (dailySymptom of item.symptomesQuotidiens; track dailySymptom.id) {
+                          <span class="daily-symptom">
+                            {{ dailySymptom.symptome?.nomSymptome || 'Symptôme' }}
+                            @if (dailySymptom.intensite) {
+                              <small>{{ dailySymptom.intensite }}</small>
+                            }
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="no-symptom">Aucun</span>
+                    }
+                  </td>
+                  <td>{{ item.poids != null ? item.poids + ' kg' : '—' }}</td>
+                  <td>{{ item.imc ?? (isImcPending(item) ? 'Calcul…' : '—') }}</td>
+                  <td>{{ item.tensionSystolique != null && item.tensionDiastolique != null ? item.tensionSystolique + '/' + item.tensionDiastolique : '—' }}</td>
+                  <td>{{ item.eauBue != null ? item.eauBue + ' ml' : '—' }}</td>
+                  <td>{{ item.activitePhysique || '—' }}</td>
+                  <td>{{ item.humeur || '—' }}</td>
+                  <td>{{ item.stress || '—' }}</td>
+                  <td>{{ item.alimentation || '—' }}</td>
+                  <td>
+                    @if (deleteConfirmationId() === item.id) {
+                      <div class="row-actions row-confirm">
+                        <span>Supprimer ?</span>
+                        <button class="confirm-delete-button" type="button" [disabled]="deletingEntryId() === item.id" (click)="confirmDelete(item)">
+                          {{ deletingEntryId() === item.id ? 'Suppression…' : 'Confirmer' }}
+                        </button>
+                        <button class="cancel-delete-button" type="button" [disabled]="deletingEntryId() === item.id" (click)="cancelDelete()">Annuler</button>
+                      </div>
+                    } @else {
+                      <div class="row-actions">
+                        <button class="edit-button" type="button" [disabled]="item.id === undefined || deletingEntryId() === item.id" (click)="editEntry(item)">Modifier</button>
+                        <button class="delete-button" type="button" [disabled]="item.id === undefined || deletingEntryId() === item.id" (click)="requestDelete(item)">Supprimer</button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <footer>
+      <span>SANTEA · VOTRE SUIVI SANTÉ</span>
+    </footer>
+  </main>
+</div>

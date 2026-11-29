@@ -1,5 +1,6 @@
 package com.santea.servicesantequotidienne.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,6 +27,7 @@ public class SymptomeQuotidien {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "journee_sante_id", nullable = false)
+    @JsonIgnore
     private JourneeSante journeeSante;
 
     @ManyToOne(fetch = FetchType.EAGER)
