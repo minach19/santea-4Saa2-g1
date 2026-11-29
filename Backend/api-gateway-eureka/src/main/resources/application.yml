@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Pas de routes automatiques : seuls les services declares ci-dessous sont exposes.
+          discovery:
+            locator:
+              enabled: false
+          routes:
+            # Coaching Sportif : le chemin est transmis tel quel (pas de StripPrefix).
+            - id: coaching-service
+              uri: lb://coaching-service
+              predicates:
+                - Path=/api/coaching/**
+              filters:
+                # Remplace l'adresse interne du service par celle de la Gateway dans Location (reponses 201).
+                # hostValue est FIXE par configuration : rien n'est lu dans les en-tetes du client
+                # (Host, Forwarded, X-Forwarded-*), donc l'adresse ne peut pas etre falsifiee.
+                # Variable GATEWAY_PUBLIC_HOST pour une autre adresse publique (ex. 192.168.1.20:8080).
+                - name: RewriteLocationResponseHeader
+                  args:
+                    stripVersion: NEVER_STRIP
+                    hostValue: ${GATEWAY_PUBLIC_HOST:localhost:8080}
+            # Pour ajouter un microservice, recopier ce bloc :
+            # - id: nom-service
+            #   uri: lb://nom-service
+            #   predicates:
+            #     - Path=/api/nom/**
+
+# Serveur Eureka commun ; autre adresse possible via la variable EUREKA_URL
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
