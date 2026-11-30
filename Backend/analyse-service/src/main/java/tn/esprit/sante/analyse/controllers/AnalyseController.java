@@ -1,0 +1,59 @@
+package tn.esprit.sante.analyse.controllers;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import tn.esprit.sante.analyse.dto.AnalyseRequest;
+import tn.esprit.sante.analyse.dto.ResultatAnalyseResponse;
+import tn.esprit.sante.analyse.entities.Analyse;
+import tn.esprit.sante.analyse.services.AnalyseService;
+import tn.esprit.sante.analyse.services.ResultatAnalyseService;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/analyses")
+@Tag(name = "Analyses")
+public class AnalyseController {
+
+    private final AnalyseService service;
+    private final ResultatAnalyseService resultatService;
+
+    public AnalyseController(AnalyseService service, ResultatAnalyseService resultatService) {
+        this.service = service;
+        this.resultatService = resultatService;
+    }
+
+    @GetMapping
+    public List<Analyse> lister() { return service.lister(); }
+
+    @GetMapping("/{id}")
+    public Analyse parId(@PathVariable Long id) { return service.parId(id); }
+
+    @PostMapping
+    public ResponseEntity<Analyse> creer(@Valid @RequestBody AnalyseRequest req) {
+        Analyse creee = service.creer(req);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(creee.getId()).toUri();
+        return ResponseEntity.created(location).body(creee);
+    }
+
+    @PutMapping("/{id}")
+    public Analyse modifier(@PathVariable Long id, @Valid @RequestBody AnalyseRequest req) {
+        return service.modifier(id, req);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        service.supprimer(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/resultats-analyses")
+    public List<ResultatAnalyseResponse> resultats(@PathVariable Long id) {
+        return resultatService.listerParAnalyse(id);
+    }
+}

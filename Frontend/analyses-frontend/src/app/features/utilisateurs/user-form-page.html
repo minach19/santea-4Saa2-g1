@@ -1,0 +1,59 @@
+<div class="page" style="--acc: var(--mod-users)">
+  <app-page-header [title]="editing() ? 'Modifier l’utilisateur' : 'Nouvel utilisateur'"
+    [crumbs]="[{ label: 'Administration' }, { label: 'Utilisateurs', link: '/admin/utilisateurs' }, { label: editing() ? 'Modifier' : 'Nouveau' }]" />
+
+  @switch (state()) {
+    @case ('loading') { <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:240px"></div></div> }
+    @case ('error') { <app-error-state [error]="loadError()" title="Impossible de charger l’utilisateur" /> }
+    @default {
+      <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate style="max-width:760px">
+        <div class="grid cols-2">
+          <div class="field">
+            <label for="f-nom">Nom</label>
+            <input id="f-nom" class="input" type="text" formControlName="nom" [class.invalid]="invalid('nom')" />
+            @if (invalid('nom')) { <span class="err"><app-icon name="alert" size="sm" /> {{ fieldErrors()['nom'] ? 'Nom ' + fieldErrors()['nom'] : 'Le nom est obligatoire (50 caractères maximum).' }}</span> }
+          </div>
+          <div class="field">
+            <label for="f-prenom">Prénom</label>
+            <input id="f-prenom" class="input" type="text" formControlName="prenom" [class.invalid]="invalid('prenom')" />
+            @if (invalid('prenom')) { <span class="err"><app-icon name="alert" size="sm" /> {{ fieldErrors()['prenom'] ? 'Prénom ' + fieldErrors()['prenom'] : 'Le prénom est obligatoire (50 caractères maximum).' }}</span> }
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-email">Adresse e-mail</label>
+          <input id="f-email" class="input" type="email" formControlName="email" [class.invalid]="invalid('email')" />
+          @if (invalid('email')) { <span class="err"><app-icon name="alert" size="sm" /> Saisissez une adresse e-mail valide.</span> }
+        </div>
+        <div class="grid cols-2">
+          <div class="field">
+            <label for="f-tel">Téléphone</label>
+            <input id="f-tel" class="input" type="tel" formControlName="telephone" placeholder="+216 22 000 000" [class.invalid]="invalid('telephone')" />
+            @if (invalid('telephone')) { <span class="err"><app-icon name="alert" size="sm" /> Numéro invalide (8 à 15 chiffres, « + » et espaces acceptés).</span> }
+          </div>
+          <div class="field">
+            <label for="f-naiss">Date de naissance</label>
+            <input id="f-naiss" class="input" type="date" formControlName="dateNaissance" [max]="maxBirth" />
+          </div>
+        </div>
+        <div class="grid cols-2">
+          <div class="field">
+            <label for="f-role">Rôle</label>
+            <select id="f-role" class="select" formControlName="role">
+              @for (r of roles; track r) { <option [value]="r">{{ roleLabel(r) }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-spec">Spécialité</label>
+            <input id="f-spec" class="input" type="text" formControlName="specialite" />
+            <span class="hint">Facultatif : pour les professionnels.</span>
+          </div>
+        </div>
+        @if (formError(); as m) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ m }}</span></p> }
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="cancel()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : editing() ? 'Enregistrer' : 'Créer' }}</button>
+        </div>
+      </form>
+    }
+  }
+</div>

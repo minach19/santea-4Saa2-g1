@@ -1,0 +1,64 @@
+<div class="pt-page" style="--acc: var(--mod-rdv)">
+  <div class="print-head" aria-hidden="true">
+    <app-logo />
+    <div class="who"><strong>{{ session.user()?.prenom }} {{ session.user()?.nom }}</strong><br />Imprimé le {{ today }}</div>
+  </div>
+
+  <a class="pt-crumb no-print" routerLink="/patient/rendez-vous"><app-icon name="arrow-left" size="sm" /> Mes rendez-vous</a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="pt-card pt-skel-card" aria-busy="true" aria-label="Chargement">
+        <div class="skeleton" style="height:28px;width:50%"></div><div class="skeleton" style="height:18px;width:30%"></div>
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Impossible de charger ce rendez-vous" (retry)="load()" />
+    }
+    @default {
+      @if (rdv(); as r) {
+        <header class="pt-page-head rise">
+          <h1>Rendez-vous du {{ formatDate(r.dateRendezVous) }}</h1>
+          <p><app-rdv-status [status]="r.status" /></p>
+        </header>
+
+        <section class="pt-card pt-soft" aria-label="Rendez-vous">
+          <dl class="pt-dl">
+            <div><dt>Médecin</dt><dd>{{ dir.name(r.doctorId) }}@if (dir.user(r.doctorId)?.specialite; as sp) { · {{ sp }} }</dd></div>
+            <div><dt>Date</dt><dd class="num">{{ formatDate(r.dateRendezVous) }}</dd></div>
+            <div><dt>Horaire</dt><dd class="num">{{ r.heureDebut }} – {{ r.heureFin }}</dd></div>
+            <div><dt>Motif</dt><dd>{{ r.motif }}</dd></div>
+          </dl>
+        </section>
+
+        @if (details()?.consultation; as c) {
+          <section class="pt-section" aria-labelledby="h-consult">
+            <header><h2 id="h-consult">Compte rendu de la consultation</h2></header>
+            <div class="pt-card">
+              <dl class="pt-dl">
+                <div><dt>Date</dt><dd>{{ consultDate(c.dateConsultation) }}</dd></div>
+                <div><dt>Durée</dt><dd class="num">{{ c.duree }} min</dd></div>
+                <div><dt>Diagnostic</dt><dd>{{ c.diagnostic }}</dd></div>
+                @if (c.observations) { <div><dt>Observations</dt><dd>{{ c.observations }}</dd></div> }
+                @if (c.recommandations) { <div><dt>Recommandations</dt><dd>{{ c.recommandations }}</dd></div> }
+              </dl>
+            </div>
+          </section>
+          <p class="pt-note"><app-icon name="info" size="sm" /> <span>Ces informations ne remplacent pas l’avis de votre médecin.</span></p>
+        }
+
+        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+          @if (editable()) {
+            <a class="btn btn-primary" [routerLink]="['/patient/rendez-vous', r.id, 'modifier']">Reporter</a>
+            <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="busy()">Annuler le rendez-vous</button>
+          }
+          <button type="button" class="btn btn-ghost" (click)="print()"><app-icon name="clipboard" size="sm" /> Imprimer / Enregistrer en PDF</button>
+        </div>
+      } @else {
+        <app-empty-state art="search" title="Rendez-vous introuvable" message="Ce rendez-vous n’existe pas ou n’est pas dans votre espace.">
+          <a class="btn btn-primary" routerLink="/patient/rendez-vous">Voir mes rendez-vous</a>
+        </app-empty-state>
+      }
+    }
+  }
+</div>

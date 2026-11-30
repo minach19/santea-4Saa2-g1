@@ -1,0 +1,49 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: user
+          uri: lb://user
+          predicates:
+            - Path=/api/users/**
+        - id: analyse-service
+          uri: lb://analyse-service
+          predicates:
+            - Path=/api/analyses/**,/api/resultats-analyses/**
+        - id: appointment
+          uri: lb://appointment
+          predicates:
+            - Path=/api/rendezvous/**,/api/consultations/**
+        - id: sante-quotidienne-service
+          uri: lb://sante-quotidienne-service
+          predicates:
+            - Path=/api/journees/**,/api/symptomes/**,/api/symptomes-quotidiens/**
+        - id: pharmacy-service
+          uri: lb://pharmacy-service
+          predicates:
+            - Path=/api/v1/pharmacies/**
+        - id: coach-service
+          uri: lb://coach-service
+          predicates:
+            - Path=/api/v1/sports-coaches/**
+        - id: nutrition-service
+          uri: lb://nutrition-service
+          predicates:
+            - Path=/api/v1/nutritionnistes/**
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

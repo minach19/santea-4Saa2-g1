@@ -1,0 +1,96 @@
+<div class="page">
+  <section class="hero rise">
+    <div class="hero-text">
+      <p class="eyebrow">Laboratoire · {{ today | date: 'EEEE d MMMM y' }}</p>
+      <h1>Tableau de bord des analyses</h1>
+      <p class="lead">Suivez les résultats d'analyses médicales, leur évolution et l'activité de vos patients.</p>
+      <div class="hero-actions">
+        <a class="btn hero-btn" routerLink="/admin/resultats"><app-icon name="clipboard" size="sm" /> Voir les résultats</a>
+        <a class="btn hero-ghost" routerLink="/admin/analyses"><app-icon name="flask" size="sm" /> Gérer les analyses</a>
+      </div>
+    </div>
+    <app-pulse-line class="hero-pulse" />
+  </section>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="grid cols-4 section" aria-busy="true" aria-label="Chargement">
+        @for (i of [1, 2, 3, 4]; track i) { <div class="card"><div class="skeleton" style="height:40px;width:40px"></div><div class="skeleton" style="height:14px;width:60%;margin-top:12px"></div><div class="skeleton" style="height:34px;width:40%;margin-top:10px"></div></div> }
+      </div>
+      <div class="grid cols-main section">
+        <div class="card"><div class="skeleton" style="height:280px"></div></div>
+        <div class="card"><div class="skeleton" style="height:280px"></div></div>
+      </div>
+    }
+    @case ('error') {
+      <div class="card section"><app-error-state [error]="error()" (retry)="load()" /></div>
+    }
+    @default {
+      @if (!analyses().length && !resultats().length) {
+        <div class="card section">
+          <app-empty-state art="flask" title="Bienvenue dans SANTÉA Analyses"
+            message="Aucune donnée pour l'instant. Commencez par créer un type d'analyse, puis enregistrez des résultats.">
+            <a class="btn btn-primary" routerLink="/admin/analyses"><app-icon name="plus" size="sm" /> Créer une analyse</a>
+          </app-empty-state>
+        </div>
+      } @else {
+        <div class="grid cols-4 section stagger">
+          @for (k of kpis(); track k.label; let i = $index) {
+            <a class="card kpi kpi-link" [routerLink]="k.link" [style.--i]="i">
+              <span class="kpi-icon"><app-icon [name]="k.icon" /></span>
+              <span class="kpi-label">{{ k.label }}</span>
+              <span class="kpi-value"><app-count-up [value]="k.value" /></span>
+            </a>
+          }
+        </div>
+
+        <div class="grid cols-main section">
+          <section class="card rise" aria-labelledby="h-evo">
+            <div class="card-head">
+              <div><h2 id="h-evo">Résultats dans le temps</h2><p>Nombre de résultats par mois</p></div>
+            </div>
+            @if (monthly().length) {
+              <app-line-chart [points]="monthly()" label="Résultats par mois" unit="résultat(s)" [xFormat]="monthLabel" />
+            } @else {
+              <app-empty-state art="chart" title="Pas encore de courbe" message="Les résultats enregistrés apparaîtront ici." />
+            }
+          </section>
+
+          <section class="card rise" aria-labelledby="h-rep">
+            <div class="card-head">
+              <div><h2 id="h-rep">Répartition par analyse</h2><p>Part de chaque analyse</p></div>
+            </div>
+            @if (perAnalyse().length) {
+              <app-donut-chart [items]="perAnalyse()" />
+            } @else {
+              <app-empty-state art="chart" title="Aucune répartition" message="Enregistrez des résultats pour voir la répartition." />
+            }
+          </section>
+        </div>
+
+        <section class="card section rise" aria-labelledby="h-last">
+          <div class="card-head">
+            <div><h2 id="h-last">Derniers résultats</h2><p>Les plus récents, toutes analyses confondues</p></div>
+            <a class="btn btn-ghost btn-sm" routerLink="/admin/resultats">Tout voir <app-icon name="chevron-right" size="sm" /></a>
+          </div>
+          @if (latest().length) {
+            <ul class="last stagger">
+              @for (r of latest(); track r.id; let i = $index) {
+                <li [style.--i]="i">
+                  <a [routerLink]="['/admin/resultats', r.id]">
+                    <span class="ico"><app-icon name="vial" /></span>
+                    <span class="what"><span class="cell-title">{{ r.analyse.nom }}</span><span class="cell-sub">Patient n°{{ r.userId }}</span></span>
+                    <span class="val num">{{ r.valeur | number: '1.0-3' }} <small>{{ r.analyse.unite }}</small></span>
+                    <span class="date num muted">{{ r.dateResultat | date: 'dd/MM/yyyy' }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-empty-state art="flask" title="Aucun résultat" message="Les résultats récents apparaîtront ici." />
+          }
+        </section>
+      }
+    }
+  }
+</div>

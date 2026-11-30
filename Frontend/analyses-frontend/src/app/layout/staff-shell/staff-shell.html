@@ -1,0 +1,66 @@
+<a class="skip" href="/" (click)="$event.preventDefault(); mainEl.focus()">Aller au contenu principal</a>
+
+<div class="shell" [class.nav-open]="navOpen()">
+  <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+    <div class="brand">
+      <a [routerLink]="'/' + area()" aria-label="SANTÉA, accueil"><app-logo /></a>
+    </div>
+
+    <nav>
+      @for (m of modules(); track m.id) {
+        <div class="group">
+          <p class="group-title" [style.--acc]="m.accent">{{ m.label }}</p>
+          <ul>
+            @for (i of m.items; track i.path) {
+              <li>
+                <a [routerLink]="i.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!i.exact }">
+                  <app-icon [name]="i.icon" /> {{ i.label }}
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (area() === 'admin') {
+      <form novalidate class="patient-jump" (submit)="$event.preventDefault(); goPatient(pid)">
+        <label for="pid">Dossier patient</label>
+        <div class="jump-row">
+          <input #pid id="pid" type="number" min="1" inputmode="numeric" placeholder="N° patient" />
+          <button type="submit" class="go" aria-label="Ouvrir le dossier du patient"><app-icon name="chevron-right" size="sm" /></button>
+        </div>
+      </form>
+      }
+    </nav>
+
+    <div class="side-foot" aria-hidden="true">
+      <app-pulse-line />
+      <small>Plateforme de santé</small>
+    </div>
+  </aside>
+
+  @if (navOpen()) { <div class="backdrop" (click)="navOpen.set(false)"></div> }
+
+  <div class="main-col">
+    <header class="topbar">
+      <button type="button" class="btn-icon menu" aria-controls="sidebar" [attr.aria-expanded]="navOpen()"
+              aria-label="Ouvrir le menu" (click)="navOpen.set(!navOpen())"><app-icon name="menu" /></button>
+      <app-module-switcher [area]="area()" />
+      <div class="spacer"></div>
+      <button type="button" class="btn btn-ghost btn-sm cmdk" (click)="palette.toggle()" aria-label="Ouvrir la palette de commandes (Ctrl+K)"><app-icon name="search" size="sm" /> <span>Rechercher</span> <kbd>Ctrl K</kbd></button>
+      <app-health-chip />
+      <button type="button" class="btn-icon theme" (click)="theme.toggle()"
+              [attr.aria-label]="theme.theme() === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+      @if (session.user(); as u) {
+        <span class="who" [title]="u.prenom + ' ' + u.nom">{{ u.prenom }}</span>
+        <button type="button" class="btn btn-ghost btn-sm signout" (click)="signOut()" aria-label="Se déconnecter"><app-icon name="logout" size="sm" /> <span class="lbl">Se déconnecter</span></button>
+      }
+    </header>
+    <main #mainEl id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+

@@ -1,0 +1,44 @@
+<div class="pt-page">
+  <header class="pt-page-head rise">
+    <h1>Mon profil</h1>
+    <p class="pt-lead">Vos informations personnelles, en lecture seule.</p>
+  </header>
+
+  @switch (status()) {
+    @case ('loading') {
+      <div class="pt-card pt-skel-card" aria-busy="true" aria-label="Chargement">
+        <div class="skeleton" style="height:64px;width:64px;border-radius:50%"></div>
+        <div class="skeleton" style="height:22px;width:40%"></div>
+        <div class="skeleton" style="height:18px;width:60%"></div>
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Impossible de charger votre profil" (retry)="load()" />
+    }
+    @default {
+      @if (user(); as u) {
+        <section class="pt-card pt-soft" aria-label="Identité" style="display:flex;align-items:center;gap:16px">
+          <span class="avatar lg" aria-hidden="true">{{ initials() }}</span>
+          <div>
+            <h2>{{ u.prenom }} {{ u.nom }}</h2>
+            <p class="muted">Patient n° {{ u.id }}</p>
+          </div>
+        </section>
+        <section class="pt-card" aria-label="Coordonnées">
+          <dl class="pt-dl">
+            <div><dt>Nom</dt><dd>{{ u.nom }}</dd></div>
+            <div><dt>Prénom</dt><dd>{{ u.prenom }}</dd></div>
+            <div><dt>Adresse e-mail</dt><dd>{{ u.email }}</dd></div>
+            <div><dt>Téléphone</dt><dd>{{ u.telephone || '—' }}</dd></div>
+            <div><dt>Date de naissance</dt><dd>{{ birth() }}</dd></div>
+          </dl>
+        </section>
+        <p class="pt-note">Pour modifier ces informations, rapprochez-vous de votre laboratoire.</p>
+      }
+    }
+  }
+
+  <div>
+    <button type="button" class="btn btn-ghost" (click)="signOut()">Se déconnecter</button>
+  </div>
+</div>

@@ -1,0 +1,50 @@
+<div class="pt-page" style="--acc: var(--mod-rdv)">
+  <header class="pt-page-head rise">
+    <h1>Mes rendez-vous</h1>
+    <p class="pt-lead">Retrouvez vos rendez-vous à venir, passés ou annulés.</p>
+    <div><a class="btn btn-primary" routerLink="/patient/rendez-vous/nouveau"><app-icon name="plus" size="sm" /> Réserver un rendez-vous</a></div>
+  </header>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="pt-grid" aria-busy="true" aria-label="Chargement">
+        @for (i of [1, 2, 3]; track i) { <div class="pt-card pt-skel-card"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:28px;width:70%"></div><div class="skeleton" style="height:14px;width:40%"></div></div> }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Impossible de charger vos rendez-vous" (retry)="load()" />
+    }
+    @default {
+      <app-tabs [tabs]="tabs()" [selected]="tab()" (selectedChange)="selectTab($event)" label="Mes rendez-vous" />
+      <div role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()" tabindex="0">
+        @if (visible().length === 0) {
+          <app-empty-state art="chart"
+            [title]="tab() === 'avenir' ? 'Aucun rendez-vous à venir' : tab() === 'passes' ? 'Aucun rendez-vous passé' : 'Aucun rendez-vous annulé'"
+            [message]="tab() === 'avenir' ? 'Réservez votre prochain rendez-vous en quelques clics.' : 'Rien à afficher pour le moment.'">
+            @if (tab() === 'avenir') { <a class="btn btn-primary" routerLink="/patient/rendez-vous/nouveau">Réserver un rendez-vous</a> }
+          </app-empty-state>
+        } @else {
+          <div class="pt-grid stagger">
+            @for (r of visible(); track r.id; let i = $index) {
+              <article class="pt-card pt-link-card" [style.--i]="i">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+                  <span class="date num">{{ formatDate(r.dateRendezVous) }} · {{ r.heureDebut }}–{{ r.heureFin }}</span>
+                  <app-rdv-status [status]="r.status" />
+                </div>
+                <span class="name">{{ dir.name(r.doctorId) }}@if (dir.user(r.doctorId)?.specialite; as sp) { <span class="muted"> · {{ sp }}</span> }</span>
+                <span>{{ r.motif }}</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <a class="btn btn-ghost" [routerLink]="['/patient/rendez-vous', r.id]">Détails</a>
+                  @if (r.status === 'PENDING' || r.status === 'CONFIRMED') {
+                    <a class="btn btn-ghost" [routerLink]="['/patient/rendez-vous', r.id, 'modifier']">Reporter</a>
+                    <button type="button" class="btn btn-ghost" (click)="cancel(r)" [disabled]="busyId() === r.id">Annuler</button>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

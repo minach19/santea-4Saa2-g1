@@ -1,0 +1,67 @@
+<div class="pt-page">
+  <header class="pt-page-head rise">
+    <h1>Évolution de mes analyses</h1>
+    <p class="pt-lead">Suivez l’évolution de vos valeurs au fil du temps.</p>
+  </header>
+
+  @switch (data.status()) {
+    @case ('loading') {
+      <div class="pt-card pt-skel-card" aria-busy="true" aria-label="Chargement">
+        <div class="skeleton" style="height:48px;width:40%"></div>
+        <div class="skeleton" style="height:260px"></div>
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="data.error()" title="Impossible de charger vos résultats" (retry)="data.reload()" />
+    }
+    @default {
+      @if (selected(); as s) {
+        <div class="pt-card pt-filters">
+          <div class="field">
+            <label for="ev-a">Analyse</label>
+            <select #sa id="ev-a" class="select" (change)="select('analyse', sa.value)">
+              @for (x of data.series(); track x.analyse.id) {
+                <option [value]="x.analyse.id" [selected]="x.analyse.id === s.analyse.id">{{ x.analyse.nom }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <span class="label" id="ev-p">Période</span>
+            <div class="pt-seg" role="group" aria-labelledby="ev-p">
+              @for (p of periods; track p.value) {
+                <button type="button" [attr.aria-pressed]="period() === p.value" (click)="select('periode', p.value)">{{ p.label }}</button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <section class="pt-section" [attr.aria-label]="'Évolution : ' + s.analyse.nom">
+          @if (s.analyse.description) { <p class="muted">{{ s.analyse.description }}</p> }
+          @if (visible().length > 1) {
+            <div class="pt-card">
+              <app-pt-chart [results]="visible()" [label]="'Évolution : ' + s.analyse.nom" />
+            </div>
+          } @else {
+            <app-empty-state art="chart" title="Pas assez de valeurs sur cette période"
+              message="Choisissez une période plus longue pour voir la courbe.">
+              <button type="button" class="btn btn-primary" (click)="select('periode', 'all')">Voir toute la période</button>
+            </app-empty-state>
+          }
+        </section>
+
+        @if (stats(); as st) {
+          <div class="pt-stats">
+            <div class="pt-card pt-stat"><span class="label">Minimum</span><span class="value sm">{{ st.min | number: '1.0-2' }} {{ s.analyse.unite }}</span></div>
+            <div class="pt-card pt-stat"><span class="label">Maximum</span><span class="value sm">{{ st.max | number: '1.0-2' }} {{ s.analyse.unite }}</span></div>
+            <div class="pt-card pt-stat"><span class="label">Moyenne</span><span class="value sm">{{ st.avg | number: '1.0-2' }} {{ s.analyse.unite }}</span></div>
+            <div class="pt-card pt-stat"><span class="label">Dernière valeur</span><span class="value sm">{{ st.last | number: '1.0-2' }} {{ s.analyse.unite }}</span></div>
+          </div>
+          <app-pt-data-table [rows]="visibleDesc()" [caption]="'Valeurs de ' + s.analyse.nom + ' sur la période choisie'" />
+        }
+      } @else {
+        <app-empty-state art="chart" title="Aucune évolution à afficher"
+          message="Dès que vous aurez des résultats, vous pourrez suivre leur évolution ici." />
+      }
+    }
+  }
+</div>

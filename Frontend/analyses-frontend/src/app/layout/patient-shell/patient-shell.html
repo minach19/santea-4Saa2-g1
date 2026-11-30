@@ -1,0 +1,42 @@
+<a class="pt-skip" href="#main" (click)="focusMain(mainEl, $event)">Aller au contenu principal</a>
+
+<header class="pt-top">
+  <div class="pt-top-in">
+    <a class="pt-brand" routerLink="/patient" aria-label="SANTÉA, accueil"><app-logo /></a>
+
+    <nav class="pt-nav" aria-label="Navigation principale">
+      @for (i of items(); track i.path) {
+        <a [routerLink]="i.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!i.exact }">{{ i.label }}</a>
+      }
+    </nav>
+
+    <app-module-switcher area="patient" />
+
+    <div class="pt-tools">
+      <button type="button" class="btn-icon" (click)="palette.toggle()" aria-label="Rechercher une page (Ctrl+K)"><app-icon name="search" /></button>
+      <button type="button" class="btn-icon" (click)="theme.toggle()"
+              [attr.aria-label]="theme.theme() === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+      <button type="button" class="btn btn-ghost pt-signout" (click)="signOut()" aria-label="Se déconnecter"><app-icon name="logout" size="sm" /> <span class="lbl">Se déconnecter</span></button>
+    </div>
+  </div>
+</header>
+
+<main #mainEl id="main" class="pt-main" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="pt-foot">
+  <p><app-icon name="info" size="sm" /> Ces résultats ne remplacent pas l’avis de votre médecin.</p>
+  <p class="small">SANTÉA · Espace patient</p>
+</footer>
+
+<nav class="pt-tabbar" aria-label="Navigation principale (mobile)">
+  @for (i of items(); track i.path) {
+    <a [routerLink]="i.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!i.exact }">
+      <app-icon [name]="i.icon" />
+      <span>{{ i.label }}</span>
+    </a>
+  }
+</nav>

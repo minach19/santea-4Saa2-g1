@@ -1,0 +1,83 @@
+<div class="page">
+  <a class="crumb" routerLink="/admin/resultats"><app-icon name="arrow-left" size="sm" /> Tous les résultats</a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="grid cols-main" aria-busy="true" aria-label="Chargement du résultat">
+        <div class="card"><div class="skeleton" style="height:36px;width:50%"></div><div class="skeleton" style="height:64px;width:35%;margin-top:20px"></div><div class="skeleton" style="height:120px;margin-top:20px"></div></div>
+        <div class="card"><div class="skeleton" style="height:64px;width:64px;border-radius:50%"></div><div class="skeleton" style="height:20px;margin-top:16px"></div><div class="skeleton" style="height:20px;width:70%;margin-top:8px"></div></div>
+      </div>
+    }
+    @case ('error') {
+      <div class="card"><app-error-state [error]="error()" title="Impossible d'afficher ce résultat" (retry)="retry()" /></div>
+    }
+    @default {
+      @if (detail(); as d) {
+        <header class="page-head">
+          <div>
+            <h1>{{ d.analyse.nom }}</h1>
+            <p>Résultat n°{{ d.id }} · {{ d.dateResultat | date: 'dd/MM/yyyy' }}</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-ghost" (click)="editOpen.set(true)"><app-icon name="edit" size="sm" /> Modifier</button>
+            <button type="button" class="btn btn-ghost danger-btn" (click)="remove()"><app-icon name="trash" size="sm" /> Supprimer</button>
+          </div>
+        </header>
+
+        <div class="grid cols-main stagger">
+          <section class="card value-card" aria-labelledby="h-val" [style.--i]="0">
+            <h2 id="h-val" class="sr-only">Valeur du résultat</h2>
+            <div class="big num"><span class="n">{{ d.valeur | number: '1.0-3' }}</span><span class="u">{{ d.analyse.unite }}</span></div>
+            <dl>
+              <div><dt>Date du résultat</dt><dd class="num">{{ d.dateResultat | date: 'EEEE d MMMM y' }}</dd></div>
+              <div><dt>Analyse</dt><dd>{{ d.analyse.nom }} <span class="badge plain">{{ d.analyse.unite }}</span></dd></div>
+              @if (d.analyse.description) { <div><dt>Description de l'analyse</dt><dd>{{ d.analyse.description }}</dd></div> }
+              <div><dt>Commentaire</dt><dd>{{ d.commentaire || '—' }}</dd></div>
+            </dl>
+          </section>
+
+          <section class="card patient" aria-labelledby="h-pat" [style.--i]="1">
+            <h2 id="h-pat" class="sr-only">Patient</h2>
+            @if (d.user; as u) {
+              <div class="who">
+                <span class="avatar lg" aria-hidden="true">{{ ini() }}</span>
+                <div>
+                  <h3>{{ u.prenom }} {{ u.nom }}</h3>
+                  <p class="muted">Patient n°{{ u.id }}</p>
+                </div>
+              </div>
+              <ul class="facts">
+                <li><app-icon name="mail" size="sm" /> <a [href]="'mailto:' + u.email">{{ u.email }}</a></li>
+                <li><app-icon name="user" size="sm" /> {{ roleLabel(u.role) }}</li>
+                <li><span class="badge" [class]="statutClass(u.statut)">{{ statutLabel(u.statut) }}</span></li>
+              </ul>
+            } @else {
+              <div class="who">
+                <span class="avatar lg" aria-hidden="true">?</span>
+                <div>
+                  <h3>Patient n°{{ d.userId }}</h3>
+                  <p class="muted">Profil indisponible (compte supprimé ?)</p>
+                </div>
+              </div>
+            }
+            <a class="btn btn-ghost" [routerLink]="['/admin/patients', d.userId]"><app-icon name="activity" size="sm" /> Dossier du patient</a>
+          </section>
+        </div>
+
+        <section class="card chart-card rise" aria-labelledby="h-chart">
+          <div class="card-head">
+            <div>
+              <h2 id="h-chart">Évolution de « {{ d.analyse.nom }} »</h2>
+              <p>Valeurs de ce patient dans le temps ({{ points().length }} mesure{{ points().length > 1 ? 's' : '' }}) · le résultat courant est entouré</p>
+            </div>
+          </div>
+          <app-line-chart [points]="points()" [unit]="d.analyse.unite" [zeroBase]="false" [highlightX]="highlightX()" [label]="'Évolution de ' + d.analyse.nom" />
+        </section>
+
+        @if (editOpen()) {
+          <app-resultat-form [resultat]="d" [analyses]="analyseList()" (saved)="onSaved()" (closed)="editOpen.set(false)" />
+        }
+      }
+    }
+  }
+</div>

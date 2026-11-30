@@ -1,0 +1,55 @@
+package tn.esprit.sante.analyse.controllers;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import tn.esprit.sante.analyse.dto.ResultatAnalyseRequest;
+import tn.esprit.sante.analyse.dto.ResultatAnalyseResponse;
+import tn.esprit.sante.analyse.dto.ResultatAnalyseUpdateRequest;
+import tn.esprit.sante.analyse.services.ResultatAnalyseService;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/resultats-analyses")
+@Tag(name = "Resultats d'analyses")
+public class ResultatAnalyseController {
+
+    private final ResultatAnalyseService service;
+
+    public ResultatAnalyseController(ResultatAnalyseService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List<ResultatAnalyseResponse> lister(@RequestParam(required = false) Long userId,
+                                                @RequestParam(required = false) Long analyseId) {
+        return service.lister(userId, analyseId);
+    }
+
+    @GetMapping("/{id}")
+    public ResultatAnalyseResponse parId(@PathVariable Long id) { return service.parId(id); }
+
+    @PostMapping
+    public ResponseEntity<ResultatAnalyseResponse> creer(@Valid @RequestBody ResultatAnalyseRequest req) {
+        ResultatAnalyseResponse creee = service.creer(req);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(creee.id()).toUri();
+        return ResponseEntity.created(location).body(creee);
+    }
+
+    @PutMapping("/{id}")
+    public ResultatAnalyseResponse modifier(@PathVariable Long id,
+                                            @Valid @RequestBody ResultatAnalyseUpdateRequest req) {
+        return service.modifier(id, req);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        service.supprimer(id);
+        return ResponseEntity.noContent().build();
+    }
+}

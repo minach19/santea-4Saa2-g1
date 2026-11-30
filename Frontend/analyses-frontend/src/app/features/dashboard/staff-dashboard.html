@@ -1,0 +1,71 @@
+<div class="page">
+  <app-page-header [title]="'Bonjour, ' + firstName()" [subtitle]="isAdmin() ? 'Vue d’ensemble de la plateforme SANTÉA.' : 'Votre journée en un coup d’œil.'"
+    [crumbs]="[{ label: isAdmin() ? 'Administration' : 'Médecin' }, { label: 'Tableau de bord' }]" />
+
+  @if (isAdmin()) {
+    <div class="grid cols-4 stagger">
+      <app-stat-card label="Utilisateurs" [value]="value(stats, stats.data()?.total ?? 0)" icon="users" accent="var(--mod-users)"
+        [hint]="stats.status() === 'ready' ? (stats.data()?.actifs ?? 0) + ' actifs' : hint(stats)" />
+      <app-stat-card label="Analyses au catalogue" [value]="value(analyses, analyses.data()?.length ?? 0)" icon="flask" accent="var(--mod-analyses)" [hint]="hint(analyses)" />
+      <app-stat-card label="Résultats" [value]="value(results, results.data()?.length ?? 0)" icon="clipboard" accent="var(--mod-analyses)" [hint]="hint(results)" />
+      <app-stat-card label="Services en ligne" [value]="services.status() === 'ready' ? servicesUp() + ' / ' + (services.data()?.length ?? 0) : '—'" icon="server" accent="var(--mod-users)" [hint]="hint(services)" />
+    </div>
+    <div class="grid cols-4 stagger" style="margin-top:var(--s2)">
+      <app-stat-card label="Rendez-vous" [value]="value(rdvs, counts().total)" icon="calendar" accent="var(--mod-rdv)" [hint]="hint(rdvs)" />
+      <app-stat-card label="Aujourd’hui" [value]="value(rdvs, counts().today)" icon="calendar" accent="var(--mod-rdv)" />
+      <app-stat-card label="En attente" [value]="value(rdvs, counts().pending)" icon="clipboard" accent="var(--warning)" hint="À confirmer" />
+      <app-stat-card label="Terminés" [value]="value(rdvs, counts().completed)" icon="check" accent="var(--mod-sante)" />
+    </div>
+  } @else {
+    <div class="grid cols-4 stagger">
+      <app-stat-card label="Aujourd’hui" [value]="value(rdvs, counts().today)" icon="calendar" accent="var(--mod-rdv)" [hint]="hint(rdvs)" />
+      <app-stat-card label="En attente" [value]="value(rdvs, counts().pending)" icon="clipboard" accent="var(--warning)" hint="À confirmer" />
+      <app-stat-card label="À venir" [value]="value(rdvs, counts().upcoming)" icon="activity" accent="var(--mod-rdv)" />
+      <app-stat-card label="Terminés" [value]="value(rdvs, counts().completed)" icon="check" accent="var(--mod-sante)" />
+    </div>
+  }
+
+  @if (isAdmin() && stats.status() === 'error') {
+    <p class="banner info" role="status" style="margin-top:var(--s2)"><app-icon name="info" size="sm" /> <span>Les statistiques des utilisateurs sont indisponibles pour le moment.</span></p>
+  }
+
+  <div class="grid cols-main" style="margin-top: var(--s3)">
+    <section class="card" aria-labelledby="h-next">
+      <div class="card-head">
+        <h2 id="h-next">Prochains rendez-vous</h2>
+        <a class="btn btn-ghost btn-sm" [routerLink]="[base(), 'rendez-vous']">Tout voir <app-icon name="chevron-right" size="sm" /></a>
+      </div>
+      @if (rdvs.status() === 'error') {
+        <p class="muted">Impossible de charger les rendez-vous pour le moment.</p>
+      } @else if (next().length === 0) {
+        <p class="muted">Aucun rendez-vous à venir.</p>
+      } @else {
+        <ul style="list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)">
+          @for (r of next(); track r.id) {
+            <li style="display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">
+              <div>
+                <a class="cell-title row-link" [routerLink]="[base(), 'rendez-vous', r.id]">{{ dir.name(r.patientId) }}</a>
+                <div class="cell-sub num">{{ formatDate(r.dateRendezVous) }} · {{ r.heureDebut }}–{{ r.heureFin }}</div>
+              </div>
+              <app-rdv-status [status]="r.status" />
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="h-links">
+      <div class="card-head"><h2 id="h-links">Raccourcis</h2></div>
+      <div style="display:grid;gap:8px">
+        <a class="btn btn-primary" [routerLink]="[base(), 'rendez-vous', 'nouveau']"><app-icon name="plus" size="sm" /> Nouveau rendez-vous</a>
+        <a class="btn btn-ghost" [routerLink]="[base(), 'dossier']"><app-icon name="activity" size="sm" /> Dossier patient</a>
+        <a class="btn btn-ghost" [routerLink]="[base(), 'sante']"><app-icon name="heart" size="sm" /> Santé quotidienne</a>
+        @if (isAdmin()) {
+          <a class="btn btn-ghost" routerLink="/admin/utilisateurs"><app-icon name="users" size="sm" /> Utilisateurs</a>
+          <a class="btn btn-ghost" routerLink="/admin/synthese-analyses"><app-icon name="flask" size="sm" /> Analyses</a>
+          <a class="btn btn-ghost" routerLink="/admin/supervision"><app-icon name="server" size="sm" /> Supervision</a>
+        }
+      </div>
+    </section>
+  </div>
+</div>

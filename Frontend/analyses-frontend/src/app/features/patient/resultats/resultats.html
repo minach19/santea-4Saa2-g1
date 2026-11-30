@@ -1,0 +1,70 @@
+<div class="pt-page">
+  <header class="pt-page-head rise">
+    <h1>Mes résultats</h1>
+    <p class="pt-lead">Retrouvez tous vos résultats d’analyses, classés du plus récent au plus ancien.</p>
+  </header>
+
+  @switch (data.status()) {
+    @case ('loading') {
+      <div class="pt-grid" aria-busy="true" aria-label="Chargement">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) { <div class="pt-card pt-skel-card"><div class="skeleton" style="height:18px;width:60%"></div><div class="skeleton" style="height:34px;width:45%"></div><div class="skeleton" style="height:14px;width:35%"></div></div> }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="data.error()" title="Impossible de charger vos résultats" (retry)="data.reload()" />
+    }
+    @default {
+      @if (data.results().length === 0) {
+        <app-empty-state art="flask" title="Aucun résultat pour le moment"
+          message="Vos résultats d’analyses apparaîtront ici dès qu’ils seront disponibles." />
+      } @else {
+        <form novalidate class="pt-card pt-filters" role="search" aria-label="Filtrer mes résultats" (submit)="$event.preventDefault()">
+          <div class="field">
+            <label for="f-q">Rechercher</label>
+            <div class="search">
+              <app-icon name="search" size="sm" />
+              <input #qi id="f-q" class="input" type="search" placeholder="Nom d’une analyse, commentaire…" [value]="q()"
+                     (input)="set('q', qi.value)" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-a">Analyse</label>
+            <select #sa id="f-a" class="select" (change)="set('analyse', sa.value)">
+              <option value="" [selected]="!analyseId()">Toutes les analyses</option>
+              @for (s of data.series(); track s.analyse.id) {
+                <option [value]="s.analyse.id" [selected]="analyseId() === s.analyse.id">{{ s.analyse.nom }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-du">Du</label>
+            <input #du id="f-du" class="input" type="date" [value]="from()" [max]="to() || null" (change)="set('du', du.value)" />
+          </div>
+          <div class="field">
+            <label for="f-au">Au</label>
+            <input #au id="f-au" class="input" type="date" [value]="to()" [min]="from() || null" (change)="set('au', au.value)" />
+          </div>
+          @if (hasFilters()) {
+            <button type="button" class="btn btn-ghost" (click)="reset()"><app-icon name="x" size="sm" /> Effacer les filtres</button>
+          }
+        </form>
+
+        <p class="muted" role="status" aria-live="polite">{{ filtered().length }} résultat{{ filtered().length > 1 ? 's' : '' }}</p>
+
+        @for (m of months(); track m.key) {
+          <section class="pt-month" [attr.aria-label]="m.label">
+            <h3>{{ m.label }}</h3>
+            <div class="pt-grid">
+              @for (r of m.items; track r.id) { <app-pt-result-card [result]="r" /> }
+            </div>
+          </section>
+        } @empty {
+          <app-empty-state art="search" title="Aucun résultat ne correspond"
+            message="Modifiez ou effacez vos filtres pour voir plus de résultats.">
+            <button type="button" class="btn btn-primary" (click)="reset()">Effacer les filtres</button>
+          </app-empty-state>
+        }
+      }
+    }
+  }
+</div>

@@ -1,0 +1,165 @@
+<div class="page" style="--acc: var(--mod-users)">
+  <app-page-header title="Dossier patient" subtitle="Vue d’ensemble d’un patient : profil, analyses, rendez-vous et santé quotidienne."
+    [crumbs]="[{ label: isAdmin() ? 'Administration' : 'Médecin' }, { label: 'Dossier patient' }]" />
+
+  <form novalidate class="toolbar" role="search" aria-label="Rechercher un patient" (submit)="$event.preventDefault(); search(q.value)">
+    <div class="field grow">
+      <label for="d-q">Numéro ou nom du patient</label>
+      <input #q id="d-q" class="input" type="text" autocomplete="off" [value]="patientId() ?? ''" placeholder="Par exemple : 1 ou Ben Ali" />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="searching()"><app-icon name="search" size="sm" /> Ouvrir</button>
+  </form>
+  @if (searchError(); as m) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ m }}</span></p> }
+  @if (matches().length) {
+    <ul class="card" style="list-style:none;margin:0 0 var(--s3);padding:var(--s1);display:grid;gap:4px" aria-label="Patients trouvés">
+      @for (m of matches(); track m.id) {
+        <li><a class="btn btn-ghost" style="width:100%;justify-content:flex-start" [routerLink]="[base(), 'dossier', m.id]">{{ m.prenom }} {{ m.nom }} · n° {{ m.id }}</a></li>
+      }
+    </ul>
+  }
+
+  @if (patientId() === null) {
+    <app-empty-state art="search" title="Choisissez un patient" message="Saisissez son numéro, ou une partie de son nom, pour ouvrir son dossier." />
+  } @else {
+    @switch (patient.status()) {
+      @case ('error') { <app-error-state [error]="patient.error()" title="Patient introuvable" (retry)="search(q.value)" /> }
+      @case ('ready') {
+        @if (patient.data(); as p) {
+          @if (!isPatient()) {
+            <app-empty-state art="search" title="Ce n’est pas un patient" [message]="'Le compte n° ' + p.id + ' est un compte « ' + roleLabel(p.role) + ' ».'" />
+          } @else {
+            <div class="card" style="display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s3)">
+              <span class="avatar lg" aria-hidden="true">{{ p.prenom.charAt(0) }}{{ p.nom.charAt(0) }}</span>
+              <div style="flex:1;min-width:200px">
+                <h2>{{ p.prenom }} {{ p.nom }}</h2>
+                <p class="muted">Patient n° {{ p.id }} · {{ p.email }}</p>
+              </div>
+              <span class="badge" [class]="'badge ' + statutClass(p.statut)">{{ statutLabel(p.statut) }}</span>
+              @if (isAdmin()) { <a class="btn btn-ghost btn-sm" [routerLink]="['/admin/patients', p.id]">Dossier analyses</a> }
+            </div>
+
+            <div class="grid cols-4 stagger" style="margin-bottom:var(--s3)">
+              <app-stat-card label="Résultats d’analyses" [value]="results.data()?.length ?? '—'" icon="flask" accent="var(--mod-analyses)" />
+              <app-stat-card label="Rendez-vous à venir" [value]="rdvs.status() === 'ready' ? upcomingCount() : '—'" icon="calendar" accent="var(--mod-rdv)" [hint]="rdvs.status() === 'ready' ? rdvTotal() + ' au total' : ''" />
+              <app-stat-card label="Jours renseignés" [value]="sante.status() === 'ready' ? sante.journees().length : '—'" icon="heart" accent="var(--mod-sante)" />
+              <app-stat-card label="Série en cours" [value]="sante.status() === 'ready' ? streak().current + ' j' : '—'" icon="activity" accent="var(--mod-sante)" />
+            </div>
+
+            @if (unavailable().length) {
+              <p class="banner warning" role="status"><app-icon name="alert" size="sm" /> <span>Données indisponibles pour : {{ unavailable().join(', ') }}. Les autres sections restent consultables.</span></p>
+            }
+
+            <app-tabs [tabs]="tabs()" [selected]="tab()" (selectedChange)="selectTab($event)" label="Sections du dossier" />
+            <div role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()" tabindex="0" style="margin-top:var(--s3)">
+              @switch (tab()) {
+                @case ('chronologie') {
+                  <div class="chips" role="group" aria-label="Modules affichés" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:var(--s3)">
+                    @for (m of modules; track m.id) {
+                      <button type="button" class="btn btn-sm" [class.btn-primary]="activeModules().includes(m.id)" [class.btn-ghost]="!activeModules().includes(m.id)"
+                              [attr.aria-pressed]="activeModules().includes(m.id)" (click)="toggleModule(m.id)">{{ m.label }}</button>
+                    }
+                  </div>
+                  @if (timeline().length) { <app-timeline [items]="timeline()" label="Chronologie du patient" /> }
+                  @else { <app-empty-state art="chart" title="Rien à afficher" message="Aucun événement pour les modules sélectionnés." /> }
+                }
+                @case ('profil') {
+                  <section class="card" aria-label="Profil">
+                    <dl class="facts">
+                      <div><dt>Nom</dt><dd>{{ p.nom }}</dd></div>
+                      <div><dt>Prénom</dt><dd>{{ p.prenom }}</dd></div>
+                      <div><dt>E-mail</dt><dd>{{ p.email }}</dd></div>
+                      <div><dt>Téléphone</dt><dd>{{ p.telephone || '—' }}</dd></div>
+                      <div><dt>Date de naissance</dt><dd class="num">{{ p.dateNaissance ? formatDate(p.dateNaissance) : '—' }}</dd></div>
+                      <div><dt>Statut</dt><dd>{{ statutLabel(p.statut) }}</dd></div>
+                      <div><dt>Compte créé le</dt><dd class="num">{{ p.dateCreation ? (p.dateCreation | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+                      <div><dt>Dernière activité</dt><dd class="num">{{ p.derniereActivite ? (p.derniereActivite | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+                    </dl>
+                  </section>
+                }
+                @case ('analyses') {
+                  @switch (results.status()) {
+                    @case ('error') { <app-error-state [error]="results.error()" title="Impossible de charger les analyses" (retry)="reloadResults()" /> }
+                    @case ('ready') {
+                      @if (series().length === 0) {
+                        <app-empty-state art="flask" title="Aucun résultat" message="Ce patient n’a pas encore de résultat d’analyse." />
+                      } @else {
+                        <div class="grid cols-4" style="margin-bottom:var(--s3)">
+                          @for (s of series(); track s.analyse.id) {
+                            <div class="card">
+                              <p class="muted">{{ s.analyse.nom }}</p>
+                              <p style="font-size:1.4rem;font-weight:700" class="num">{{ s.last.valeur | number: '1.0-2' }} <span class="muted" style="font-size:.9rem">{{ s.analyse.unite }}</span></p>
+                              <app-sparkline [values]="spark(s.results)" [label]="'Évolution : ' + s.analyse.nom" />
+                            </div>
+                          }
+                        </div>
+                        <div class="table-wrap">
+                          <table class="table">
+                            <thead><tr><th scope="col">Date</th><th scope="col">Analyse</th><th scope="col">Valeur</th><th scope="col">Commentaire</th></tr></thead>
+                            <tbody>
+                              @for (r of results.data(); track r.id) {
+                                <tr>
+                                  <td data-label="Date" class="num">{{ formatDate(r.dateResultat) }}</td>
+                                  <td data-label="Analyse">@if (isAdmin()) { <a class="row-link" [routerLink]="['/admin/resultats', r.id]">{{ r.analyse.nom }}</a> } @else { {{ r.analyse.nom }} }</td>
+                                  <td data-label="Valeur" class="num">{{ r.valeur | number: '1.0-2' }} {{ r.analyse.unite }}</td>
+                                  <td data-label="Commentaire">{{ r.commentaire || '—' }}</td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      }
+                    }
+                    @default { <div class="card" aria-busy="true"><div class="skeleton" style="height:140px"></div></div> }
+                  }
+                }
+                @case ('rendez-vous') {
+                  @switch (rdvs.status()) {
+                    @case ('error') { <app-error-state [error]="rdvs.error()" title="Impossible de charger les rendez-vous" (retry)="reloadRdvs()" /> }
+                    @case ('ready') {
+                      @if (rdvList().length === 0) {
+                        <app-empty-state art="chart" title="Aucun rendez-vous" message="Ce patient n’a pas de rendez-vous." />
+                      } @else {
+                        <div class="table-wrap">
+                          <table class="table">
+                            <thead><tr><th scope="col">Date et heure</th><th scope="col">Médecin</th><th scope="col">Motif</th><th scope="col">Statut</th></tr></thead>
+                            <tbody>
+                              @for (r of rdvList(); track r.id) {
+                                <tr>
+                                  <td data-label="Date et heure" class="num"><a class="row-link" [routerLink]="[base(), 'rendez-vous', r.id]">{{ formatDate(r.dateRendezVous) }} · {{ r.heureDebut }}</a></td>
+                                  <td data-label="Médecin">{{ dir.name(r.doctorId) }}</td>
+                                  <td data-label="Motif">{{ r.motif }}</td>
+                                  <td data-label="Statut"><app-rdv-status [status]="r.status" /></td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      }
+                    }
+                    @default { <div class="card" aria-busy="true"><div class="skeleton" style="height:140px"></div></div> }
+                  }
+                }
+                @case ('sante') {
+                  @switch (sante.status()) {
+                    @case ('error') { <app-error-state [error]="sante.error()" title="Impossible de charger la santé quotidienne" (retry)="sante.reload()" /> }
+                    @case ('ready') {
+                      @if (sante.journees().length === 0) {
+                        <app-empty-state art="chart" title="Aucune journée" message="Ce patient n’a pas encore saisi de journée de santé." />
+                      } @else {
+                        <app-sante-trends [journees]="sante.journees()" />
+                        <h3 style="margin:var(--s4) 0 var(--s2)">Historique</h3>
+                        <app-sante-history [journees]="sante.journees()" />
+                      }
+                    }
+                    @default { <div class="card" aria-busy="true"><div class="skeleton" style="height:140px"></div></div> }
+                  }
+                }
+              }
+            </div>
+          }
+        }
+      }
+      @default { <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:120px"></div></div> }
+    }
+  }
+</div>

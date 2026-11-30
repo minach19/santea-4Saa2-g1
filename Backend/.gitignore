@@ -1,0 +1,14 @@
+target/
+.idea/
+.vscode/
+*.iml
+*.class
+logs/
+*.log
+node_modules/
+
+# Secrets et comptes de demonstration locaux : ne jamais committer
+tools/.env.local
+.env
+.env.*
+demo-accounts.txt

@@ -1,0 +1,53 @@
+<div class="page" style="--acc: var(--mod-sante)">
+  <app-page-header title="Catalogue de symptômes" subtitle="Les symptômes que les patients peuvent associer à leurs journées."
+    [crumbs]="[{ label: 'Administration' }, { label: 'Santé quotidienne', link: '/admin/sante' }, { label: 'Symptômes' }]" />
+
+  <div class="grid cols-main">
+    <section aria-label="Liste des symptômes">
+      @if (error(); as e) {
+        <app-error-state [error]="e" title="Impossible de charger le catalogue" (retry)="reload()" />
+      } @else if (catalogue().length === 0) {
+        <app-empty-state art="flask" title="Catalogue vide" message="Ajoutez un premier symptôme avec le formulaire." />
+      } @else {
+        <div class="field">
+          <label class="sr-only" for="sy-q">Rechercher un symptôme</label>
+          <div class="search"><app-icon name="search" size="sm" /><input #q id="sy-q" class="input" type="search" placeholder="Rechercher…" [value]="query()" (input)="query.set(q.value)" /></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Symptôme</th><th scope="col">Description</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              @for (s of filtered(); track s.id) {
+                <tr>
+                  <td data-label="Symptôme"><span class="cell-title">{{ s.nomSymptome }}</span></td>
+                  <td data-label="Description"><span class="clamp">{{ s.description || '—' }}</span></td>
+                  <td class="actions">
+                    <button type="button" class="btn-icon" [attr.aria-label]="'Modifier ' + s.nomSymptome" (click)="edit(s)"><app-icon name="edit" size="sm" /></button>
+                    <button type="button" class="btn-icon danger" [attr.aria-label]="'Supprimer ' + s.nomSymptome" (click)="remove(s)"><app-icon name="trash" size="sm" /></button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3" class="muted">Aucun symptôme ne correspond.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate aria-labelledby="sy-form-h">
+      <div class="card-head"><h2 id="sy-form-h">{{ editing() ? 'Modifier le symptôme' : 'Nouveau symptôme' }}</h2></div>
+      <div class="field">
+        <label for="sy-nom">Nom</label>
+        <input id="sy-nom" class="input" type="text" formControlName="nomSymptome" [class.invalid]="form.controls.nomSymptome.invalid && form.controls.nomSymptome.touched" />
+        @if (form.controls.nomSymptome.invalid && form.controls.nomSymptome.touched) { <span class="err"><app-icon name="alert" size="sm" /> Le nom est obligatoire.</span> }
+      </div>
+      <div class="field"><label for="sy-desc">Description</label><textarea id="sy-desc" class="textarea" rows="3" formControlName="description"></textarea></div>
+      @if (formError(); as e) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ e.detail }}</span></p> }
+      <div class="form-actions">
+        @if (editing()) { <button type="button" class="btn btn-ghost" (click)="edit(null)">Annuler</button> }
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ editing() ? 'Enregistrer' : 'Ajouter' }}</button>
+      </div>
+    </form>
+  </div>
+</div>

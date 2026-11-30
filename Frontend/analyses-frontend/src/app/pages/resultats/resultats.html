@@ -1,0 +1,112 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Résultats</h1>
+      <p>Résultats d'analyses des patients, filtrables par patient, analyse et période.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" size="sm" /> Nouveau résultat</button>
+  </header>
+
+  <form novalidate class="toolbar" (submit)="$event.preventDefault()" role="search" aria-label="Filtrer les résultats">
+    <div class="field grow search">
+      <label class="sr-only" for="r-search">Rechercher</label>
+      <app-icon name="search" size="sm" />
+      <input #rs id="r-search" class="input" type="search" placeholder="Rechercher (analyse, commentaire, valeur…)"
+             [value]="table.query()" (input)="table.setQuery(rs.value)" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-user">N° patient</label>
+      <input #ru id="r-user" class="input num" type="number" min="1" inputmode="numeric" placeholder="Tous"
+             [value]="userFilter() ?? ''" (input)="setUser(ru.value)" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-analyse">Analyse</label>
+      <select #ra id="r-analyse" class="select" [value]="analyseFilter() ?? ''" (change)="setAnalyse(ra.value)">
+        <option value="">Toutes</option>
+        @for (a of analyses(); track a.id) { <option [value]="a.id" [selected]="analyseFilter() === a.id">{{ a.nom }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="r-from">Du</label>
+      <input #rf id="r-from" class="input num" type="date" [value]="dateFrom()" [max]="dateTo() || null" (input)="setFrom(rf.value)" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-to">Au</label>
+      <input #rt id="r-to" class="input num" type="date" [value]="dateTo()" [min]="dateFrom() || null" (input)="setTo(rt.value)" />
+    </div>
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-ghost" (click)="clearFilters()"><app-icon name="x" size="sm" /> Réinitialiser</button>
+    }
+  </form>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="card" aria-busy="true" aria-label="Chargement des résultats">
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton" style="height:44px;margin-bottom:12px"></div> }
+      </div>
+    }
+    @case ('error') {
+      <div class="card"><app-error-state [error]="error()" (retry)="retry()" /></div>
+    }
+    @default {
+      @if (!table.filtered().length) {
+        <div class="card">
+          @if (hasFilters()) {
+            <app-empty-state art="search" title="Aucun résultat ne correspond" message="Modifiez ou réinitialisez les filtres pour élargir la recherche.">
+              <button type="button" class="btn btn-ghost" (click)="clearFilters()">Réinitialiser les filtres</button>
+            </app-empty-state>
+          } @else {
+            <app-empty-state art="flask" title="Aucun résultat enregistré" message="Enregistrez le premier résultat d'analyse d'un patient.">
+              <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" size="sm" /> Nouveau résultat</button>
+            </app-empty-state>
+          }
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Liste des résultats d'analyses</caption>
+            <thead>
+              <tr>
+                <th scope="col" [attr.aria-sort]="table.ariaSort('user')">
+                  <button type="button" class="sort-btn" [class.active]="table.sortKey() === 'user'" (click)="table.toggleSort('user')">Patient <app-icon [name]="sortIcon('user')" /></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="table.ariaSort('analyse')">
+                  <button type="button" class="sort-btn" [class.active]="table.sortKey() === 'analyse'" (click)="table.toggleSort('analyse')">Analyse <app-icon [name]="sortIcon('analyse')" /></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="table.ariaSort('valeur')">
+                  <button type="button" class="sort-btn" [class.active]="table.sortKey() === 'valeur'" (click)="table.toggleSort('valeur')">Valeur <app-icon [name]="sortIcon('valeur')" /></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="table.ariaSort('date')">
+                  <button type="button" class="sort-btn" [class.active]="table.sortKey() === 'date'" (click)="table.toggleSort('date')">Date <app-icon [name]="sortIcon('date')" /></button>
+                </th>
+                <th scope="col">Commentaire</th>
+                <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody class="stagger">
+              @for (r of table.paged(); track r.id; let i = $index) {
+                <tr class="clickable" [style.--i]="i" (click)="open(r)">
+                  <td data-label="Patient"><a class="chip-link" [routerLink]="['/admin/patients', r.userId]" (click)="$event.stopPropagation()"><app-icon name="user" size="sm" /> n°{{ r.userId }}</a></td>
+                  <td data-label="Analyse"><a class="cell-title row-link" [routerLink]="['/admin/resultats', r.id]" (click)="$event.stopPropagation()">{{ r.analyse.nom }}</a></td>
+                  <td data-label="Valeur" class="num"><span><strong>{{ r.valeur | number: '1.0-3' }}</strong>&nbsp;<span class="muted">{{ r.analyse.unite }}</span></span></td>
+                  <td data-label="Date" class="num">{{ r.dateResultat | date: 'dd/MM/yyyy' }}</td>
+                  <td data-label="Commentaire"><span class="clamp muted">{{ r.commentaire || '—' }}</span></td>
+                  <td class="actions">
+                    <button type="button" class="btn-icon" [attr.aria-label]="'Modifier le résultat ' + r.id" (click)="$event.stopPropagation(); openEdit(r)"><app-icon name="edit" /></button>
+                    <button type="button" class="btn-icon danger" [attr.aria-label]="'Supprimer le résultat ' + r.id" (click)="$event.stopPropagation(); remove(r)"><app-icon name="trash" /></button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination [page]="table.page()" [pageSize]="table.pageSize()" [total]="table.filtered().length" (pageChange)="table.setPage($event)" />
+      }
+    }
+  }
+</div>
+
+@if (formOpen()) {
+  <app-resultat-form [resultat]="editing()" [analyses]="analyses()" [presetUserId]="userFilter()" [presetAnalyseId]="analyseFilter()"
+                     (saved)="onSaved()" (closed)="formOpen.set(false)" />
+}

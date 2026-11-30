@@ -1,0 +1,39 @@
+.section { margin-top: var(--s2); }
+.hero {
+  position: relative; overflow: hidden; display: grid; padding: var(--s4); border-radius: 20px; color: #fff;
+  background:
+    radial-gradient(70% 120% at 100% 0%, rgba(34, 184, 207, .45), transparent 60%),
+    linear-gradient(135deg, #0B2A3C 0%, #0B4A55 55%, #0B6E6A 100%);
+  box-shadow: var(--shadow-3);
+}
+.hero-text { position: relative; z-index: 1; max-width: 640px; display: grid; gap: 8px; }
+.eyebrow { text-transform: capitalize; font-size: .85rem; font-weight: 600; letter-spacing: .04em; color: #A8E6DE; }
+.lead { color: #D3E8EE; max-width: 52ch; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.hero-btn { background: #fff; color: #0B2A3C; }
+.hero-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 0, 0, .25); }
+.hero-ghost { color: #fff; border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); }
+.hero-ghost:hover { background: rgba(255, 255, 255, .16); }
+.hero :focus-visible { outline-color: #67E8F9; }
+.hero-pulse { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; color: #fff; opacity: .9; }
+
+.kpi-link { color: inherit; text-decoration: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s; }
+.kpi-link:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); border-color: var(--primary); }
+
+.last { list-style: none; margin: 0; padding: 0; display: grid; }
+.last li + li { border-top: 1px solid var(--border); }
+.last a {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: var(--s2); align-items: center;
+  padding: 12px 8px; margin: 0 -8px; border-radius: 12px; color: inherit; text-decoration: none; transition: background-color .15s;
+}
+.last a:hover { background: var(--tint); }
+.ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tint); color: var(--link); }
+.what { display: grid; min-width: 0; }
+.val { font-weight: 700; font-size: 1.05rem; text-align: right; }
+.val small { color: var(--muted); font-weight: 500; }
+.date { min-width: 92px; text-align: right; font-size: .9rem; }
+@media (max-width: 560px) {
+  .hero { padding: var(--s3); }
+  .last a { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .date { display: none; }
+}

@@ -1,0 +1,88 @@
+
+package com.santea.appointment.model;
+
+import com.santea.appointment.enums.StatusRendezVous;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+@Document(collection = "rendezvous")
+public class RendezVous {
+
+    @Id
+    private String id;
+
+    private String patientId;
+    private String doctorId;
+    private String dateRendezVous;
+    private String heureDebut;
+    private String heureFin;
+    private String motif;
+    private StatusRendezVous status;
+
+    public RendezVous() {
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getPatientId() {
+        return patientId;
+    }
+
+    public void setPatientId(String patientId) {
+        this.patientId = patientId;
+    }
+
+    public String getDoctorId() {
+        return doctorId;
+    }
+
+    public void setDoctorId(String doctorId) {
+        this.doctorId = doctorId;
+    }
+
+    public String getDateRendezVous() {
+        return dateRendezVous;
+    }
+
+    public void setDateRendezVous(String dateRendezVous) {
+        this.dateRendezVous = dateRendezVous;
+    }
+
+    public String getHeureDebut() {
+        return heureDebut;
+    }
+
+    public void setHeureDebut(String heureDebut) {
+        this.heureDebut = heureDebut;
+    }
+
+    public String getHeureFin() {
+        return heureFin;
+    }
+
+    public void setHeureFin(String heureFin) {
+        this.heureFin = heureFin;
+    }
+
+    public String getMotif() {
+        return motif;
+    }
+
+    public void setMotif(String motif) {
+        this.motif = motif;
+    }
+
+    public StatusRendezVous getStatus() {
+        return status;
+    }
+
+    public void setStatus(StatusRendezVous status) {
+        this.status = status;
+    }
+}

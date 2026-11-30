@@ -1,0 +1,55 @@
+server:
+  port: 8089 # Le port sur lequel tournera ton microservice
+
+spring:
+  application:
+    name: sante-quotidienne-service # Le nom qui apparaîtra dans Eureka
+
+  datasource:
+    # ⚠️ REMPLACE "db_sante" par le nom EXACT de ta base de données PostgreSQL
+    url: jdbc:postgresql://localhost:5432/santea
+
+    # ⚠️ REMPLACE "postgres" par ton nom d'utilisateur (souvent "postgres" par défaut)
+    username: postgres
+
+    # ⚠️ REMPLACE "postgres" par TON mot de passe PostgreSQL
+    password: 14627566
+
+
+
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      # "validate" vérifie que les tables Java correspondent aux tables SQL.
+      # (Si tu as bien créé tes tables en SQL, ça marchera. Si tu veux qu'il les crée tout seul, mets "update").
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+app:
+  rabbitmq:
+    imc-queue: santea.imc.calculation
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka # L'URL de ton serveur Eureka
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+# Affiche les requêtes SQL dans la console pour le débogage
+logging:
+  level:
+    org.hibernate.SQL: DEBUG

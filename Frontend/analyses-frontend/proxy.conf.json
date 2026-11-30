@@ -1,0 +1,75 @@
+{
+  "/api/users": {
+    "target": "http://localhost:8086",
+    "secure": false
+  },
+  "/api/analyses": {
+    "target": "http://localhost:8087",
+    "secure": false
+  },
+  "/api/resultats-analyses": {
+    "target": "http://localhost:8087",
+    "secure": false
+  },
+  "/api/rendezvous": {
+    "target": "http://localhost:8088",
+    "secure": false
+  },
+  "/api/consultations": {
+    "target": "http://localhost:8088",
+    "secure": false
+  },
+  "/api/journees": {
+    "target": "http://localhost:8089",
+    "secure": false
+  },
+  "/api/symptomes": {
+    "target": "http://localhost:8089",
+    "secure": false
+  },
+  "/api/symptomes-quotidiens": {
+    "target": "http://localhost:8089",
+    "secure": false
+  },
+  "/api/v1/nutritionnistes": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/v1/sports-coaches": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/v1/pharmacies": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/eureka": {
+    "target": "http://localhost:8761",
+    "secure": false
+  },
+  "/actuator": {
+    "target": "http://localhost:8087",
+    "secure": false
+  },
+  "/svc/user": {
+    "target": "http://localhost:8086",
+    "secure": false,
+    "pathRewrite": {
+      "^/svc/user": ""
+    }
+  },
+  "/svc/analyse": {
+    "target": "http://localhost:8087",
+    "secure": false,
+    "pathRewrite": {
+      "^/svc/analyse": ""
+    }
+  },
+  "/svc/appointment": {
+    "target": "http://localhost:8088",
+    "secure": false,
+    "pathRewrite": {
+      "^/svc/appointment": ""
+    }
+  }
+}

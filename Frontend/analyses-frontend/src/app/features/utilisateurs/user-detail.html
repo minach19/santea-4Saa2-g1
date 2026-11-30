@@ -1,0 +1,55 @@
+<div class="page" style="--acc: var(--mod-users)">
+  @switch (state()) {
+    @case ('loading') {
+      <app-page-header title="Utilisateur" [crumbs]="[{ label: 'Administration' }, { label: 'Utilisateurs', link: '/admin/utilisateurs' }, { label: 'Détail' }]" />
+      <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:160px"></div></div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Utilisateur introuvable" (retry)="load()" />
+    }
+    @default {
+      @if (user(); as u) {
+        <app-page-header [title]="u.prenom + ' ' + u.nom" [subtitle]="'Utilisateur n° ' + u.id"
+          [crumbs]="[{ label: 'Administration' }, { label: 'Utilisateurs', link: '/admin/utilisateurs' }, { label: u.prenom + ' ' + u.nom }]">
+          <span class="badge" [class]="'badge ' + roleTone[u.role]">{{ roleLabel(u.role) }}</span>
+          <span class="badge" [class]="'badge ' + statutClass(u.statut)">{{ statutLabel(u.statut) }}</span>
+        </app-page-header>
+
+        <div class="grid cols-main">
+          <section class="card" aria-label="Informations">
+            <div class="card-head"><div style="display:flex;align-items:center;gap:var(--s2)"><span class="avatar lg" aria-hidden="true">{{ u.prenom.charAt(0) }}{{ u.nom.charAt(0) }}</span><h2>Informations</h2></div></div>
+            <dl class="facts">
+              <div><dt>Nom</dt><dd>{{ u.nom }}</dd></div>
+              <div><dt>Prénom</dt><dd>{{ u.prenom }}</dd></div>
+              <div><dt>E-mail</dt><dd>{{ u.email }}</dd></div>
+              <div><dt>Téléphone</dt><dd>{{ u.telephone || '—' }}</dd></div>
+              <div><dt>Date de naissance</dt><dd class="num">{{ u.dateNaissance ? formatDate(u.dateNaissance) : '—' }}</dd></div>
+              <div><dt>Spécialité</dt><dd>{{ u.specialite || '—' }}</dd></div>
+              <div><dt>Compte créé le</dt><dd class="num">{{ u.dateCreation ? (u.dateCreation | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+              <div><dt>Dernière activité</dt><dd class="num">{{ u.derniereActivite ? (u.derniereActivite | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+            </dl>
+            @if (u.permissions.length) {
+              <h3 style="margin:var(--s3) 0 var(--s1);font-size:.95rem">Permissions du rôle</h3>
+              <ul style="display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0">
+                @for (p of u.permissions; track p) { <li class="badge plain info">{{ p }}</li> }
+              </ul>
+            }
+          </section>
+
+          <section class="card" aria-label="Actions">
+            <div class="card-head"><h2>Actions</h2></div>
+            <div style="display:grid;gap:8px">
+              <a class="btn btn-primary" [routerLink]="['/admin/utilisateurs', u.id, 'modifier']"><app-icon name="edit" size="sm" /> Modifier</a>
+              <button type="button" class="btn btn-ghost" (click)="toggleStatus()" [disabled]="busy()">{{ u.statut === 'ACTIF' ? 'Suspendre le compte' : 'Réactiver le compte' }}</button>
+              @if (isPatient()) {
+                <a class="btn btn-ghost" [routerLink]="['/admin/dossier', u.id]"><app-icon name="activity" size="sm" /> Dossier patient 360°</a>
+                <a class="btn btn-ghost" [routerLink]="['/admin/rendez-vous']" [queryParams]="{ patient: u.id }"><app-icon name="calendar" size="sm" /> Ses rendez-vous</a>
+              }
+              <button type="button" class="btn btn-danger" (click)="remove()" [disabled]="busy()"><app-icon name="trash" size="sm" /> Supprimer</button>
+            </div>
+          </section>
+        </div>
+      }
+    }
+  }
+</div>

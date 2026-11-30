@@ -1,0 +1,92 @@
+<div class="page" style="--acc: var(--mod-users)">
+  <app-page-header title="Utilisateurs" subtitle="Comptes de la plateforme : patients, professionnels et administrateurs."
+    [crumbs]="[{ label: 'Administration' }, { label: 'Utilisateurs' }]">
+    <a class="btn btn-primary" routerLink="/admin/utilisateurs/nouveau"><app-icon name="plus" size="sm" /> Nouvel utilisateur</a>
+  </app-page-header>
+
+  @if (stats(); as s) {
+    <div class="grid cols-4 stagger" style="margin-bottom:var(--s3)">
+      <app-stat-card label="Comptes" [value]="s.total" icon="users" accent="var(--mod-users)" />
+      <app-stat-card label="Actifs" [value]="s.actifs" icon="check" accent="var(--mod-sante)" />
+      <app-stat-card label="Suspendus" [value]="s.suspendus" icon="alert" accent="var(--mod-rdv)" />
+      <app-stat-card label="Patients" [value]="roleCount('PATIENT')" icon="user" accent="var(--mod-analyses)" [hint]="roleCount('MEDECIN') + ' médecin(s)'" />
+    </div>
+  }
+
+  <form novalidate class="toolbar" role="search" aria-label="Filtrer les utilisateurs" (submit)="$event.preventDefault(); searchByName()">
+    <div class="field grow">
+      <label for="u-q">Rechercher</label>
+      <div class="search"><app-icon name="search" size="sm" /><input #uq id="u-q" class="input" type="search" placeholder="Nom, prénom ou e-mail" [value]="q()" (change)="setFilter('q', uq.value)" /></div>
+    </div>
+    @if (state() !== 'restricted') {
+      <div class="field">
+        <label for="u-role">Rôle</label>
+        <select #ur id="u-role" class="select" (change)="setFilter('role', ur.value)">
+          <option value="" [selected]="!fRole()">Tous</option>
+          @for (r of roles; track r) { <option [value]="r" [selected]="fRole() === r">{{ roleLabel(r) }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="u-statut">Statut</label>
+        <select #us id="u-statut" class="select" (change)="setFilter('statut', us.value)">
+          <option value="" [selected]="!fStatut()">Tous</option>
+          @for (s of statuts; track s) { <option [value]="s" [selected]="fStatut() === s">{{ statutLabel(s) }}</option> }
+        </select>
+      </div>
+    } @else {
+      <button type="submit" class="btn btn-primary"><app-icon name="search" size="sm" /> Chercher</button>
+    }
+    @if (hasFilters()) { <button type="button" class="btn btn-ghost" (click)="reset()"><app-icon name="x" size="sm" /> Effacer</button> }
+  </form>
+
+  @switch (state()) {
+    @case ('loading') { <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:200px"></div></div> }
+    @case ('error') { <app-error-state [error]="error()" title="Impossible de charger les utilisateurs" (retry)="load()" /> }
+    @default {
+      @if (state() === 'restricted') {
+        <p class="banner info" role="status">
+          <app-icon name="info" size="sm" />
+          <span>La liste complète demande une connexion Keycloak, indisponible en mode démo. Vous pouvez chercher un utilisateur par nom ou l’ouvrir par son numéro.</span>
+        </p>
+        <form novalidate class="toolbar" (submit)="$event.preventDefault(); openById(un.value)" aria-label="Ouvrir un utilisateur par son numéro">
+          <div class="field"><label for="u-id">N° d’utilisateur</label><input #un id="u-id" class="input num" type="text" inputmode="numeric" placeholder="Par exemple : 1" /></div>
+          <button type="submit" class="btn btn-ghost">Ouvrir</button>
+        </form>
+        @if (searchError(); as m) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ m }}</span></p> }
+      }
+
+      @if (rows().length === 0) {
+        <app-empty-state art="search" [title]="state() === 'restricted' ? 'Lancez une recherche' : hasFilters() ? 'Aucun utilisateur ne correspond' : 'Aucun utilisateur'"
+          [message]="state() === 'restricted' ? 'Saisissez un nom ou un prénom, puis « Chercher ».' : hasFilters() ? 'Modifiez ou effacez les filtres.' : 'Les comptes apparaîtront ici.'">
+          @if (hasFilters() && state() !== 'restricted') { <button type="button" class="btn btn-primary" (click)="reset()">Effacer les filtres</button> }
+        </app-empty-state>
+      } @else {
+        <p class="muted" role="status" aria-live="polite">{{ rows().length }} utilisateur{{ rows().length > 1 ? 's' : '' }}</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Utilisateur</th><th scope="col">E-mail</th><th scope="col">Rôle</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              @for (u of rows(); track u.id) {
+                <tr class="clickable" (click)="open(u)">
+                  <td data-label="Utilisateur">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <span class="avatar sm" aria-hidden="true">{{ u.prenom.charAt(0) }}{{ u.nom.charAt(0) }}</span>
+                      <div><a class="cell-title row-link" [routerLink]="['/admin/utilisateurs', u.id]" (click)="$event.stopPropagation()">{{ u.prenom }} {{ u.nom }}</a><div class="cell-sub num">n° {{ u.id }}</div></div>
+                    </div>
+                  </td>
+                  <td data-label="E-mail">{{ u.email }}</td>
+                  <td data-label="Rôle"><span class="badge" [class]="'badge ' + roleTone[u.role]">{{ roleLabel(u.role) }}</span></td>
+                  <td data-label="Statut"><span class="badge" [class]="'badge ' + statutClass(u.statut)">{{ statutLabel(u.statut) }}</span></td>
+                  <td class="actions" (click)="$event.stopPropagation()">
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="toggleStatus(u)" [disabled]="busyId() === u.id">{{ u.statut === 'ACTIF' ? 'Suspendre' : 'Réactiver' }}</button>
+                    <button type="button" class="btn-icon danger" [attr.aria-label]="'Supprimer ' + u.prenom + ' ' + u.nom" (click)="remove(u)" [disabled]="busyId() === u.id"><app-icon name="trash" size="sm" /></button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</div>

@@ -1,0 +1,104 @@
+<div class="card panel">
+  <app-stepper [steps]="stepLabels()" [current]="stepIndex()" />
+
+  <form [formGroup]="form" (submit)="$event.preventDefault()" novalidate>
+    @switch (step()) {
+      @case ('participants') {
+        @for (k of kinds(); track k.kind) {
+          <div class="who">
+            <div class="row">
+              <div class="field">
+                <label [for]="'w-' + k.kind">N° du {{ k.label.toLowerCase() }}</label>
+                <input class="input" [id]="'w-' + k.kind" [formControlName]="k.kind === 'patient' ? 'patientId' : 'doctorId'"
+                       inputmode="numeric" autocomplete="off" placeholder="Par exemple : 2" />
+              </div>
+              <button type="button" class="btn btn-ghost" (click)="verify(k.kind)" [disabled]="checking() === k.kind">
+                {{ checking() === k.kind ? 'Vérification…' : 'Vérifier' }}
+              </button>
+            </div>
+            @if (checkError()[k.kind]; as m) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ m }}</span></p> }
+            @if (verified()[k.kind]; as u) {
+              <div class="found" role="status">
+                <span class="avatar" aria-hidden="true">{{ u.prenom.charAt(0) }}{{ u.nom.charAt(0) }}</span>
+                <div>
+                  <strong>{{ u.prenom }} {{ u.nom }}</strong>
+                  <p class="muted">{{ k.label }} n° {{ u.id }}@if (u.specialite) { · {{ u.specialite }} }</p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+
+      @case ('horaire') {
+        <div class="grid3">
+          <div class="field">
+            <label for="rdv-date">Date</label>
+            <input id="rdv-date" class="input" type="date" formControlName="date" [min]="minDate" />
+            <span class="hint">À partir de demain.</span>
+          </div>
+          <div class="field">
+            <label for="rdv-debut">Heure de début</label>
+            <input id="rdv-debut" class="input" type="time" formControlName="debut" />
+          </div>
+          <div class="field">
+            <label for="rdv-fin">Heure de fin</label>
+            <input id="rdv-fin" class="input" type="time" formControlName="fin" />
+          </div>
+        </div>
+        <div class="field">
+          <span class="label" id="dur-l">Durée rapide</span>
+          <div class="chips" role="group" aria-labelledby="dur-l">
+            @for (d of durations; track d) { <button type="button" class="chip" (click)="setDuration(d)">{{ d }} min</button> }
+          </div>
+        </div>
+        @if (effectiveDoctor() && form.controls.date.value) {
+          <div class="field">
+            <span class="label" id="busy-l">Créneaux déjà pris par ce médecin ce jour-là</span>
+            @if (busy().length) {
+              <ul class="busy" aria-labelledby="busy-l">@for (b of busy(); track b.debut) { <li class="num">{{ b.debut }} – {{ b.fin }}</li> }</ul>
+            } @else {
+              <p class="muted">Aucun : toute la journée est libre.</p>
+            }
+          </div>
+        }
+        @if (timeError(); as m) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ m }}</span></p> }
+      }
+
+      @case ('motif') {
+        <div class="field">
+          <label for="rdv-motif">Motif du rendez-vous</label>
+          <textarea id="rdv-motif" class="textarea" formControlName="motif" rows="4" maxlength="300"
+                    placeholder="Par exemple : consultation de suivi"></textarea>
+          <span class="hint num">{{ form.controls.motif.value.length }} / 300</span>
+        </div>
+      }
+
+      @case ('recap') {
+        <dl>
+          <dt>Patient</dt><dd>{{ patientName() }}</dd>
+          <dt>Médecin</dt><dd>{{ doctorName() }}</dd>
+          <dt>Date</dt><dd class="num">{{ summary().date }}</dd>
+          <dt>Horaire</dt><dd class="num">{{ summary().debut }} – {{ summary().fin }}</dd>
+          <dt>Motif</dt><dd>{{ summary().motif }}</dd>
+        </dl>
+        @if (!editing()) { <p class="muted">Votre demande sera « En attente » jusqu’à sa confirmation par le médecin.</p> }
+        @if (error(); as e) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ e.detail }}</span></p> }
+      }
+    }
+  </form>
+
+  <div class="actions">
+    <div>
+      @if (stepIndex() > 0) { <button type="button" class="btn btn-ghost" (click)="back()">Retour</button> }
+      <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Annuler</button>
+    </div>
+    @if (isLast()) {
+      <button type="button" class="btn btn-primary" (click)="submit()" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : editing() ? 'Enregistrer le nouvel horaire' : 'Confirmer le rendez-vous' }}
+      </button>
+    } @else {
+      <button type="button" class="btn btn-primary" (click)="next()" [disabled]="!canNext()">Continuer <app-icon name="chevron-right" size="sm" /></button>
+    }
+  </div>
+</div>

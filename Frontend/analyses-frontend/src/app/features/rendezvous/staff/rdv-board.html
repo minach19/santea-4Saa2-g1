@@ -1,0 +1,96 @@
+<div class="page" style="--acc: var(--mod-rdv)">
+  <app-page-header [title]="isAdmin() ? 'Rendez-vous' : 'Mon agenda'"
+    [subtitle]="isAdmin() ? 'Tous les rendez-vous de la plateforme.' : 'Vos rendez-vous avec les patients.'"
+    [crumbs]="[{ label: isAdmin() ? 'Administration' : 'Médecin' }, { label: 'Rendez-vous' }]">
+    <a class="btn btn-primary" [routerLink]="[base(), 'nouveau']"><app-icon name="plus" size="sm" /> Nouveau rendez-vous</a>
+  </app-page-header>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="grid cols-4" aria-busy="true" aria-label="Chargement">
+        @for (i of [1, 2, 3, 4]; track i) { <div class="card"><div class="skeleton" style="height:90px"></div></div> }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Impossible de charger les rendez-vous" (retry)="load()" />
+    }
+    @default {
+      <div class="grid cols-4 stagger">
+        <app-stat-card label="Aujourd’hui" [value]="stats().today" icon="calendar" accent="var(--mod-rdv)" />
+        <app-stat-card label="En attente" [value]="stats().pending" icon="clipboard" accent="var(--warning)" hint="À confirmer" />
+        <app-stat-card label="À venir" [value]="stats().upcoming" icon="activity" accent="var(--mod-rdv)" />
+        <app-stat-card label="Terminés" [value]="stats().completed" icon="check" accent="var(--mod-sante)" />
+      </div>
+
+      <form novalidate class="toolbar" style="margin-top: var(--s3)" role="search" aria-label="Filtrer les rendez-vous" (submit)="$event.preventDefault()">
+        <div class="field">
+          <label for="f-statut">Statut</label>
+          <select #fs id="f-statut" class="select" (change)="setFilter('statut', fs.value)">
+            <option value="" [selected]="!fStatut()">Tous</option>
+            @for (s of statuses; track s) { <option [value]="s" [selected]="fStatut() === s">{{ statusLabel[s] }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-patient">N° patient</label>
+          <input #fp id="f-patient" class="input num" type="text" inputmode="numeric" [value]="fPatient()" (change)="setFilter('patient', fp.value)" />
+        </div>
+        @if (isAdmin()) {
+          <div class="field">
+            <label for="f-medecin">N° médecin</label>
+            <input #fm id="f-medecin" class="input num" type="text" inputmode="numeric" [value]="fMedecin()" (change)="setFilter('medecin', fm.value)" />
+          </div>
+        }
+        <div class="field">
+          <label for="f-du">Du</label>
+          <input #fd id="f-du" class="input num" type="date" [value]="fDu()" (change)="setFilter('du', fd.value)" />
+        </div>
+        <div class="field">
+          <label for="f-au">Au</label>
+          <input #fa id="f-au" class="input num" type="date" [value]="fAu()" (change)="setFilter('au', fa.value)" />
+        </div>
+        @if (hasFilters()) { <button type="button" class="btn btn-ghost" (click)="resetFilters()"><app-icon name="x" size="sm" /> Effacer</button> }
+      </form>
+
+      <div class="seg-row" role="group" aria-label="Affichage" style="display:inline-flex;gap:6px;padding:4px;border-radius:999px;background:var(--surface-2);margin-bottom:var(--s2)">
+        <button type="button" class="btn btn-sm" [class.btn-primary]="vue() === 'calendrier'" [class.btn-ghost]="vue() !== 'calendrier'" [attr.aria-pressed]="vue() === 'calendrier'" (click)="setFilter('vue', 'calendrier')">Calendrier</button>
+        <button type="button" class="btn btn-sm" [class.btn-primary]="vue() === 'liste'" [class.btn-ghost]="vue() !== 'liste'" [attr.aria-pressed]="vue() === 'liste'" (click)="setFilter('vue', 'liste')">Liste</button>
+      </div>
+
+      @if (vue() === 'calendrier') {
+        <app-calendar [events]="events()" [(view)]="calView" [(cursor)]="cursor" (eventClick)="open($event)" (dayClick)="openDay($event)" />
+        @if (filtered().length === 0) { <p class="muted" style="margin-top:var(--s2)">Aucun rendez-vous ne correspond aux filtres.</p> }
+      } @else {
+        @if (filtered().length === 0) {
+          <app-empty-state art="chart" [title]="hasFilters() ? 'Aucun rendez-vous ne correspond' : 'Aucun rendez-vous'"
+            [message]="hasFilters() ? 'Modifiez ou effacez les filtres.' : 'Les rendez-vous apparaîtront ici.'">
+            @if (hasFilters()) { <button type="button" class="btn btn-primary" (click)="resetFilters()">Effacer les filtres</button> }
+          </app-empty-state>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th scope="col">Date et heure</th><th scope="col">Patient</th>@if (isAdmin()) { <th scope="col">Médecin</th> }<th scope="col">Motif</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+              </thead>
+              <tbody>
+                @for (r of filtered(); track r.id) {
+                  <tr class="clickable" (click)="open(r.id)">
+                    <td data-label="Date et heure" class="num">{{ formatDate(r.dateRendezVous) }}<br /><span class="cell-sub">{{ r.heureDebut }}–{{ r.heureFin }}</span></td>
+                    <td data-label="Patient"><a class="cell-title row-link" [routerLink]="[base(), r.id]" (click)="$event.stopPropagation()">{{ dir.name(r.patientId) }}</a></td>
+                    @if (isAdmin()) { <td data-label="Médecin">{{ dir.name(r.doctorId) }}</td> }
+                    <td data-label="Motif"><span class="clamp">{{ r.motif }}</span></td>
+                    <td data-label="Statut"><app-rdv-status [status]="r.status" /></td>
+                    <td class="actions" (click)="$event.stopPropagation()">
+                      @if (canConfirm(r.status)) { <button type="button" class="btn btn-ghost btn-sm" (click)="doConfirm(r)" [disabled]="busyId() === r.id">Confirmer</button> }
+                      @if (canCancel(r.status)) { <button type="button" class="btn btn-ghost btn-sm" (click)="doCancel(r)" [disabled]="busyId() === r.id">Annuler</button> }
+                      @if (isAdmin()) { <button type="button" class="btn-icon danger" aria-label="Supprimer le rendez-vous" (click)="doDelete(r)" [disabled]="busyId() === r.id"><app-icon name="trash" size="sm" /></button> }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  }
+</div>
