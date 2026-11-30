@@ -10,7 +10,7 @@ Port **8083** · nom Eureka **COACHING-SERVICE** · base MySQL `coaching_db`
 | Java | 17 |
 | Spring Boot | 4.2.0 |
 | Spring Cloud | 2026.0.0 (Eureka Client, OpenFeign) |
-| Base de données | MySQL |
+| Base de données | MySQL (testé avec 26.10, lancé depuis XAMPP) |
 
 ## Entités
 
@@ -29,7 +29,7 @@ Deux entités métier, en relation 1–N (un programme possède plusieurs séanc
 | Eureka Server (`Backend/eureka-server`) | 8761 | Oui pour trouver User Service |
 | User Service (nom Eureka `user`) | variable, trouvé via Eureka | Oui pour créer un programme ou changer de patient/coach |
 | API Gateway (`Backend/api-gateway-eureka`) | 8080 | Non |
-| RabbitMQ | 5672 | Non : dépendance présente mais pas encore utilisée (`/actuator/health` indique DOWN sans lui) |
+| RabbitMQ | 5672 | Non : dépendance présente mais pas encore utilisée (son contrôle de santé est désactivé) |
 
 Sans User Service, la création d'un programme répond 503 ; la consultation et les séances fonctionnent.
 
@@ -39,7 +39,7 @@ Sans User Service, la création d'un programme répond 503 ; la consultation et 
 |---|---|---|
 | `COACHING_DB_PASSWORD` | **Oui** | aucune |
 | `COACHING_DB_USERNAME` | Non | `coaching_user` |
-| `COACHING_DB_URL` | Non | `jdbc:mysql://localhost:3306/coaching_db` (avec ses paramètres) |
+| `COACHING_DB_URL` | Non | `jdbc:mysql://localhost:3306/coaching_db` |
 | `EUREKA_URL` | Non | `http://localhost:8761/eureka/` |
 
 Aucun mot de passe ne doit être écrit dans les fichiers du projet.
@@ -68,7 +68,11 @@ $env:COACHING_DB_PASSWORD = Read-Host 'Mot de passe MySQL de coaching_user'
 
 Sous IntelliJ : définir `COACHING_DB_PASSWORD` comme variable d'environnement Windows, puis redémarrer IntelliJ.
 
-**4. Vérifier** : `COACHING-SERVICE` est UP sur http://localhost:8761.
+**4. Vérifier** : `COACHING-SERVICE` est UP sur http://localhost:8761 et `http://localhost:8083/actuator/health` répond UP.
+
+Le healthcheck Eureka est activé. Comportement attendu, pas encore testé : Coaching passe DOWN si MySQL est indisponible.
+
+Juste après le démarrage, attendre environ 90 secondes avant d'utiliser la Gateway.
 
 Le test `contextLoads` démarre toute l'application : il a besoin de MySQL et de `COACHING_DB_PASSWORD`.
 Pour compiler sans base : `.\mvnw.cmd -DskipTests package`.
