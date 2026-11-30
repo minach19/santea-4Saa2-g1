@@ -1,0 +1,121 @@
+<section class="seances" aria-labelledby="titre-seances">
+  <div class="entete">
+    <div>
+      <p class="eyebrow">Suivi du programme</p>
+      <h2 id="titre-seances">Séances ({{ seances().length }})</h2>
+    </div>
+    <button
+      type="button"
+      id="ajouter-seance"
+      class="bouton bouton-principal"
+      [disabled]="edition() === 'nouvelle' || enregistrement()"
+      (click)="edition.set('nouvelle')"
+    >
+      Ajouter une séance
+    </button>
+  </div>
+
+  @if (edition() === 'nouvelle') {
+    <div class="card edition">
+      <app-seance-formulaire
+        [programme]="programme()"
+        (enregistree)="surEnregistrement($event, true)"
+        (introuvable)="surIntrouvable($event)"
+        (annuler)="fermer()"
+      />
+    </div>
+  }
+
+  @if (seances().length === 0) {
+    @if (edition() !== 'nouvelle') {
+      <div class="card etat">
+        <h2>Aucune séance pour le moment</h2>
+        <p>Ajoutez une première séance à ce programme.</p>
+      </div>
+    }
+  } @else {
+    <ul>
+      @for (seance of seances(); track seance.id) {
+        <li class="card">
+          @if (edition() === seance.id) {
+            <app-seance-formulaire
+              [programme]="programme()"
+              [seance]="seance"
+              (enregistree)="surEnregistrement($event, false)"
+              (introuvable)="surIntrouvable($event)"
+              (annuler)="fermer()"
+            />
+          } @else {
+            <div class="seance">
+              <div class="quand">
+                <strong>{{ dateFr(seance.datePrevue) }}</strong>
+                <span>{{ heureFr(seance.datePrevue) }}</span>
+              </div>
+              <div class="contenu">
+                <h3>{{ seance.titre }}</h3>
+                @if (seance.description) {
+                  <p>{{ seance.description }}</p>
+                }
+                <div class="badges">
+                  <span class="badge">{{ seance.duree }} min</span>
+                  <span class="badge">Intensité {{ intensites[seance.intensite] }}</span>
+                </div>
+              </div>
+              <div class="cote">
+                <select
+                  class="statut badge-{{ seance.statut }}"
+                  [attr.aria-label]="'Statut de ' + seance.titre"
+                  [disabled]="statutsEnCours().has(seance.id)"
+                  #liste
+                  (change)="changerStatut(seance, liste)"
+                >
+                  @for (s of statuts; track s.valeur) {
+                    <option [value]="s.valeur" [selected]="s.valeur === seance.statut">
+                      {{ s.libelle }}
+                    </option>
+                  }
+                </select>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="bouton"
+                    id="modifier-seance-{{ seance.id }}"
+                    [attr.aria-label]="'Modifier la séance ' + seance.titre"
+                    [disabled]="enregistrement()"
+                    (click)="edition.set(seance.id)"
+                  >
+                    Modifier
+                  </button>
+                  <button
+                    type="button"
+                    class="bouton bouton-danger"
+                    [attr.aria-label]="'Supprimer la séance ' + seance.titre"
+                    (click)="aSupprimer.set(seance)"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (aSupprimer(); as seance) {
+  <app-confirm-dialog
+    titre="Supprimer cette séance ?"
+    [message]="
+      'La séance « ' +
+      seance.titre +
+      ' » du ' +
+      dateFr(seance.datePrevue) +
+      ' sera supprimée définitivement.'
+    "
+    [enCours]="suppression()"
+    (confirmer)="confirmerSuppression()"
+    (annuler)="aSupprimer.set(null)"
+  />
+}

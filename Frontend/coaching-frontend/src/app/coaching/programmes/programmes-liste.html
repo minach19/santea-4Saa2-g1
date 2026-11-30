@@ -1,0 +1,140 @@
+<section class="intro">
+  <div>
+    <p class="eyebrow">Espace coach sportif</p>
+    <h1>Programmes <em>sportifs</em></h1>
+    <p class="intro-copy">
+      Suivez les programmes de vos patients, de leur préparation à leur aboutissement.
+    </p>
+  </div>
+  <a class="bouton bouton-principal" routerLink="/programmes/nouveau">Nouveau programme</a>
+</section>
+
+<section class="card filtre" aria-label="Filtrer les programmes">
+  <form (ngSubmit)="filtrer()" novalidate>
+    <div class="champ">
+      <label for="filtre-patient">Identifiant du patient</label>
+      <input
+        id="filtre-patient"
+        name="patientId"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="Ex. 7"
+        [(ngModel)]="saisiePatient"
+        [attr.aria-invalid]="erreurFiltre() ? true : null"
+        [attr.aria-describedby]="erreurFiltre() ? 'filtre-erreur' : null"
+      />
+    </div>
+    <div class="actions">
+      <button type="submit" class="bouton bouton-principal">Filtrer</button>
+      <button type="button" class="bouton" (click)="afficherTous()">Tous les programmes</button>
+    </div>
+  </form>
+  @if (erreurFiltre()) {
+    <p id="filtre-erreur" class="erreur-filtre" role="alert">{{ erreurFiltre() }}</p>
+  }
+</section>
+
+@if (chargement()) {
+  <section class="card etat" role="status">Chargement des programmes…</section>
+} @else if (erreur(); as e) {
+  <app-erreur-chargement [erreur]="e" [retour]="false" (reessayer)="actualiser()" />
+} @else if (!adresseInvalide()) {
+  <div class="resume">
+    <p role="status">
+      {{ programmes().length }} programme{{ programmes().length > 1 ? 's' : '' }}
+      @if (patientId(); as id) {
+        pour le patient {{ id }}
+      }
+    </p>
+    <button type="button" class="bouton" (click)="actualiser()">Actualiser</button>
+  </div>
+
+  @if (programmes().length === 0) {
+    <section class="card etat">
+      @if (patientId(); as id) {
+        <h2>Aucun programme pour le patient {{ id }}</h2>
+        <p>Vérifiez l’identifiant, ou affichez tous les programmes.</p>
+      } @else {
+        <h2>Aucun programme pour le moment</h2>
+        <p>Créez un premier programme pour commencer le suivi.</p>
+      }
+    </section>
+  } @else {
+    <ul class="grille">
+      @for (programme of programmes(); track programme.id) {
+        <li class="card programme">
+          <div class="badges">
+            <span class="badge badge-{{ programme.statut }}">{{ statuts[programme.statut] }}</span>
+            <span class="badge">{{ niveaux[programme.niveau] }}</span>
+          </div>
+          <h2>
+            <a [routerLink]="['/programmes', programme.id]">{{ programme.titre }}</a>
+          </h2>
+          <p class="objectif">{{ programme.objectifSportif }}</p>
+          <dl>
+            <div>
+              <dt>Patient</dt>
+              <dd>{{ programme.patientId }}</dd>
+            </div>
+            <div>
+              <dt>Coach</dt>
+              <dd>{{ programme.coachId }}</dd>
+            </div>
+            <div>
+              <dt>Durée</dt>
+              <dd>
+                {{ programme.dureeSemaines }} semaine{{ programme.dureeSemaines > 1 ? 's' : '' }}
+              </dd>
+            </div>
+            <div class="periode">
+              <dt>Période</dt>
+              <dd>
+                {{ programme.dateDebut | date: 'dd/MM/yyyy' }} –
+                {{
+                  programme.dateFin ? (programme.dateFin | date: 'dd/MM/yyyy') : 'sans date de fin'
+                }}
+              </dd>
+            </div>
+          </dl>
+          <div class="actions">
+            <a
+              class="bouton"
+              [routerLink]="['/programmes', programme.id]"
+              [attr.aria-label]="'Détail de ' + programme.titre"
+              >Détail</a
+            >
+            <a
+              class="bouton"
+              [routerLink]="['/programmes', programme.id, 'modifier']"
+              [attr.aria-label]="'Modifier ' + programme.titre"
+              >Modifier</a
+            >
+            <button
+              type="button"
+              class="bouton bouton-danger"
+              [attr.aria-label]="'Supprimer ' + programme.titre"
+              (click)="aSupprimer.set(programme)"
+            >
+              Supprimer
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}
+
+@if (aSupprimer(); as programme) {
+  <app-confirm-dialog
+    titre="Supprimer ce programme ?"
+    [message]="
+      'Le programme « ' +
+      programme.titre +
+      ' » et toutes ses séances seront supprimés définitivement.'
+    "
+    [enCours]="suppression()"
+    (confirmer)="confirmerSuppression()"
+    (annuler)="aSupprimer.set(null)"
+  />
+}

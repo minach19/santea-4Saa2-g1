@@ -1,0 +1,235 @@
+<section class="intro">
+  <div>
+    <p class="eyebrow">Espace coach sportif</p>
+    <h1>{{ id() === null ? 'Nouveau programme' : 'Modifier le programme' }}</h1>
+    <p class="intro-copy">Les champs marqués d’un astérisque sont obligatoires.</p>
+  </div>
+</section>
+
+@if (erreurChargement(); as e) {
+  <app-erreur-chargement [erreur]="e" (reessayer)="recharger()" />
+} @else if (chargement()) {
+  <section class="card etat" role="status">Chargement du programme…</section>
+} @else {
+  @if (erreurEnvoi(); as e) {
+    <div class="notice notice-error" role="alert" tabindex="-1">
+      <div>
+        <strong>{{ e.titre }}</strong> {{ e.message }}
+      </div>
+    </div>
+  }
+  <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    <section class="card">
+      <div class="card-heading">
+        <div class="heading-icon" aria-hidden="true">01</div>
+        <div>
+          <p class="eyebrow">Suivi</p>
+          <h2>Patient et coach</h2>
+        </div>
+      </div>
+      <div class="grille">
+        <div class="champ">
+          <label for="patientId">Identifiant du patient <b aria-hidden="true">*</b></label>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Ex. 7"
+            id="patientId"
+            formControlName="patientId"
+            [attr.aria-invalid]="messageChamp('patientId') ? true : null"
+            [attr.aria-describedby]="
+              messageChamp('patientId') ? 'patientId-erreur' : 'patientId-aide'
+            "
+            aria-required="true"
+          />
+          <span class="aide" id="patientId-aide">Numéro du patient dans User Service.</span>
+          @if (messageChamp('patientId'); as message) {
+            <span class="erreur" id="patientId-erreur">{{ message }}</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="coachId">Identifiant du coach <b aria-hidden="true">*</b></label>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Ex. 4"
+            id="coachId"
+            formControlName="coachId"
+            [attr.aria-invalid]="messageChamp('coachId') ? true : null"
+            [attr.aria-describedby]="messageChamp('coachId') ? 'coachId-erreur' : 'coachId-aide'"
+            aria-required="true"
+          />
+          <span class="aide" id="coachId-aide">Numéro du coach dans User Service.</span>
+          @if (messageChamp('coachId'); as message) {
+            <span class="erreur" id="coachId-erreur">{{ message }}</span>
+          }
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-heading">
+        <div class="heading-icon" aria-hidden="true">02</div>
+        <div>
+          <p class="eyebrow">Contenu</p>
+          <h2>Programme</h2>
+        </div>
+      </div>
+      <div class="grille">
+        <div class="champ large">
+          <label for="titre">Titre <b aria-hidden="true">*</b></label>
+          <input
+            type="text"
+            placeholder="Ex. Remise en forme"
+            id="titre"
+            formControlName="titre"
+            [attr.aria-invalid]="messageChamp('titre') ? true : null"
+            [attr.aria-describedby]="messageChamp('titre') ? 'titre-erreur' : null"
+            aria-required="true"
+          />
+          @if (messageChamp('titre'); as message) {
+            <span class="erreur" id="titre-erreur">{{ message }}</span>
+          }
+        </div>
+        <div class="champ large">
+          <label for="objectifSportif">Objectif sportif <b aria-hidden="true">*</b></label>
+          <input
+            type="text"
+            placeholder="Ex. Améliorer l’endurance"
+            id="objectifSportif"
+            formControlName="objectifSportif"
+            [attr.aria-invalid]="messageChamp('objectifSportif') ? true : null"
+            [attr.aria-describedby]="
+              messageChamp('objectifSportif') ? 'objectifSportif-erreur' : null
+            "
+            aria-required="true"
+          />
+          @if (messageChamp('objectifSportif'); as message) {
+            <span class="erreur" id="objectifSportif-erreur">{{ message }}</span>
+          }
+        </div>
+        <div class="champ large">
+          <label for="description">Description</label>
+          <textarea
+            rows="4"
+            id="description"
+            formControlName="description"
+            [attr.aria-invalid]="messageChamp('description') ? true : null"
+            [attr.aria-describedby]="
+              messageChamp('description') ? 'description-erreur' : 'description-aide'
+            "
+          ></textarea>
+          <span class="aide" id="description-aide">1000 caractères au maximum.</span>
+          @if (messageChamp('description'); as message) {
+            <span class="erreur" id="description-erreur">{{ message }}</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="niveau">Niveau <b aria-hidden="true">*</b></label>
+          <select
+            id="niveau"
+            formControlName="niveau"
+            [attr.aria-invalid]="messageChamp('niveau') ? true : null"
+            [attr.aria-describedby]="messageChamp('niveau') ? 'niveau-erreur' : null"
+            aria-required="true"
+          >
+            <option value="">Choisir un niveau</option>
+            @for (o of niveaux; track o.valeur) {
+              <option [value]="o.valeur">{{ o.libelle }}</option>
+            }
+          </select>
+          @if (messageChamp('niveau'); as message) {
+            <span class="erreur" id="niveau-erreur">{{ message }}</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="statut">Statut</label>
+          <select
+            id="statut"
+            formControlName="statut"
+            [attr.aria-invalid]="messageChamp('statut') ? true : null"
+            [attr.aria-describedby]="messageChamp('statut') ? 'statut-erreur' : null"
+          >
+            @for (o of statuts; track o.valeur) {
+              <option [value]="o.valeur">{{ o.libelle }}</option>
+            }
+          </select>
+          @if (messageChamp('statut'); as message) {
+            <span class="erreur" id="statut-erreur">{{ message }}</span>
+          }
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-heading">
+        <div class="heading-icon" aria-hidden="true">03</div>
+        <div>
+          <p class="eyebrow">Calendrier</p>
+          <h2>Période</h2>
+        </div>
+      </div>
+      <div class="grille">
+        <div class="champ">
+          <label for="dateDebut">Date de début <b aria-hidden="true">*</b></label>
+          <input
+            type="date"
+            id="dateDebut"
+            formControlName="dateDebut"
+            [attr.aria-invalid]="messageChamp('dateDebut') ? true : null"
+            [attr.aria-describedby]="messageChamp('dateDebut') ? 'dateDebut-erreur' : null"
+            aria-required="true"
+          />
+          @if (messageChamp('dateDebut'); as message) {
+            <span class="erreur" id="dateDebut-erreur">{{ message }}</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="dateFin">Date de fin</label>
+          <input
+            type="date"
+            id="dateFin"
+            formControlName="dateFin"
+            [attr.aria-invalid]="messageChamp('dateFin') ? true : null"
+            [attr.aria-describedby]="messageChamp('dateFin') ? 'dateFin-erreur' : 'dateFin-aide'"
+          />
+          <span class="aide" id="dateFin-aide">Vide : programme sans date de fin.</span>
+          @if (messageChamp('dateFin'); as message) {
+            <span class="erreur" id="dateFin-erreur">{{ message }}</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="dureeSemaines">Durée en semaines <b aria-hidden="true">*</b></label>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Ex. 9"
+            id="dureeSemaines"
+            formControlName="dureeSemaines"
+            [attr.aria-invalid]="messageChamp('dureeSemaines') ? true : null"
+            [attr.aria-describedby]="messageChamp('dureeSemaines') ? 'dureeSemaines-erreur' : null"
+            aria-required="true"
+          />
+          @if (messageChamp('dureeSemaines'); as message) {
+            <span class="erreur" id="dureeSemaines-erreur">{{ message }}</span>
+          }
+        </div>
+      </div>
+    </section>
+    <div class="actions envoi">
+      <button type="submit" class="bouton bouton-principal" [disabled]="enregistrement()">
+        {{
+          enregistrement()
+            ? 'Enregistrement…'
+            : id() === null
+              ? 'Créer le programme'
+              : 'Enregistrer les modifications'
+        }}
+      </button>
+      <a class="bouton" [routerLink]="id() === null ? '/programmes' : ['/programmes', id()]"
+        >Annuler</a
+      >
+    </div>
+  </form>
+}

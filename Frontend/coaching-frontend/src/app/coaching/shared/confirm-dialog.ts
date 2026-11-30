@@ -1,0 +1,93 @@
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  input,
+  OnDestroy,
+  output,
+  viewChild,
+} from '@angular/core';
+
+/** Fenêtre de confirmation accessible (élément <dialog> natif), ouverte dès son affichage. */
+@Component({
+  selector: 'app-confirm-dialog',
+  template: `
+    <dialog
+      #fenetre
+      aria-labelledby="confirm-titre"
+      aria-describedby="confirm-message"
+      (cancel)="surEchap($event)"
+    >
+      <h2 id="confirm-titre">{{ titre() }}</h2>
+      <p id="confirm-message">{{ message() }}</p>
+      <div class="actions">
+        <button
+          type="button"
+          class="bouton"
+          autofocus
+          [disabled]="enCours()"
+          (click)="annuler.emit()"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          class="bouton bouton-danger-plein"
+          [disabled]="enCours()"
+          (click)="confirmer.emit()"
+        >
+          {{ enCours() ? 'Suppression…' : 'Supprimer' }}
+        </button>
+      </div>
+    </dialog>
+  `,
+  styles: `
+    dialog {
+      width: min(440px, calc(100% - 32px));
+      padding: 26px;
+      border: 1px solid #e8ece6;
+      border-radius: 15px;
+      background: #fff;
+      color: #263d32;
+      box-shadow: 0 24px 60px rgb(34 58 43 / 22%);
+    }
+    dialog::backdrop {
+      background: rgb(25 57 47 / 38%);
+    }
+    p {
+      margin: 10px 0 22px;
+      color: #5f6d64;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    .actions {
+      justify-content: flex-end;
+    }
+  `,
+})
+export class ConfirmDialog implements AfterViewInit, OnDestroy {
+  readonly titre = input.required<string>();
+  readonly message = input.required<string>();
+  readonly enCours = input(false);
+  readonly confirmer = output<void>();
+  readonly annuler = output<void>();
+
+  private readonly fenetre = viewChild.required<ElementRef<HTMLDialogElement>>('fenetre');
+
+  /** Élément qui a ouvert la fenêtre : il reprend le focus à la fermeture. */
+  private readonly origine = document.activeElement;
+
+  ngAfterViewInit(): void {
+    this.fenetre().nativeElement.showModal();
+  }
+
+  ngOnDestroy(): void {
+    if (this.origine instanceof HTMLElement && this.origine.isConnected) this.origine.focus();
+  }
+
+  surEchap(evenement: Event): void {
+    evenement.preventDefault();
+    if (!this.enCours()) this.annuler.emit();
+  }
+}

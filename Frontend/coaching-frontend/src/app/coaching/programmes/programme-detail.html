@@ -1,0 +1,84 @@
+@if (erreur(); as e) {
+  <app-erreur-chargement [erreur]="e" (reessayer)="recharger()" />
+} @else if (detail(); as d) {
+  <section class="intro">
+    <div>
+      <p class="eyebrow">Programme sportif n° {{ d.programme.id }}</p>
+      <h1>{{ d.programme.titre }}</h1>
+      <div class="badges">
+        <span class="badge badge-{{ d.programme.statut }}">{{ statuts[d.programme.statut] }}</span>
+        <span class="badge">{{ niveaux[d.programme.niveau] }}</span>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="bouton" routerLink="/programmes">Retour</a>
+      <a class="bouton bouton-principal" [routerLink]="['/programmes', d.programme.id, 'modifier']"
+        >Modifier</a
+      >
+      <button type="button" class="bouton bouton-danger" (click)="confirmation.set(true)">
+        Supprimer
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <dl>
+      <div class="large">
+        <dt>Objectif sportif</dt>
+        <dd>{{ d.programme.objectifSportif }}</dd>
+      </div>
+      <div class="large">
+        <dt>Description</dt>
+        <dd class="description">{{ d.programme.description || 'Aucune description' }}</dd>
+      </div>
+      <div>
+        <dt>Patient</dt>
+        <dd>{{ d.programme.patientId }}</dd>
+      </div>
+      <div>
+        <dt>Coach</dt>
+        <dd>{{ d.programme.coachId }}</dd>
+      </div>
+      <div>
+        <dt>Date de début</dt>
+        <dd>{{ d.programme.dateDebut | date: 'dd/MM/yyyy' }}</dd>
+      </div>
+      <div>
+        <dt>Date de fin</dt>
+        <dd>
+          {{
+            d.programme.dateFin ? (d.programme.dateFin | date: 'dd/MM/yyyy') : 'Sans date de fin'
+          }}
+        </dd>
+      </div>
+      <div>
+        <dt>Durée</dt>
+        <dd>
+          {{ d.programme.dureeSemaines }} semaine{{ d.programme.dureeSemaines > 1 ? 's' : '' }}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <app-seances-programme
+    [programme]="d.programme"
+    [seances]="d.seances"
+    (actualiser)="actualiserSeances()"
+  />
+
+  @if (confirmation()) {
+    <app-confirm-dialog
+      titre="Supprimer ce programme ?"
+      [message]="
+        'Le programme « ' +
+        d.programme.titre +
+        ' » et toutes ses séances seront supprimés définitivement.'
+      "
+      [enCours]="suppression()"
+      (confirmer)="supprimer()"
+      (annuler)="confirmation.set(false)"
+    />
+  }
+} @else {
+  <section class="card etat" role="status">Chargement du programme…</section>
+}
