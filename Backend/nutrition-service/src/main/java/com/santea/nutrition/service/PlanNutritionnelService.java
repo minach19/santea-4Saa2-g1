@@ -1,6 +1,6 @@
-
 package com.santea.nutrition.service;
 
+import com.santea.shared.events.DomainEvent;
 import com.santea.nutrition.dto.PlanNutritionnelRequest;
 import com.santea.nutrition.dto.PlanNutritionnelResponse;
 import com.santea.nutrition.dto.RepasPlanifieResponse;
@@ -9,7 +9,10 @@ import com.santea.nutrition.entities.RepasPlanifie;
 import com.santea.nutrition.enums.StatutPlan;
 import com.santea.nutrition.exception.ResourceNotFoundException;
 import com.santea.nutrition.repository.PlanNutritionnelRepository;
+
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,6 +20,7 @@ import org.springframework.http.HttpStatus;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -25,18 +29,39 @@ public class PlanNutritionnelService {
 
     private final PlanNutritionnelRepository planRepository;
 
-    // CREATE
+    private final ApplicationEventPublisher eventPublisher;
+
+    // CREATE + EVENEMENT RABBITMQ
     public PlanNutritionnelResponse create(
             PlanNutritionnelRequest request) {
 
-        verifierDates(request.getDateDebut(),
-                request.getDateFin());
+        verifierDates(
+                request.getDateDebut(),
+                request.getDateFin()
+        );
 
         PlanNutritionnel plan = new PlanNutritionnel();
 
         remplirPlan(plan, request);
 
-        return toResponse(planRepository.save(plan));
+        PlanNutritionnel savedPlan =
+                planRepository.save(plan);
+
+        // Creation de l'evenement metier
+        DomainEvent event = DomainEvent.of(
+                "NutritionPlanCreated",
+                savedPlan.getId().toString(),
+                Map.of(
+                        "planId", savedPlan.getId(),
+                        "patientId", savedPlan.getPatientId(),
+                        "nutritionistId", savedPlan.getNutritionistId()
+                )
+        );
+
+        // Declenchement de la publication apres transaction
+        eventPublisher.publishEvent(event);
+
+        return toResponse(savedPlan);
     }
 
     // READ ALL
@@ -62,8 +87,10 @@ public class PlanNutritionnelService {
 
         PlanNutritionnel plan = getPlan(id);
 
-        verifierDates(request.getDateDebut(),
-                request.getDateFin());
+        verifierDates(
+                request.getDateDebut(),
+                request.getDateFin()
+        );
 
         remplirPlan(plan, request);
 
@@ -121,13 +148,16 @@ public class PlanNutritionnelService {
         return planRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Plan nutritionnel introuvable : " + id));
+                                "Plan nutritionnel introuvable : " + id
+                        )
+                );
     }
 
     // Regle metier : validation des dates
     private void verifierDates(LocalDate debut, LocalDate fin) {
 
         if (debut == null || fin == null || fin.isBefore(debut)) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "La date de fin doit etre superieure ou egale a la date de debut"
@@ -141,17 +171,26 @@ public class PlanNutritionnelService {
             PlanNutritionnelRequest request) {
 
         plan.setPatientId(request.getPatientId());
-        plan.setNutritionistId(request.getNutritionistId());
-        plan.setTitre(request.getTitre());
-        plan.setDescription(request.getDescription());
-        plan.setDateDebut(request.getDateDebut());
-        plan.setDateFin(request.getDateFin());
-        plan.setObjectifNutritionnel(
-                request.getObjectifNutritionnel());
 
-        plan.setStatut(request.getStatut() != null
-                ? request.getStatut()
-                : StatutPlan.BROUILLON);
+        plan.setNutritionistId(request.getNutritionistId());
+
+        plan.setTitre(request.getTitre());
+
+        plan.setDescription(request.getDescription());
+
+        plan.setDateDebut(request.getDateDebut());
+
+        plan.setDateFin(request.getDateFin());
+
+        plan.setObjectifNutritionnel(
+                request.getObjectifNutritionnel()
+        );
+
+        plan.setStatut(
+                request.getStatut() != null
+                        ? request.getStatut()
+                        : StatutPlan.BROUILLON
+        );
     }
 
     // Conversion Entity vers DTO
@@ -168,18 +207,24 @@ public class PlanNutritionnelService {
         response.setDescription(plan.getDescription());
         response.setDateDebut(plan.getDateDebut());
         response.setDateFin(plan.getDateFin());
+
         response.setObjectifNutritionnel(
-                plan.getObjectifNutritionnel());
+                plan.getObjectifNutritionnel()
+        );
+
         response.setStatut(plan.getStatut());
 
-        response.setRepas(plan.getRepas()
-                .stream()
-                .map(this::toRepasResponse)
-                .toList());
+        response.setRepas(
+                plan.getRepas()
+                        .stream()
+                        .map(this::toRepasResponse)
+                        .toList()
+        );
 
         return response;
     }
 
+    // Conversion Repas Entity vers DTO
     private RepasPlanifieResponse toRepasResponse(
             RepasPlanifie repas) {
 
@@ -191,8 +236,11 @@ public class PlanNutritionnelService {
         response.setNomRepas(repas.getNomRepas());
         response.setTypeRepas(repas.getTypeRepas());
         response.setDescription(repas.getDescription());
+
         response.setCaloriesEstimees(
-                repas.getCaloriesEstimees());
+                repas.getCaloriesEstimees()
+        );
+
         response.setHeurePrevue(repas.getHeurePrevue());
 
         return response;
