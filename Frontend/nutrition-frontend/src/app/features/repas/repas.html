@@ -1,0 +1,431 @@
+
+<div class="repas-page">
+
+  <div class="page-heading">
+
+    <div>
+      <h1>Vos repas planifiés</h1>
+      <p>
+        Organisez les repas et personnalisez
+        les programmes alimentaires.
+      </p>
+    </div>
+
+    <button class="primary-btn" (click)="openCreate()">
+
+      <lucide-icon [img]="Plus" [size]="20">
+      </lucide-icon>
+
+      Ajouter un repas
+
+    </button>
+
+  </div>
+
+  @if (success()) {
+    <div class="success-message">{{ success() }}</div>
+  }
+
+  @if (error() && !showModal()) {
+    <div class="error-message">{{ error() }}</div>
+  }
+
+  <section class="filter-card">
+
+    <div class="search-box">
+
+      <lucide-icon [img]="Search" [size]="19">
+      </lucide-icon>
+
+      <input
+        type="text"
+        placeholder="Rechercher un repas..."
+        aria-label="Rechercher un repas"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)">
+
+    </div>
+
+    <select
+      aria-label="Filtrer par type de repas"
+      [ngModel]="typeFilter()"
+      (ngModelChange)="typeFilter.set($event)">
+
+      <option value="">Tous les types</option>
+
+      @for (type of types; track type.value) {
+
+        <option [value]="type.value">
+          {{ type.label }}
+        </option>
+
+      }
+
+    </select>
+
+    <select
+      aria-label="Filtrer par plan nutritionnel"
+      [ngModel]="planFilter()"
+      (ngModelChange)="planFilter.set($event)">
+
+      <option [ngValue]="0">Tous les plans</option>
+
+      @for (plan of plans(); track plan.id) {
+
+        <option [ngValue]="plan.id">
+          {{ plan.titre }}
+        </option>
+
+      }
+
+    </select>
+
+  </section>
+
+  <div class="result-heading">
+
+    <h2>Organisation des repas</h2>
+
+    <span>{{ filteredRepas().length }} repas</span>
+
+  </div>
+
+  @if (loading()) {
+
+    <div class="empty-state">
+      Chargement des repas...
+    </div>
+
+  } @else if (filteredRepas().length === 0) {
+
+    <div class="empty-state">
+
+      <div class="empty-icon">
+
+        <lucide-icon [img]="Utensils" [size]="38">
+        </lucide-icon>
+
+      </div>
+
+      <h3>Aucun repas trouvé</h3>
+
+      @if (plans().length === 0) {
+
+        <p>
+          Créez un plan nutritionnel avant
+          de planifier vos repas.
+        </p>
+
+        <a routerLink="/plans"
+           [queryParams]="{action: 'create'}"
+           class="primary-btn">
+
+          Créer un plan
+
+        </a>
+
+      } @else {
+
+        <p>
+          Ajoutez un repas ou modifiez vos filtres.
+        </p>
+
+        <button class="primary-btn"
+                (click)="openCreate()">
+
+          Ajouter un repas
+
+        </button>
+
+      }
+
+    </div>
+
+  } @else {
+
+    <div class="repas-grid">
+
+      @for (r of filteredRepas(); track r.id) {
+
+        <article class="repas-card">
+
+          <div class="card-top">
+
+            <div class="type-icon"
+                 [class]="r.typeRepas">
+
+              <lucide-icon
+                [img]="getTypeIcon(r.typeRepas)"
+                [size]="27">
+              </lucide-icon>
+
+            </div>
+
+            <div class="time">
+
+              <lucide-icon [img]="Clock" [size]="16">
+              </lucide-icon>
+
+              {{ r.heurePrevue | slice:0:5 }}
+
+            </div>
+
+          </div>
+
+          <span class="type-label">
+            {{ getTypeLabel(r.typeRepas) }}
+          </span>
+
+          <h3>{{ r.nomRepas }}</h3>
+
+          <p class="description">
+            {{ r.description || 'Aucune description' }}
+          </p>
+
+          <div class="calories">
+
+            <lucide-icon [img]="Flame" [size]="20">
+            </lucide-icon>
+
+            <strong>{{ r.caloriesEstimees }}</strong>
+
+            kcal estimées
+
+          </div>
+
+          <a class="plan-info"
+             [routerLink]="['/plans', r.planId]">
+
+            <lucide-icon
+              [img]="ClipboardList"
+              [size]="17">
+            </lucide-icon>
+
+            {{ getPlanName(r.planId) }}
+
+          </a>
+
+          <div class="card-footer">
+
+            <button class="edit-btn"
+                    (click)="openEdit(r)">
+
+              <lucide-icon [img]="Pencil" [size]="17">
+              </lucide-icon>
+
+              Modifier
+
+            </button>
+
+            <button class="delete-btn"
+                    (click)="deleteRepas(r)"
+                    aria-label="Supprimer le repas">
+
+              <lucide-icon [img]="Trash2" [size]="18">
+              </lucide-icon>
+
+            </button>
+
+          </div>
+
+        </article>
+
+      }
+
+    </div>
+
+  }
+
+</div>
+
+@if (showModal()) {
+
+  <div class="modal-overlay">
+
+    <section class="modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="repas-title">
+
+      <div class="modal-header">
+
+        <div>
+
+          <h2 id="repas-title">
+            {{ editingId() !== null
+              ? 'Modifier le repas'
+              : 'Nouveau repas' }}
+          </h2>
+
+          <p>
+            Personnalisez le contenu du repas.
+          </p>
+
+        </div>
+
+        <button class="close-btn"
+                (click)="closeModal()"
+                [disabled]="saving()"
+                aria-label="Fermer">
+
+          <lucide-icon [img]="X" [size]="23">
+          </lucide-icon>
+
+        </button>
+
+      </div>
+
+      <form #repasForm="ngForm"
+            (ngSubmit)="saveRepas()">
+
+        <div class="modal-body">
+
+          @if (error()) {
+
+            <div class="error-message">
+              {{ error() }}
+            </div>
+
+          }
+
+          <div class="form-grid">
+
+            <div class="form-group full-width">
+
+              <label for="plan">Plan nutritionnel *</label>
+
+              <select
+                id="plan"
+                name="planId"
+                [(ngModel)]="selectedPlanId"
+                [disabled]="editingId() !== null"
+                required>
+
+                @for (plan of plans(); track plan.id) {
+
+                  <option [ngValue]="plan.id">
+                    {{ plan.titre }}
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+            <div class="form-group full-width">
+
+              <label for="nomRepas">Nom du repas *</label>
+
+              <input
+                id="nomRepas"
+                type="text"
+                name="nomRepas"
+                [(ngModel)]="form.nomRepas"
+                placeholder="Ex : Salade et poulet grillé"
+                required>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="typeRepas">Type de repas *</label>
+
+              <select
+                id="typeRepas"
+                name="typeRepas"
+                [(ngModel)]="form.typeRepas"
+                required>
+
+                @for (type of types; track type.value) {
+
+                  <option [value]="type.value">
+                    {{ type.label }}
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="heure">Heure prévue *</label>
+
+              <input
+                id="heure"
+                type="time"
+                name="heurePrevue"
+                [(ngModel)]="form.heurePrevue"
+                required>
+
+            </div>
+
+            <div class="form-group full-width">
+
+              <label for="calories">
+                Calories estimées (kcal) *
+              </label>
+
+              <input
+                id="calories"
+                type="number"
+                name="caloriesEstimees"
+                [(ngModel)]="form.caloriesEstimees"
+                min="0"
+                step="1"
+                required>
+
+            </div>
+
+            <div class="form-group full-width">
+
+              <label for="description">Description</label>
+
+              <textarea
+                id="description"
+                name="description"
+                [(ngModel)]="form.description"
+                rows="4"
+                placeholder="Ingrédients et recommandations...">
+              </textarea>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+          <button type="button"
+                  class="secondary-btn"
+                  [disabled]="saving()"
+                  (click)="closeModal()">
+
+            Annuler
+
+          </button>
+
+          <button type="submit"
+                  class="primary-btn"
+                  [disabled]="saving() || repasForm.invalid">
+
+            {{ saving()
+              ? 'Enregistrement...'
+              : editingId() !== null
+                ? 'Enregistrer'
+                : 'Ajouter le repas' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}

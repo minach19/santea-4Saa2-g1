@@ -1,0 +1,117 @@
+
+.header {
+  min-height: 90px;
+  background: #ffffff;
+  border-bottom: 1px solid #e4ebe5;
+  padding: 18px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.breadcrumb {
+  color: #84958b;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.breadcrumb span {
+  color: #b9c7bf;
+}
+
+.header-left h2 {
+  font-size: 23px;
+  font-weight: 700;
+  color: #173f35;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.date-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border: 1px solid #e4ebe5;
+  border-radius: 10px;
+  color: #607568;
+  font-size: 13px;
+}
+
+.date-box lucide-icon {
+  color: #4f8a6d;
+}
+
+.separator {
+  width: 1px;
+  height: 35px;
+  background: #e4ebe5;
+}
+
+.profile-info {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.profile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e3f0e6;
+  color: #356254;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-text strong {
+  font-size: 13px;
+  color: #173f35;
+}
+
+.profile-text span {
+  font-size: 11px;
+  color: #84958b;
+}
+
+@media (max-width: 768px) {
+  .header {
+    padding: 16px;
+    min-height: 75px;
+  }
+
+  .header-left h2 {
+    font-size: 19px;
+  }
+
+  .breadcrumb {
+    font-size: 10px;
+  }
+
+  .date-box,
+  .separator,
+  .profile-text {
+    display: none;
+  }
+}

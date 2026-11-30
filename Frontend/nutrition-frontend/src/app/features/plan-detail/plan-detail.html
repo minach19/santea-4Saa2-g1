@@ -1,0 +1,234 @@
+
+<div class="detail-page">
+
+  <a routerLink="/plans" class="back-link">
+    <lucide-icon [img]="ArrowLeft" [size]="19">
+    </lucide-icon>
+    Retour aux plans
+  </a>
+
+  @if (loading()) {
+
+    <div class="message-box">
+      Chargement du plan nutritionnel...
+    </div>
+
+  } @else if (error()) {
+
+    <div class="error-box">
+      {{ error() }}
+    </div>
+
+  } @else if (plan(); as p) {
+
+    <section class="hero">
+
+      <div class="hero-top">
+
+        <span class="eyebrow">
+          PROGRAMME NUTRITIONNEL #{{ p.id }}
+        </span>
+
+        <span class="status"
+              [class.active]="p.statut === 'ACTIF'"
+              [class.draft]="p.statut === 'BROUILLON'"
+              [class.finished]="p.statut === 'TERMINE'"
+              [class.cancelled]="p.statut === 'ANNULE'">
+
+          @switch (p.statut) {
+            @case ('ACTIF') { Actif }
+            @case ('BROUILLON') { Brouillon }
+            @case ('TERMINE') { Terminé }
+            @case ('ANNULE') { Annulé }
+          }
+
+        </span>
+
+      </div>
+
+      <h1>{{ p.titre }}</h1>
+
+      <p>{{ p.description || 'Aucune description' }}</p>
+
+      <div class="info-grid">
+
+        <div class="info-item">
+          <lucide-icon [img]="UserRound" [size]="24">
+          </lucide-icon>
+          <div>
+            <span>Patient</span>
+            <strong>#{{ p.patientId }}</strong>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <lucide-icon [img]="Stethoscope" [size]="24">
+          </lucide-icon>
+          <div>
+            <span>Nutritionniste</span>
+            <strong>#{{ p.nutritionistId }}</strong>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <lucide-icon [img]="CalendarDays" [size]="24">
+          </lucide-icon>
+          <div>
+            <span>Date de début</span>
+            <strong>
+              {{ p.dateDebut | date:'dd/MM/yyyy' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <lucide-icon [img]="CalendarCheck" [size]="24">
+          </lucide-icon>
+          <div>
+            <span>Date de fin</span>
+            <strong>
+              {{ p.dateFin | date:'dd/MM/yyyy' }}
+            </strong>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <section class="objective">
+
+      <div class="objective-icon">
+        <lucide-icon [img]="Target" [size]="28">
+        </lucide-icon>
+      </div>
+
+      <div>
+        <h3>Objectif nutritionnel</h3>
+        <p>
+          {{ p.objectifNutritionnel || 'Non renseigné' }}
+        </p>
+      </div>
+
+    </section>
+
+    <div class="stats-grid">
+
+      <div class="stat-card">
+
+        <div class="stat-icon green">
+          <lucide-icon [img]="Utensils" [size]="26">
+          </lucide-icon>
+        </div>
+
+        <div>
+          <span>Repas planifiés</span>
+          <h2>{{ repas().length }}</h2>
+        </div>
+
+      </div>
+
+      <div class="stat-card">
+
+        <div class="stat-icon orange">
+          <lucide-icon [img]="Flame" [size]="26">
+          </lucide-icon>
+        </div>
+
+        <div>
+          <span>Total des calories estimées</span>
+          <h2>{{ totalCalories() }} kcal</h2>
+        </div>
+
+      </div>
+
+    </div>
+
+    <section class="meals-section">
+
+      <div class="section-heading">
+
+        <div>
+          <h2>Organisation des repas</h2>
+          <p>Les repas associés à ce programme.</p>
+        </div>
+
+        <a routerLink="/repas"
+           [queryParams]="{planId: p.id}"
+           class="primary-btn">
+
+          <lucide-icon [img]="Plus" [size]="18">
+          </lucide-icon>
+
+          Gérer les repas
+
+        </a>
+
+      </div>
+
+      @if (repas().length === 0) {
+
+        <div class="empty-state">
+
+          <lucide-icon [img]="Utensils" [size]="40">
+          </lucide-icon>
+
+          <h3>Aucun repas associé</h3>
+          <p>Ajoutez les repas de ce programme.</p>
+
+        </div>
+
+      } @else {
+
+        <div class="timeline">
+
+          @for (r of sortedRepas(); track r.id) {
+
+            <article class="meal-row">
+
+              <div class="meal-time">
+                {{ r.heurePrevue | slice:0:5 }}
+              </div>
+
+              <div class="meal-icon"
+                   [class]="r.typeRepas">
+
+                <lucide-icon
+                  [img]="getTypeIcon(r.typeRepas)"
+                  [size]="25">
+                </lucide-icon>
+
+              </div>
+
+              <div class="meal-content">
+
+                <span>{{ getTypeLabel(r.typeRepas) }}</span>
+
+                <h3>{{ r.nomRepas }}</h3>
+
+                <p>{{ r.description }}</p>
+
+              </div>
+
+              <div class="meal-calories">
+
+                <lucide-icon [img]="Flame" [size]="18">
+                </lucide-icon>
+
+                {{ r.caloriesEstimees }} kcal
+
+              </div>
+
+            </article>
+
+          }
+
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+</div>

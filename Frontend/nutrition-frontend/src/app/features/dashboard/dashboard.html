@@ -1,0 +1,256 @@
+
+<div class="dashboard">
+
+  <!-- BANNIERE -->
+  <section class="welcome-banner">
+
+    <div class="welcome-content">
+
+      <span class="eyebrow">
+        VOTRE ESPACE NUTRITION
+      </span>
+
+      <h1>Bienvenue dans votre espace !</h1>
+
+      <p>
+        Organisez vos plans nutritionnels et accompagnez
+        vos patients vers une alimentation équilibrée.
+      </p>
+
+      <a routerLink="/plans"
+         [queryParams]="{ action: 'create' }"
+         class="primary-btn">
+
+        <lucide-icon [img]="Plus" [size]="19">
+        </lucide-icon>
+
+        Nouveau plan
+
+      </a>
+
+    </div>
+
+    <div class="banner-art">
+
+      <div class="circle circle-one"></div>
+      <div class="circle circle-two"></div>
+
+      <div class="leaf-card">
+
+        <lucide-icon [img]="Leaf" [size]="85">
+        </lucide-icon>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- TITRE STATISTIQUES -->
+  <div class="section-heading">
+
+    <div>
+      <h2>Vue d'ensemble</h2>
+      <p>Suivez votre activité nutritionnelle.</p>
+    </div>
+
+    <button class="refresh-btn"
+            (click)="loadDashboard()"
+            [disabled]="loading()">
+
+      <lucide-icon [img]="RefreshCw" [size]="18">
+      </lucide-icon>
+
+      Actualiser
+
+    </button>
+
+  </div>
+
+  @if (loading()) {
+
+    <div class="message-box">
+      Chargement des données...
+    </div>
+
+  } @else if (error()) {
+
+    <div class="error-box">
+      {{ error() }}
+    </div>
+
+  } @else {
+
+    <!-- STATISTIQUES -->
+    <div class="stats-grid">
+
+      <div class="stat-card">
+
+        <div class="stat-icon green">
+          <lucide-icon [img]="ClipboardList" [size]="25">
+          </lucide-icon>
+        </div>
+
+        <span>Total des plans</span>
+        <h2>{{ totalPlans() }}</h2>
+
+      </div>
+
+      <div class="stat-card">
+
+        <div class="stat-icon lime">
+          <lucide-icon [img]="Activity" [size]="25">
+          </lucide-icon>
+        </div>
+
+        <span>Plans actifs</span>
+        <h2>{{ plansActifs() }}</h2>
+
+      </div>
+
+      <div class="stat-card">
+
+        <div class="stat-icon orange">
+          <lucide-icon [img]="Utensils" [size]="25">
+          </lucide-icon>
+        </div>
+
+        <span>Repas planifiés</span>
+        <h2>{{ totalRepas() }}</h2>
+
+      </div>
+
+      <div class="stat-card">
+
+        <div class="stat-icon blue">
+          <lucide-icon [img]="CircleCheck" [size]="25">
+          </lucide-icon>
+        </div>
+
+        <span>Plans terminés</span>
+        <h2>{{ plansTermines() }}</h2>
+
+      </div>
+
+    </div>
+
+    <!-- PLANS RECENTS -->
+    <section class="recent-section">
+
+      <div class="recent-header">
+
+        <div>
+          <h2>Plans nutritionnels récents</h2>
+          <p>Retrouvez vos derniers plans.</p>
+        </div>
+
+        <a routerLink="/plans" class="view-all">
+
+          Voir tous
+
+          <lucide-icon [img]="ArrowRight" [size]="17">
+          </lucide-icon>
+
+        </a>
+
+      </div>
+
+      @if (recentPlans().length === 0) {
+
+        <div class="empty-state">
+
+          <div class="empty-icon">
+            <lucide-icon [img]="ClipboardList" [size]="37">
+            </lucide-icon>
+          </div>
+
+          <h3>Aucun plan nutritionnel</h3>
+
+          <p>
+            Commencez par créer votre premier plan.
+          </p>
+
+          <a routerLink="/plans"
+             [queryParams]="{ action: 'create' }"
+             class="primary-btn">
+
+            <lucide-icon [img]="Plus" [size]="18">
+            </lucide-icon>
+
+            Créer un plan
+
+          </a>
+
+        </div>
+
+      } @else {
+
+        <div class="table-container">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Plan nutritionnel</th>
+                <th>Patient</th>
+                <th>Date début</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (plan of recentPlans(); track plan.id) {
+
+                <tr>
+
+                  <td>{{ plan.titre }}</td>
+                  <td>#{{ plan.patientId }}</td>
+
+                  <td>
+                    {{ plan.dateDebut | date:'dd/MM/yyyy' }}
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="status"
+                      [class.active]="plan.statut === 'ACTIF'"
+                      [class.finished]="plan.statut === 'TERMINE'"
+                      [class.cancelled]="plan.statut === 'ANNULE'">
+
+                      {{ plan.statut }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <a [routerLink]="['/plans', plan.id]"
+                       class="detail-link">
+
+                      Consulter
+
+                    </a>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+</div>

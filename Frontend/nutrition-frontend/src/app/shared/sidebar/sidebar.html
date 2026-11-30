@@ -1,0 +1,86 @@
+
+<aside class="sidebar">
+
+  <div class="brand">
+    <div class="brand-icon">
+      <lucide-icon [img]="Leaf" [size]="28">
+      </lucide-icon>
+    </div>
+
+    <div>
+      <h1>SANTÉA</h1>
+      <span>Nutrition & bien-être</span>
+    </div>
+  </div>
+
+  <div class="navigation">
+
+    <p class="menu-label">ESPACE DE TRAVAIL</p>
+
+    <a routerLink="/dashboard"
+       routerLinkActive="active"
+       class="nav-link">
+
+      <lucide-icon [img]="LayoutDashboard"
+                   [size]="20">
+      </lucide-icon>
+
+      <span>Tableau de bord</span>
+    </a>
+
+    <a routerLink="/plans"
+       routerLinkActive="active"
+       class="nav-link">
+
+      <lucide-icon [img]="ClipboardList"
+                   [size]="20">
+      </lucide-icon>
+
+      <span>Plans nutritionnels</span>
+    </a>
+
+    <a routerLink="/repas"
+       routerLinkActive="active"
+       class="nav-link">
+
+      <lucide-icon [img]="Utensils"
+                   [size]="20">
+      </lucide-icon>
+
+      <span>Repas planifiés</span>
+    </a>
+
+  </div>
+
+  <div class="bottom-section">
+
+    <div class="wellness-card">
+
+      <lucide-icon [img]="HeartPulse"
+                   [size]="27">
+      </lucide-icon>
+
+      <h3>Mieux manger, mieux vivre.</h3>
+
+      <p>Chaque petit progrès compte.</p>
+
+    </div>
+
+    <div class="profile">
+
+      <div class="avatar">
+        <lucide-icon [img]="UserRound"
+                     [size]="22">
+        </lucide-icon>
+      </div>
+
+      <div>
+        <h4>Nutritionniste</h4>
+        <span>Espace professionnel</span>
+      </div>
+
+    </div>
+
+  </div>
+
+</aside>

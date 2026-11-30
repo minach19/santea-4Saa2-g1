@@ -1,0 +1,484 @@
+
+<div class="plans-page">
+
+  <!-- EN-TETE -->
+  <div class="page-heading">
+
+    <div>
+      <h1>Vos plans nutritionnels</h1>
+
+      <p>
+        Créez et personnalisez les programmes alimentaires
+        de vos patients.
+      </p>
+    </div>
+
+    <button class="primary-btn" (click)="openCreate()">
+
+      <lucide-icon [img]="Plus" [size]="20">
+      </lucide-icon>
+
+      Nouveau plan
+
+    </button>
+
+  </div>
+
+  <!-- NOTIFICATIONS -->
+
+  @if (success()) {
+    <div class="success-message">
+      {{ success() }}
+    </div>
+  }
+
+  @if (error() && !showModal()) {
+    <div class="error-message">
+      {{ error() }}
+    </div>
+  }
+
+  <!-- LISTE DES PLANS -->
+
+  <section class="plans-card">
+
+    <div class="card-heading">
+
+      <div>
+        <h2>Tous les plans</h2>
+        <p>{{ filteredPlans().length }} plan(s) nutritionnel(s)</p>
+      </div>
+
+    </div>
+
+    <!-- RECHERCHE ET FILTRES -->
+
+    <div class="filters">
+
+      <div class="search-box">
+
+        <lucide-icon [img]="Search" [size]="19">
+        </lucide-icon>
+
+        <input
+          type="text"
+          placeholder="Rechercher par titre ou patient..."
+          aria-label="Rechercher un plan"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)">
+
+      </div>
+
+      <div class="filter-box">
+
+        <lucide-icon [img]="Filter" [size]="18">
+        </lucide-icon>
+
+        <select
+          aria-label="Filtrer par statut"
+          [ngModel]="statutFilter()"
+          (ngModelChange)="statutFilter.set($event)">
+
+          <option value="">Tous les statuts</option>
+          <option value="BROUILLON">Brouillon</option>
+          <option value="ACTIF">Actif</option>
+          <option value="TERMINE">Terminé</option>
+          <option value="ANNULE">Annulé</option>
+
+        </select>
+
+      </div>
+
+    </div>
+
+    @if (loading()) {
+
+      <div class="empty-state">
+        Chargement des plans...
+      </div>
+
+    } @else if (filteredPlans().length === 0) {
+
+      <div class="empty-state">
+
+        <div class="empty-icon">
+          <lucide-icon [img]="ClipboardList" [size]="40">
+          </lucide-icon>
+        </div>
+
+        <h3>Aucun plan trouvé</h3>
+
+        @if (plans().length === 0 && !error()) {
+
+          <p>
+            Créez votre premier plan nutritionnel
+            pour commencer.
+          </p>
+
+          <button class="primary-btn" (click)="openCreate()">
+
+            <lucide-icon [img]="Plus" [size]="18">
+            </lucide-icon>
+
+            Créer un plan
+
+          </button>
+
+        } @else {
+
+          <p>
+            Vérifiez vos critères de recherche
+            ou la connexion au serveur.
+          </p>
+
+        }
+
+      </div>
+
+    } @else {
+
+      <div class="table-wrapper">
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Plan nutritionnel</th>
+              <th>Patient</th>
+              <th>Début</th>
+              <th>Fin</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (plan of filteredPlans(); track plan.id) {
+
+              <tr>
+
+                <td>
+
+                  <div class="plan-name">
+
+                    <div class="plan-icon">
+
+                      <lucide-icon
+                        [img]="ClipboardList"
+                        [size]="21">
+                      </lucide-icon>
+
+                    </div>
+
+                    <div>
+                      <strong>{{ plan.titre }}</strong>
+                      <small>Plan #{{ plan.id }}</small>
+                    </div>
+
+                  </div>
+
+                </td>
+
+                <td>#{{ plan.patientId }}</td>
+
+                <td>
+                  {{ plan.dateDebut | date:'dd/MM/yyyy' }}
+                </td>
+
+                <td>
+                  {{ plan.dateFin | date:'dd/MM/yyyy' }}
+                </td>
+
+                <td>
+
+                  <span
+                    class="status"
+                    [class.active]="plan.statut === 'ACTIF'"
+                    [class.draft]="plan.statut === 'BROUILLON'"
+                    [class.finished]="plan.statut === 'TERMINE'"
+                    [class.cancelled]="plan.statut === 'ANNULE'">
+
+                    @switch (plan.statut) {
+                      @case ('ACTIF') { Actif }
+                      @case ('BROUILLON') { Brouillon }
+                      @case ('TERMINE') { Terminé }
+                      @case ('ANNULE') { Annulé }
+                    }
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <div class="actions">
+
+                    <a
+                      [routerLink]="['/plans', plan.id]"
+                      class="action-btn view"
+                      title="Consulter"
+                      aria-label="Consulter">
+
+                      <lucide-icon [img]="Eye" [size]="18">
+                      </lucide-icon>
+
+                    </a>
+
+                    <button
+                      class="action-btn edit"
+                      title="Modifier"
+                      aria-label="Modifier"
+                      (click)="openEdit(plan)">
+
+                      <lucide-icon [img]="Pencil" [size]="18">
+                      </lucide-icon>
+
+                    </button>
+
+                    <button
+                      class="action-btn delete"
+                      title="Supprimer"
+                      aria-label="Supprimer"
+                      (click)="deletePlan(plan)">
+
+                      <lucide-icon [img]="Trash2" [size]="18">
+                      </lucide-icon>
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+  </section>
+
+</div>
+
+<!-- FORMULAIRE MODAL -->
+
+@if (showModal()) {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title">
+
+      <div class="modal-header">
+
+        <div>
+
+          <h2 id="modal-title">
+            {{ editingId() !== null
+              ? 'Modifier le plan'
+              : 'Nouveau plan nutritionnel' }}
+          </h2>
+
+          <p>
+            Renseignez les informations du programme.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          class="close-btn"
+          aria-label="Fermer"
+          [disabled]="saving()"
+          (click)="closeModal()">
+
+          <lucide-icon [img]="X" [size]="23">
+          </lucide-icon>
+
+        </button>
+
+      </div>
+
+      <form #planForm="ngForm" (ngSubmit)="savePlan()">
+
+        <div class="modal-body">
+
+          @if (error()) {
+            <div class="error-message">
+              {{ error() }}
+            </div>
+          }
+
+          <div class="form-grid">
+
+            <div class="form-group full-width">
+
+              <label for="titre">Titre du plan *</label>
+
+              <input
+                id="titre"
+                type="text"
+                name="titre"
+                [(ngModel)]="form.titre"
+                placeholder="Ex : Programme équilibre alimentaire"
+                required>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="patientId">Identifiant patient *</label>
+
+              <input
+                id="patientId"
+                type="number"
+                name="patientId"
+                [(ngModel)]="form.patientId"
+                min="1"
+                step="1"
+                required>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="nutritionistId">Identifiant nutritionniste *</label>
+
+              <input
+                id="nutritionistId"
+                type="number"
+                name="nutritionistId"
+                [(ngModel)]="form.nutritionistId"
+                min="1"
+                step="1"
+                required>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="dateDebut">Date de début *</label>
+
+              <input
+                id="dateDebut"
+                type="date"
+                name="dateDebut"
+                [(ngModel)]="form.dateDebut"
+                required>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="dateFin">Date de fin *</label>
+
+              <input
+                id="dateFin"
+                type="date"
+                name="dateFin"
+                [(ngModel)]="form.dateFin"
+                [min]="form.dateDebut"
+                required>
+
+            </div>
+
+            <div class="form-group full-width">
+
+              <label for="objectif">Objectif nutritionnel</label>
+
+              <input
+                id="objectif"
+                type="text"
+                name="objectifNutritionnel"
+                [(ngModel)]="form.objectifNutritionnel"
+                placeholder="Ex : Adopter une alimentation équilibrée">
+
+            </div>
+
+            <div class="form-group full-width">
+
+              <label for="description">Description</label>
+
+              <textarea
+                id="description"
+                name="description"
+                [(ngModel)]="form.description"
+                rows="4"
+                maxlength="2000"
+                placeholder="Décrivez le programme nutritionnel...">
+              </textarea>
+
+            </div>
+
+            <div class="form-group full-width">
+
+              <label for="statut">Statut du plan</label>
+
+              <select
+                id="statut"
+                name="statut"
+                [(ngModel)]="form.statut">
+
+                <option value="BROUILLON">Brouillon</option>
+                <option value="ACTIF">Actif</option>
+                <option value="TERMINE">Terminé</option>
+                <option value="ANNULE">Annulé</option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <p class="required-note">
+            * Champs obligatoires
+          </p>
+
+        </div>
+
+        <div class="modal-footer">
+
+          <button
+            type="button"
+            class="secondary-btn"
+            [disabled]="saving()"
+            (click)="closeModal()">
+
+            Annuler
+
+          </button>
+
+          <button
+            type="submit"
+            class="primary-btn"
+            [disabled]="saving() || planForm.invalid">
+
+            {{ saving()
+              ? 'Enregistrement...'
+              : editingId() !== null
+                ? 'Enregistrer les modifications'
+                : 'Créer le plan' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}
