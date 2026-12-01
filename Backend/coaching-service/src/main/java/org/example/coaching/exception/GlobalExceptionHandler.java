@@ -72,6 +72,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    /** 503 : Nutrition Service ne repond pas correctement. */
+    @ExceptionHandler(NutritionServiceIndisponibleException.class)
+    public ProblemDetail handleNutritionIndisponible(NutritionServiceIndisponibleException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Nutrition Service indisponible");
+        return problem;
+    }
+
+    /** 401 ou 403 : Nutrition Service refuse le jeton ou les droits de l'appelant. */
+    @ExceptionHandler(NutritionAccesRefuseException.class)
+    public ResponseEntity<ProblemDetail> handleNutritionAccesRefuse(NutritionAccesRefuseException ex) {
+        HttpStatus statut = ex.isNonAuthentifie() ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN;
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(statut, ex.getMessage());
+        problem.setTitle("Acces refuse par Nutrition Service");
+        ResponseEntity.BodyBuilder reponse = ResponseEntity.status(statut);
+        if (ex.isNonAuthentifie()) {
+            reponse.header(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        }
+        return reponse.body(problem);
+    }
+
     /** 400 : un ou plusieurs champs ne respectent pas les validations du DTO. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,

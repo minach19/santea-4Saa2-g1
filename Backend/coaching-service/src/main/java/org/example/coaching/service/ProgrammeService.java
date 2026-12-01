@@ -9,7 +9,9 @@ import org.example.coaching.entity.Seance;
 import org.example.coaching.exception.ProgrammeNotFoundException;
 import org.example.coaching.exception.RegleMetierException;
 import org.example.coaching.mapper.ProgrammeMapper;
+import org.example.coaching.messaging.ProgrammeCree;
 import org.example.coaching.repository.ProgrammeRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -29,12 +31,15 @@ public class ProgrammeService {
     private final ProgrammeRepository programmeRepository;
     private final UserVerificationService userVerificationService;
     private final TransactionTemplate transactionTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
-    /** Verifie le patient et le coach aupres de User Service, puis enregistre. */
+    /**
+     * Verifie le patient et le coach aupres de User Service, puis enregistre.
+     * Le signal ProgrammeCree n'est traite (RabbitMQ) qu'apres validation de cette transaction.
+     */
     public ProgrammeResponse creer(ProgrammeRequest request) {
         userVerificationService.verifier(request.patientId(), request.coachId());
-        ProgrammeSportif programme = ProgrammeMapper.toEntity(request);
-        return ProgrammeMapper.toResponse(programmeRepository.save(programme));
+        return transactionTemplate.execute(statut -> enregistrer(request));
     }
 
     /** Tous les programmes, ou seulement ceux d'un patient si patientId est fourni. */
@@ -75,6 +80,13 @@ public class ProgrammeService {
     @Transactional
     public void supprimer(Long id) {
         programmeRepository.delete(chercher(id));
+    }
+
+    private ProgrammeResponse enregistrer(ProgrammeRequest request) {
+        ProgrammeSportif programme = programmeRepository.save(ProgrammeMapper.toEntity(request));
+        eventPublisher.publishEvent(new ProgrammeCree(
+                programme.getId(), programme.getPatientId(), programme.getCoachId()));
+        return ProgrammeMapper.toResponse(programme);
     }
 
     private ProgrammeResponse appliquer(Long id, ProgrammeRequest request) {

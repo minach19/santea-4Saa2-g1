@@ -29,7 +29,8 @@ Deux entités métier, en relation 1–N (un programme possède plusieurs séanc
 | Eureka Server (`Backend/eureka-server`) | 8761 | Oui pour trouver User Service |
 | User Service (nom Eureka `user`) | variable, trouvé via Eureka | Oui pour créer un programme ou changer de patient/coach |
 | API Gateway (`Backend/api-gateway-eureka`) | 8080 | Non |
-| RabbitMQ | 5672 | Non : dépendance présente mais pas encore utilisée (son contrôle de santé est désactivé) |
+| Nutrition Service (nom Eureka `nutrition-service`) | variable, trouvé via Eureka | Non : seulement pour lire les plans nutritionnels |
+| RabbitMQ | 5672 | Non : désactivé par défaut, voir [RABBITMQ.md](RABBITMQ.md) |
 
 Sans User Service, la création d'un programme répond 503 ; la consultation et les séances fonctionnent.
 
@@ -41,6 +42,10 @@ Sans User Service, la création d'un programme répond 503 ; la consultation et 
 | `COACHING_DB_USERNAME` | Non | `coaching_user` |
 | `COACHING_DB_URL` | Non | `jdbc:mysql://localhost:3306/coaching_db` |
 | `EUREKA_URL` | Non | `http://localhost:8761/eureka/` |
+| `COACHING_RABBITMQ_ENABLED` | Non | `false` |
+| `RABBITMQ_HOST`, `RABBITMQ_PORT` | Non | `localhost`, `5672` |
+| `RABBITMQ_USER` | Non | `guest` |
+| `RABBITMQ_PASSWORD` | Si RabbitMQ est activé | vide |
 
 Aucun mot de passe ne doit être écrit dans les fichiers du projet.
 
@@ -75,6 +80,7 @@ Le healthcheck Eureka est activé. Comportement attendu, pas encore testé : Coa
 Juste après le démarrage, attendre environ 90 secondes avant d'utiliser la Gateway.
 
 Le test `contextLoads` démarre toute l'application : il a besoin de MySQL et de `COACHING_DB_PASSWORD`.
+Les autres tests n'ont besoin ni de base ni de RabbitMQ : `.\mvnw.cmd test "-Dtest=!CoachingApplicationTests"`.
 Pour compiler sans base : `.\mvnw.cmd -DskipTests package`.
 
 ## API REST
@@ -87,6 +93,7 @@ Directement sur `http://localhost:8083` ou via la Gateway sur `http://localhost:
 | GET | `/api/coaching/programmes` | Lister (filtre `?patientId=1`) |
 | GET | `/api/coaching/programmes/{id}` | Consulter |
 | GET | `/api/coaching/programmes/{id}/details` | Consulter avec ses séances |
+| GET | `/api/coaching/programmes/{id}/plans-nutritionnels` | Plans nutritionnels du patient (lus dans Nutrition) |
 | PUT | `/api/coaching/programmes/{id}` | Modifier |
 | DELETE | `/api/coaching/programmes/{id}` | Supprimer, avec ses séances |
 | POST | `/api/coaching/programmes/{id}/seances` | Ajouter une séance |
@@ -103,7 +110,8 @@ Directement sur `http://localhost:8083` ou via la Gateway sur `http://localhost:
 | `intensite` | `FAIBLE`, `MODEREE`, `ELEVEE` |
 | `statut` (séance) | `PLANIFIEE`, `REALISEE`, `ANNULEE` |
 
-Codes : 200, 201, 204, 400 (données invalides), 404 (introuvable), 503 (User Service indisponible).
+Codes : 200, 201, 204, 400 (données invalides), 404 (introuvable), 503 (User Service ou Nutrition indisponible),
+401 et 403 (refus de Nutrition, uniquement pour les plans nutritionnels).
 
 Exemple :
 
@@ -127,3 +135,17 @@ Appel OpenFeign : `GET /api/users/{id}/verification?role=PATIENT` ou `COACH`.
 - À la création : le patient et le coach sont vérifiés (existence, compte actif, rôle).
 - À la modification : seulement si `patientId` ou `coachId` change.
 - Délais : connexion 2 s, lecture 3 s.
+
+## Communication avec Nutrition
+
+**REST (OpenFeign)** : `GET /api/plans/patient/{patientId}` de `nutrition-service`.
+
+- Le jeton `Authorization: Bearer` de l'appelant est transmis à Nutrition, qui décide seul des droits.
+- Délais : connexion 2 s, lecture 3 s. Nutrition indisponible : 503, sans effet sur les autres API.
+- Aucune boucle : la liste des programmes, lue par Nutrition, n'appelle jamais Nutrition.
+
+Limites constatées avec la branche `nutrition` (c0f7a8d) : cet endpoint répond 500 tant que Nutrition n'est pas compilé
+avec `-parameters` (ou ses `@PathVariable` nommés), et seul `ROLE_ADMIN` y est autorisé.
+
+**RabbitMQ** : publie `CoachingProgramCreated` et reçoit `NutritionPlanCreated`. Désactivé par défaut.
+Contrat, activation et limites : [RABBITMQ.md](RABBITMQ.md).
