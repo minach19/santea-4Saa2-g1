@@ -1,0 +1,14 @@
+
+package com.santea.nutrition.event;
+
+import java.time.LocalDate;
+
+public record RendezVousCreatedEvent(
+        String rendezVousId,
+        String patientId,
+        String doctorId,
+        LocalDate dateRendezVous,
+        String heureDebut,
+        String heureFin,
+        String motif
+) {}
