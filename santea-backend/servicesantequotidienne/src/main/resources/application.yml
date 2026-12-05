@@ -1,0 +1,29 @@
+
+server:
+  port: 8081
+
+spring:
+  application:
+    name: servicesantequotidienne
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/santea
+    username: postgres
+    password: ${DB_PASSWORD:22474070}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+
+app:
+  rabbitmq:
+    imc-queue: santea.imc.calculation
+    consultation-completed-queue: consultation.completed.queue

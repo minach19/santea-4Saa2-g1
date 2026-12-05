@@ -1,0 +1,44 @@
+package tn.esprit.sante.analyse.clients;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import tn.esprit.sante.analyse.dto.UserDto;
+import tn.esprit.sante.analyse.exceptions.ResourceNotFoundException;
+import tn.esprit.sante.analyse.exceptions.ServiceIndisponibleException;
+
+/**
+ * Appel synchrone REST vers user-service, par NOM LOGIQUE Eureka (spring.application.name = "user").
+ * Ni IP, ni port : Eureka + Spring Cloud LoadBalancer choisissent l'instance.
+ */
+@Component
+public class UserClient {
+
+    private static final Logger log = LoggerFactory.getLogger(UserClient.class);
+    private static final String NOM_LOGIQUE = "user";
+
+    private final RestClient restClient;
+
+    public UserClient(RestClient.Builder loadBalancedBuilder) {
+        this.restClient = loadBalancedBuilder.baseUrl("http://" + NOM_LOGIQUE).build();
+    }
+
+    /** @throws ResourceNotFoundException utilisateur inconnu (404) ; ServiceIndisponibleException si user-service ne repond pas (503) */
+    public UserDto trouverParId(Long userId) {
+        try {
+            return restClient.get()
+                    .uri("/api/users/{id}", userId)
+                    .retrieve()
+                    .body(UserDto.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResourceNotFoundException("Utilisateur " + userId + " introuvable");
+        } catch (RestClientException | IllegalStateException e) {
+            // IllegalStateException : le LoadBalancer ne trouve aucune instance "user" UP dans Eureka
+            log.error("Appel a user-service impossible : {}", e.getMessage());
+            throw new ServiceIndisponibleException("Service utilisateur indisponible, reessayez plus tard");
+        }
+    }
+}
