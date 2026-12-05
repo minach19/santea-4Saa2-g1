@@ -1,0 +1,74 @@
+
+<div class="nutritionist-container">
+
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">S</span>
+      <span>SANTÉA</span>
+    </div>
+
+    <div class="profile">
+      <div class="avatar">
+        <mat-icon>person</mat-icon>
+      </div>
+      <div class="profile-info">
+        <h3>{{ nutritionistName || 'Nutritionniste' }}</h3>
+        <p>{{ email }}</p>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <p class="menu-title">MENU PRINCIPAL</p>
+
+      <a routerLink="/nutritionist/dashboard" routerLinkActive="active">
+        <mat-icon>dashboard</mat-icon>
+        <span>Dashboard</span>
+      </a>
+
+      <a routerLink="/nutritionist/patients" routerLinkActive="active">
+        <mat-icon>people</mat-icon>
+        <span>Mes patients</span>
+      </a>
+
+      <a routerLink="/nutritionist/plans-nutritionnels" routerLinkActive="active">
+        <mat-icon>restaurant_menu</mat-icon>
+        <span>Plans nutritionnels</span>
+      </a>
+
+      <a routerLink="/nutritionist/consultations" routerLinkActive="active">
+        <mat-icon>medical_services</mat-icon>
+        <span>Consultations</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button class="logout-button" (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        <span>Déconnexion</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div>
+        <h2>Espace Nutritionniste</h2>
+        <p>Gérez le suivi nutritionnel de vos patients</p>
+      </div>
+
+      <div class="topbar-right">
+        <div class="notification">
+          <mat-icon>notifications_none</mat-icon>
+        </div>
+        <div class="topbar-avatar">
+          <mat-icon>person</mat-icon>
+        </div>
+      </div>
+    </header>
+
+    <section class="page-content">
+      <router-outlet></router-outlet>
+    </section>
+  </main>
+
+</div>

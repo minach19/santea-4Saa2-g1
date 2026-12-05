@@ -1,0 +1,82 @@
+
+<div class="patients-page">
+
+  <div class="page-heading">
+    <div>
+      <h1>Mes patients</h1>
+      <p>Consultez et gérez les patients que vous accompagnez.</p>
+    </div>
+
+    <div class="total-badge">
+      <mat-icon>people</mat-icon>
+      {{ patients.length }} patient(s)
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <mat-icon>search</mat-icon>
+
+    <input
+      type="text"
+      placeholder="Rechercher un patient..."
+      [(ngModel)]="recherche"
+    >
+
+    <button type="button" (click)="chargerPatients()">
+      Actualiser
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="empty-message">
+    Chargement des patients...
+  </div>
+
+  <div *ngIf="!loading && errorMessage" class="empty-message">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="!loading && !errorMessage && patients.length === 0"
+       class="empty-message">
+    <mat-icon>people_outline</mat-icon>
+    <p>Aucun patient associé pour le moment.</p>
+  </div>
+
+  <div class="patients-table"
+       *ngIf="!loading && !errorMessage && patientsFiltres.length > 0">
+
+    <div class="table-header">
+      <span>Patient</span>
+      <span>Email</span>
+      <span>Objectif</span>
+      <span>Statut</span>
+      <span>Action</span>
+    </div>
+
+    <div class="table-row" *ngFor="let patient of patientsFiltres">
+
+      <div class="patient-name">
+        <div class="patient-avatar">
+          {{ initiales(patient) }}
+        </div>
+
+        <strong>
+          {{ patient.prenom }} {{ patient.nom }}
+        </strong>
+      </div>
+
+      <span>{{ patient.email }}</span>
+
+      <span>{{ patient.objectif || 'Non renseigné' }}</span>
+
+      <span class="status active">
+        {{ patient.statut || 'Actif' }}
+      </span>
+
+      <button type="button" class="details-button">
+        Détails
+      </button>
+
+    </div>
+  </div>
+
+</div>

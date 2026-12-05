@@ -1,0 +1,156 @@
+
+<div class="doctor-dashboard">
+
+  <!-- Header -->
+  <header class="page-header">
+    <div>
+      <span class="welcome-label">ESPACE MÉDECIN</span>
+      <h1>Bonjour, Dr {{ medecinNom }} 👋</h1>
+      <p>Voici un aperçu de votre activité médicale.</p>
+    </div>
+
+    <div class="header-actions">
+      <div class="doctor-avatar">
+        <mat-icon>medical_services</mat-icon>
+      </div>
+
+      <button
+        mat-raised-button
+        class="logout-button"
+        (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        Déconnexion
+      </button>
+    </div>
+  </header>
+
+  <!-- Statistics -->
+  <section class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <mat-icon>event</mat-icon>
+      </div>
+      <span>Total des rendez-vous</span>
+      <strong>{{ rendezVous.length }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <mat-icon>check_circle</mat-icon>
+      </div>
+      <span>Rendez-vous confirmés</span>
+      <strong>{{ rendezVousConfirmes }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon orange">
+        <mat-icon>pending_actions</mat-icon>
+      </div>
+      <span>En attente</span>
+      <strong>{{ rendezVousEnAttente }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon purple">
+        <mat-icon>people</mat-icon>
+      </div>
+      <span>Patients suivis</span>
+      <strong>{{ patientsSuivis }}</strong>
+    </div>
+
+  </section>
+
+  <!-- Appointments -->
+  <section class="appointments-section">
+
+    <div class="section-header">
+      <div>
+        <h2>Mes prochains rendez-vous</h2>
+        <p>Consultez les rendez-vous prévus dans votre agenda.</p>
+      </div>
+    </div>
+
+    <div class="appointments-list">
+
+      @if (chargement) {
+        <div class="empty-state">
+          <p>Chargement de vos rendez-vous...</p>
+        </div>
+      } @else if (erreur) {
+        <div class="error-message">
+          {{ erreur }}
+        </div>
+      } @else {
+
+        @for (rdv of rendezVous; track rdv.id) {
+
+          <article class="appointment-card">
+
+            <div class="appointment-time">
+              <mat-icon>schedule</mat-icon>
+              <strong>{{ rdv.heureDebut }}</strong>
+              <span> - {{ rdv.heureFin }}</span>
+            </div>
+
+            <div class="appointment-info">
+              <h3>Patient : {{ rdv.patientId }}</h3>
+              <p>{{ rdv.motif }}</p>
+              <p>
+                <mat-icon>calendar_today</mat-icon>
+                {{ rdv.dateRendezVous }}
+              </p>
+            </div>
+
+            <span
+              class="status-badge"
+              [class.confirmed]="rdv.status === 'CONFIRMED'"
+              [class.pending]="rdv.status === 'PENDING'">
+              {{ rdv.status === 'CONFIRMED' ? 'Confirmé' :
+                 rdv.status === 'PENDING' ? 'En attente' : rdv.status }}
+            </span>
+
+          </article>
+
+        } @empty {
+          <div class="empty-state">
+            <mat-icon>event_busy</mat-icon>
+            <p>Aucun rendez-vous prévu.</p>
+          </div>
+        }
+
+      }
+
+    </div>
+  </section>
+
+  <!-- Quick actions -->
+  <section class="quick-actions">
+
+    <h2>Accès rapide</h2>
+
+    <div class="actions-grid">
+
+      <div class="action-card">
+        <mat-icon>calendar_month</mat-icon>
+        <h3>Mes rendez-vous</h3>
+        <p>Gérer votre agenda médical.</p>
+      </div>
+
+      <div class="action-card">
+        <mat-icon>people</mat-icon>
+        <h3>Mes patients</h3>
+        <p>Consulter la liste de vos patients.</p>
+      </div>
+
+      <div class="action-card">
+        <mat-icon>medical_information</mat-icon>
+        <h3>Consultations</h3>
+        <p>Consulter les dossiers médicaux.</p>
+      </div>
+
+    </div>
+
+  </section>
+
+</div>

@@ -1,0 +1,165 @@
+
+<div class="dashboard">
+
+  <!-- BIENVENUE -->
+  <div class="welcome">
+    <div>
+      <h1>
+        Bienvenue
+        @if (nutritionist) {
+          {{ nutritionist.prenom }} {{ nutritionist.nom }}
+        } !
+      </h1>
+      <p>
+        Suivez vos patients et accompagnez-les vers une meilleure santé.
+      </p>
+    </div>
+
+    <div class="welcome-icon">
+      <mat-icon>spa</mat-icon>
+    </div>
+  </div>
+
+  @if (erreurProfil) {
+    <div class="dashboard-error">
+      {{ erreurProfil }}
+      <button type="button" (click)="chargerDashboard()">
+        Réessayer
+      </button>
+    </div>
+  }
+
+  <!-- STATISTIQUES -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <mat-icon>people</mat-icon>
+      </div>
+      <div>
+        <p>Total patients</p>
+        <h2>{{ totalPatients }}</h2>
+        <span>Patients suivis</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <mat-icon>restaurant_menu</mat-icon>
+      </div>
+      <div>
+        <p>Plans nutritionnels</p>
+        <h2>{{ totalPlans }}</h2>
+        <span>Plans créés</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon orange">
+        <mat-icon>event</mat-icon>
+      </div>
+      <div>
+        <p>Consultations</p>
+        <h2>{{ consultationsCetteSemaine }}</h2>
+        <span>Cette semaine</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon purple">
+        <mat-icon>trending_up</mat-icon>
+      </div>
+      <div>
+        <p>Plans actifs</p>
+        <h2>{{ plansActifs }}</h2>
+        <span>Plans en cours</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CONTENU -->
+  <div class="content-grid">
+
+    <!-- PROCHAINES CONSULTATIONS -->
+    <div class="panel">
+
+      <div class="panel-header">
+        <h3>Prochaines consultations</h3>
+        <a routerLink="/nutritionist/consultations">Voir tout</a>
+      </div>
+
+      @if (erreurConsultations) {
+        <div class="dashboard-error">
+          {{ erreurConsultations }}
+        </div>
+      }
+
+      @if (loading) {
+        <p class="dashboard-loading">
+          Chargement des consultations...
+        </p>
+      }
+
+      @if (!loading && !erreurConsultations && prochainesConsultations.length > 0) {
+
+        @for (rdv of prochainesConsultations; track rdv.id) {
+          <div class="consultation-item">
+
+            <div class="date-box">
+              <strong>{{ getDateHeure(rdv) | date:'dd' }}</strong>
+              <span>{{ getDateHeure(rdv) | date:'MMM' | uppercase }}</span>
+            </div>
+
+            <div class="consultation-info">
+              <h4>{{ getPatientLabel(rdv) }}</h4>
+              <p>{{ rdv.motif || 'Consultation nutritionnelle' }}</p>
+            </div>
+
+            <span class="time">
+              {{ rdv.heureDebut }}
+            </span>
+
+          </div>
+        }
+
+      }
+
+      @if (aucuneConsultation) {
+        <div class="dashboard-empty">
+          <mat-icon>event_available</mat-icon>
+          <p>Aucune consultation à venir.</p>
+        </div>
+      }
+
+    </div>
+
+    <!-- ACTIONS RAPIDES -->
+    <div class="panel quick-panel">
+
+      <h3>Actions rapides</h3>
+
+      <a routerLink="/nutritionist/patients">
+        <mat-icon>person_search</mat-icon>
+        Consulter mes patients
+      </a>
+
+      <a routerLink="/nutritionist/plans-nutritionnels">
+        <mat-icon>add_circle_outline</mat-icon>
+        Gérer les plans nutritionnels
+      </a>
+
+      <a routerLink="/nutritionist/consultations">
+        <mat-icon>calendar_month</mat-icon>
+        Voir les consultations
+      </a>
+
+    </div>
+
+  </div>
+
+  @if (erreurPlans) {
+    <p class="dashboard-warning">{{ erreurPlans }}</p>
+  }
+
+</div>

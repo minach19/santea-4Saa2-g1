@@ -1,0 +1,91 @@
+
+<div class="consultations-container">
+
+  <header class="page-header">
+    <div>
+      <h1>Mes consultations</h1>
+      <p>Retrouvez les consultations réalisées avec vos patients.</p>
+    </div>
+
+    <div class="total-badge">
+      <span>{{ consultations.length }}</span>
+      consultations
+    </div>
+  </header>
+
+  @if (chargement) {
+    <div class="loading">
+      Chargement des consultations...
+    </div>
+  }
+
+  @if (erreur) {
+    <div class="error-message">
+      {{ erreur }}
+    </div>
+  }
+
+  @if (!chargement && !erreur) {
+
+    @if (consultations.length === 0) {
+      <div class="empty-state">
+        <h2>Aucune consultation</h2>
+        <p>Vous n'avez pas encore de consultation enregistrée.</p>
+      </div>
+    } @else {
+
+      <section class="consultations-list">
+
+        @for (consultation of consultations; track consultation.id) {
+
+          <article class="consultation-card">
+
+            <div class="card-header">
+              <div>
+                <h2>Consultation</h2>
+                <p>Référence : {{ consultation.id }}</p>
+              </div>
+
+              <span class="duration">
+                {{ consultation.duree }} min
+              </span>
+            </div>
+
+            <div class="consultation-info">
+
+              <div class="info-item">
+                <strong>Date</strong>
+                <span>{{ consultation.dateConsultation || 'Non renseignée' }}</span>
+              </div>
+
+              <div class="info-item">
+                <strong>Rendez-vous</strong>
+                <span>{{ consultation.rendezVousId }}</span>
+              </div>
+
+              <div class="info-item">
+                <strong>Diagnostic</strong>
+                <span>{{ consultation.diagnostic || 'Non renseigné' }}</span>
+              </div>
+
+              <div class="info-item">
+                <strong>Observations</strong>
+                <span>{{ consultation.observations || 'Aucune observation' }}</span>
+              </div>
+
+              <div class="info-item">
+                <strong>Recommandations</strong>
+                <span>{{ consultation.recommandations || 'Aucune recommandation' }}</span>
+              </div>
+
+            </div>
+
+          </article>
+
+        }
+
+      </section>
+    }
+  }
+
+</div>

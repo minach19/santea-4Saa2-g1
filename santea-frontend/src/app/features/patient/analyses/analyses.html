@@ -1,0 +1,260 @@
+
+<div class="analyses-page">
+
+  <!-- En-tête -->
+  <header class="page-header">
+    <div>
+      <span class="page-subtitle">ESPACE PATIENT</span>
+      <h1>Mes analyses médicales</h1>
+      <p>
+        Consultez vos analyses et suivez l'évolution de vos résultats.
+      </p>
+    </div>
+
+    <div class="header-icon">
+      <mat-icon>biotech</mat-icon>
+    </div>
+  </header>
+
+  <!-- Statistiques -->
+  <section class="stats-grid">
+
+    <article class="stat-card">
+      <div class="stat-icon blue">
+        <mat-icon>science</mat-icon>
+      </div>
+
+      <div>
+        <span>Total des analyses</span>
+        <h2>{{ totalAnalyses }}</h2>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon green">
+        <mat-icon>assignment_turned_in</mat-icon>
+      </div>
+
+      <div>
+        <span>Résultats enregistrés</span>
+        <h2>{{ totalResultats }}</h2>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon purple">
+        <mat-icon>calendar_month</mat-icon>
+      </div>
+
+      <div>
+        <span>Dernière analyse</span>
+
+        <h2>
+          @if (derniereAnalyse) {
+            {{ derniereAnalyse | date:'dd/MM/yyyy' }}
+          } @else {
+            Aucune
+          }
+        </h2>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- Catalogue des analyses -->
+  <section class="content-card">
+
+    <div class="section-header">
+      <div>
+        <h2>Catalogue des analyses</h2>
+        <p>Découvrez les analyses médicales disponibles.</p>
+      </div>
+
+      <div class="search-box">
+        <mat-icon>search</mat-icon>
+
+        <input
+          type="text"
+          placeholder="Rechercher une analyse..."
+          [(ngModel)]="recherche"
+        />
+      </div>
+    </div>
+
+    @if (chargementAnalyses) {
+
+      <div class="loading">
+        <mat-icon>hourglass_empty</mat-icon>
+        Chargement du catalogue...
+      </div>
+
+    } @else if (erreurAnalyses) {
+
+      <div class="error-message">
+        <mat-icon>error_outline</mat-icon>
+        {{ erreurAnalyses }}
+      </div>
+
+    } @else if (analysesFiltrees.length === 0) {
+
+      <div class="empty-state">
+        <mat-icon>science</mat-icon>
+        <h3>Aucune analyse trouvée</h3>
+        <p>Essayez une autre recherche.</p>
+      </div>
+
+    } @else {
+
+      <div class="analyses-grid">
+
+        @for (analyse of analysesFiltrees; track analyse.id) {
+
+          <article class="analyse-card">
+
+            <div class="analyse-card-top">
+
+              <div class="analyse-icon">
+                <mat-icon>biotech</mat-icon>
+              </div>
+
+              <span class="unit-badge">
+                {{ analyse.unite }}
+              </span>
+
+            </div>
+
+            <h3>{{ analyse.nom }}</h3>
+
+            <p class="analyse-description">
+              {{ analyse.description }}
+            </p>
+
+            <button
+              type="button"
+              class="details-button"
+              (click)="voirResultats(analyse)"
+            >
+              Consulter mes résultats
+              <mat-icon>arrow_forward</mat-icon>
+            </button>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+  </section>
+
+  <!-- Historique des résultats -->
+  <section class="content-card history-card">
+
+    <div class="section-header">
+      <div>
+        <h2>Historique de mes résultats</h2>
+        <p>Retrouvez les résultats de vos analyses précédentes.</p>
+      </div>
+
+      @if (analyseSelectionneeId !== null) {
+        <button
+          type="button"
+          class="reset-button"
+          (click)="afficherTousLesResultats()"
+        >
+          <mat-icon>close</mat-icon>
+          Afficher tout
+        </button>
+      }
+    </div>
+
+    @if (chargementResultats) {
+
+      <div class="loading">
+        <mat-icon>hourglass_empty</mat-icon>
+        Chargement de vos résultats...
+      </div>
+
+    } @else if (erreurResultats) {
+
+      <div class="error-message">
+        <mat-icon>error_outline</mat-icon>
+        {{ erreurResultats }}
+      </div>
+
+    } @else if (resultatsAffiches.length === 0) {
+
+      <div class="empty-state">
+        <mat-icon>folder_open</mat-icon>
+
+        <h3>Aucun résultat enregistré</h3>
+
+        <p>
+          Vos résultats apparaîtront ici lorsqu'ils seront disponibles.
+        </p>
+      </div>
+
+    } @else {
+
+      <div class="table-wrapper">
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>Analyse</th>
+              <th>Valeur</th>
+              <th>Date</th>
+              <th>Commentaire</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (resultat of resultatsAffiches; track resultat.id) {
+
+              <tr>
+
+                <td>
+                  <div class="table-analyse">
+
+                    <div class="small-icon">
+                      <mat-icon>science</mat-icon>
+                    </div>
+
+                    <strong>
+                      {{ resultat.analyse.nom }}
+                    </strong>
+
+                  </div>
+                </td>
+
+                <td>
+                  <strong>{{ resultat.valeur }}</strong>
+                  {{ resultat.analyse.unite }}
+                </td>
+
+                <td>
+                  {{ resultat.dateResultat | date:'dd/MM/yyyy' }}
+                </td>
+
+                <td>
+                  {{ resultat.commentaire || 'Aucun commentaire' }}
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+  </section>
+
+</div>

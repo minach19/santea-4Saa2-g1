@@ -1,0 +1,29 @@
+
+<div class="appointments-container">
+
+  <a routerLink="/doctor/dashboard">← Retour au tableau de bord</a>
+
+  <h1>Mes rendez-vous</h1>
+  <p>Retrouvez tous les rendez-vous associés à votre compte médecin.</p>
+
+  @if (chargement) {
+    <p>Chargement des rendez-vous...</p>
+  } @else if (erreur) {
+    <p class="error">{{ erreur }}</p>
+  } @else if (rendezVous.length === 0) {
+    <p>Aucun rendez-vous trouvé.</p>
+  } @else {
+    <div class="appointments-list">
+      @for (rdv of rendezVous; track rdv.id) {
+        <article class="appointment-card">
+          <h3>Patient : {{ rdv.patientId }}</h3>
+          <p><strong>Date :</strong> {{ rdv.dateRendezVous }}</p>
+          <p><strong>Heure :</strong> {{ rdv.heureDebut }} - {{ rdv.heureFin }}</p>
+          <p><strong>Motif :</strong> {{ rdv.motif }}</p>
+          <p><strong>Statut :</strong> {{ rdv.status }}</p>
+        </article>
+      }
+    </div>
+  }
+
+</div>
