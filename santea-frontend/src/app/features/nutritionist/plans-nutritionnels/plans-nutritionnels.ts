@@ -68,7 +68,7 @@ export class PlansNutritionnels implements OnInit {
 
   formulaire: PlanNutritionnelRequest = this.nouveauFormulaire();
 
-  private apiUrl = 'http://localhost:8089/api';
+  private apiUrl = '/api';
 
   constructor(private http: HttpClient) {}
 

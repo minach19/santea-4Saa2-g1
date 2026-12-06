@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "http://api-gateway:8089",
+    "secure": false,
+    "changeOrigin": true
+  }
+}
+

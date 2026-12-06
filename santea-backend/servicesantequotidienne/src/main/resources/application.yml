@@ -7,9 +7,9 @@ spring:
     name: servicesantequotidienne
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/santea
+    url: jdbc:postgresql://127.0.0.1:5432/santea?sslmode=disable
     username: postgres
-    password: ${DB_PASSWORD:22474070}
+    password: ${DB_PASSWORD:14627566}
 
   jpa:
     hibernate:

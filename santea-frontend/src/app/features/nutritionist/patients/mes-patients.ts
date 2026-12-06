@@ -23,7 +23,7 @@ export class MesPatients implements OnInit {
   errorMessage = '';
   recherche = '';
 
-  private apiUrl = 'http://localhost:8089/api/users/me/patients';
+  private apiUrl = '/api/users/me/patients';
 
   constructor(private http: HttpClient) {}
 

@@ -1,0 +1,39 @@
+{
+  "realm": "santea",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "santea-angular",
+      "name": "SANTEA Angular",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4201/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4201"
+      ],
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "PATIENT"
+      },
+      {
+        "name": "DOCTOR"
+      },
+      {
+        "name": "NUTRITIONIST"
+      }
+    ]
+  }
+}
+

@@ -20,7 +20,7 @@ export class ConsultationService {
 
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://localhost:8089/api/consultations';
+  private apiUrl = '/api/consultations';
 
   // Récupérer les consultations d'un médecin
   getByDoctor(doctorId: string | number): Observable<Consultation[]> {

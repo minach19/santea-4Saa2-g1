@@ -1,2 +1,2 @@
 
-export const API_URL = 'http://localhost:8089/api';
+export const API_URL = '/api';

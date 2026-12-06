@@ -43,7 +43,7 @@ interface RendezVous {
 })
 export class NutritionistDashboard implements OnInit {
 
-  private apiUrl = 'http://localhost:8089/api';
+  private apiUrl = '/api';
 
   nutritionist: Nutritionist | null = null;
 
