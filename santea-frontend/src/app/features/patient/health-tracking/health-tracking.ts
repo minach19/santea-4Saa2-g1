@@ -36,6 +36,28 @@ export class HealthTracking implements OnInit {
   modeModification = false;
   journeeSelectionneeId: number | null = null;
 
+  readonly activitesPhysiques = [
+    'Aucune activité',
+    'Marche',
+    'Course à pied',
+    'Vélo',
+    'Natation',
+    'Renforcement musculaire',
+    'Yoga / étirements',
+    'Autre'
+  ];
+
+  readonly niveauxStress = ['Faible', 'Modéré', 'Élevé', 'Très élevé'];
+  readonly humeurs = ['Très bonne', 'Bonne', 'Neutre', 'Mauvaise', 'Très mauvaise'];
+  readonly choixAlimentation = [
+    'Équilibrée',
+    'Riche en fruits et légumes',
+    'Riche en protéines',
+    'Riche en féculents',
+    'Repas rapide / transformé',
+    'Autre'
+  ];
+
   formulaire: JourneeSanteRequest = this.nouveauFormulaire();
 
   ngOnInit(): void {

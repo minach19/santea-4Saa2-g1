@@ -26,7 +26,7 @@
 - [x] Adapter le frontend au proxy local/Compose.
 - [x] Valider la syntaxe Compose et vérifier que chaque service référence son Dockerfile.
 - [x] Construire les images de tous les microservices et du frontend.
-- [ ] Démarrer et vérifier la stack après configuration de `.env`.
+- [x] Créer `.env` local ignoré par Git, démarrer la stack et vérifier les endpoints.
 
 ## Vérifications
 
@@ -34,6 +34,19 @@
 - Les sept Dockerfiles backend et le Dockerfile frontend sont référencés par Compose et présents.
 - `docker compose build` réussit pour les sept microservices et le frontend.
 - Le build Angular de développement réussit.
+- Les six microservices sont enregistrés dans Eureka; frontend, Keycloak et Gateway répondent en HTTP.
+- Les bases et RabbitMQ sont saines. L’initialisation RabbitMQ a nécessité un second démarrage pour corriger les permissions du cookie Erlang sur son volume.
+- Un compte Patient a été activé dans le realm `santea`; le mot de passe temporaire est remis à l’utilisateur et n’est pas enregistré dans le dépôt.
+- Le profil Patient correspondant au compte Keycloak est présent dans MongoDB `user_db`; le claim e-mail du jeton frontend correspond au profil.
+- Vérification bout en bout de `GET /api/users/me` réussie : HTTP 200 sur `user-service` et via la Gateway. L’accès direct par mot de passe a été activé temporairement pour le test puis désactivé; le compte conserve un mot de passe temporaire à changer à la connexion.
+- Le 403 sur la création du suivi quotidien était causé par le CORS de la Gateway, qui autorisait `localhost:4200` mais pas le frontend Docker `localhost:4201`; les deux origines sont maintenant permises.
+- L’intercepteur Angular récupère désormais le jeton Keycloak via `AuthService` au lieu d’un `localStorage` qui n’était pas utilisé, et ne transmet le jeton qu’aux URL `/api/`.
+- Après reconstruction, le préflight CORS depuis `localhost:4201` répond HTTP 200 avec l’origine autorisée; un POST de vérification avec un identifiant utilisateur inexistant atteint le service et échoue à sa validation, sans créer de journée.
+- Le formulaire rendez-vous affiche maintenant aussi le champ `erreur` renvoyé par le backend pour rendre lisible la raison d’un HTTP 400 métier.
+- Après actualisation, l’utilisateur a confirmé que l’enregistrement du suivi santé et la création du rendez-vous fonctionnent.
+- Le formulaire de suivi quotidien utilise maintenant des listes obligatoires pour l’activité physique, le stress, l’humeur et l’alimentation; les anciennes valeurs personnalisées restent disponibles lors de la modification d’un suivi existant.
+- Le formulaire et l’historique affichent les unités d’hydratation et de sommeil : eau en litres (L), durée du sommeil en heures (h).
+- Le build Angular de développement et le contrôle TypeScript isolé de l’intercepteur passent. `npm test` reste bloqué par une erreur préexistante dans `doctor/dashboard.spec.ts` (import d’un export `Dashboard` absent).
 - Le build Angular de production échoue sur les budgets SCSS préexistants; le conteneur frontend utilise donc `ng serve` en mode développement.
 
 ## Utilisation locale

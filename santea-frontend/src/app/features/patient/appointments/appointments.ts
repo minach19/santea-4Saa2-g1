@@ -262,6 +262,7 @@ enregistrerRendezVous(): void {
 
         this.chargement = false;
         this.messageErreur =
+          error.error?.erreur ||
           error.error?.message ||
           'Erreur lors de la modification du rendez-vous.';
 
@@ -288,6 +289,7 @@ enregistrerRendezVous(): void {
 
         this.chargement = false;
         this.messageErreur =
+          error.error?.erreur ||
           error.error?.message ||
           'Erreur lors de la création du rendez-vous.';
 

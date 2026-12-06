@@ -184,6 +184,7 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+      JAVA_TOOL_OPTIONS: -Deureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: servicesantequotidienne
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
