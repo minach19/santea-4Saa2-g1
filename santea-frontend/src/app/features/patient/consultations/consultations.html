@@ -1,0 +1,109 @@
+
+<div class="consultations-container">
+
+  <header class="page-header">
+    <div>
+      <h1>Mes consultations</h1>
+      <p>Retrouvez votre historique médical et les recommandations de vos médecins.</p>
+    </div>
+
+    <div class="total-badge">
+      <mat-icon>medical_information</mat-icon>
+      {{ consultations.length }} consultations
+    </div>
+  </header>
+
+  @if (erreur) {
+    <div class="error-message">
+      {{ erreur }}
+    </div>
+  }
+
+  @if (loading) {
+
+    <div class="empty-state">
+      <mat-icon>hourglass_empty</mat-icon>
+      <h3>Chargement des consultations...</h3>
+      <p>Veuillez patienter.</p>
+    </div>
+
+  } @else {
+
+    <section class="consultations-list">
+
+      @for (consultation of consultations; track consultation.id) {
+
+        <article class="consultation-card">
+
+          <div class="consultation-header">
+
+            <div class="doctor">
+              <div class="doctor-icon">
+                <mat-icon>medical_services</mat-icon>
+              </div>
+
+              <div>
+                <h2>{{ consultation.medecin }}</h2>
+                <span>Consultation médicale</span>
+              </div>
+            </div>
+
+            <div class="date">
+              <mat-icon>calendar_month</mat-icon>
+              {{ consultation.date }}
+            </div>
+
+          </div>
+
+          <div class="consultation-content">
+
+            <div class="detail-section">
+              <h3>
+                <mat-icon>diagnosis</mat-icon>
+                Diagnostic
+              </h3>
+              <p>{{ consultation.diagnostic || 'Non renseigné' }}</p>
+            </div>
+
+            <div class="detail-section">
+              <h3>
+                <mat-icon>visibility</mat-icon>
+                Observations
+              </h3>
+              <p>{{ consultation.observations || 'Aucune observation' }}</p>
+            </div>
+
+            <div class="detail-section recommendation">
+              <h3>
+                <mat-icon>lightbulb</mat-icon>
+                Recommandations
+              </h3>
+              <p>{{ consultation.recommandations || 'Aucune recommandation' }}</p>
+            </div>
+
+          </div>
+
+          <div class="consultation-footer">
+            <span>
+              <mat-icon>schedule</mat-icon>
+              Durée : {{ consultation.duree }} minutes
+            </span>
+          </div>
+
+        </article>
+
+      } @empty {
+
+        <div class="empty-state">
+          <mat-icon>medical_information</mat-icon>
+          <h3>Aucune consultation</h3>
+          <p>Votre historique médical apparaîtra ici lorsqu'un médecin aura enregistré une consultation.</p>
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+</div>

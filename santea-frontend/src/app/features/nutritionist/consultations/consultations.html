@@ -1,0 +1,365 @@
+
+<div class="consultations-page">
+
+  <!-- HEADER -->
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">ESPACE NUTRITIONNISTE</span>
+      <h1>Mes consultations</h1>
+      <p>Consultez les rendez-vous et suivez vos patients.</p>
+    </div>
+
+    <div class="consultation-count">
+      <mat-icon>event_available</mat-icon>
+      <span>
+        <strong>{{ consultationsCetteSemaine }}</strong>
+        consultations cette semaine
+      </span>
+    </div>
+  </header>
+
+  <!-- LOADING -->
+  @if (chargement) {
+    <div class="loading">
+      <mat-icon>hourglass_empty</mat-icon>
+      Chargement des consultations...
+    </div>
+  }
+
+  <!-- ERROR -->
+  @if (erreur) {
+    <div class="error-message">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ erreur }}</span>
+    </div>
+  }
+
+  <!-- CONTENT -->
+  @if (!chargement && !erreur) {
+
+    <!-- STATISTICS -->
+    <section class="summary-grid">
+
+      <article class="summary-card">
+        <div class="summary-icon green">
+          <mat-icon>event_note</mat-icon>
+        </div>
+        <span>Total consultations</span>
+        <h2>{{ totalConsultations }}</h2>
+        <small>Rendez-vous enregistrés</small>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-icon orange">
+          <mat-icon>schedule</mat-icon>
+        </div>
+        <span>À venir</span>
+        <h2>{{ consultationsAVenir }}</h2>
+        <small>En attente ou confirmés</small>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-icon blue">
+          <mat-icon>task_alt</mat-icon>
+        </div>
+        <span>Terminées</span>
+        <h2>{{ consultationsTerminees }}</h2>
+        <small>Consultations réalisées</small>
+      </article>
+
+    </section>
+
+    <!-- APPOINTMENTS LIST -->
+    <section class="consultations-panel">
+
+      <div class="panel-heading">
+        <div>
+          <span class="section-label">AGENDA</span>
+          <h3>Liste des consultations</h3>
+        </div>
+
+        <div class="total-badge">
+          {{ consultations.length }} rendez-vous
+        </div>
+      </div>
+
+      @if (consultations.length === 0) {
+
+        <div class="empty-state">
+          <div class="empty-icon">
+            <mat-icon>event_busy</mat-icon>
+          </div>
+          <h2>Aucun rendez-vous</h2>
+          <p>Vous n'avez pas encore de rendez-vous enregistré.</p>
+        </div>
+
+      } @else {
+
+        <div class="consultation-list">
+
+          @for (consultation of consultations; track consultation.id) {
+
+            <article class="consultation-row">
+
+              <!-- DATE -->
+              <div class="consultation-date">
+                <strong>
+                  {{ consultation.dateRendezVous | date:'dd' }}
+                </strong>
+                <span>
+                  {{ consultation.dateRendezVous | date:'MMM' }}
+                </span>
+              </div>
+
+              <!-- DETAILS -->
+              <div class="consultation-details">
+
+                <h4>
+                  <mat-icon>person</mat-icon>
+                  Patient : {{ consultation.patientId }}
+                </h4>
+
+                <p>{{ consultation.motif }}</p>
+
+                <div class="appointment-time">
+                  <mat-icon>schedule</mat-icon>
+                  {{ consultation.heureDebut }} –
+                  {{ consultation.heureFin }}
+                </div>
+
+              </div>
+
+              <!-- ACTIONS -->
+              <div class="consultation-actions">
+
+                <span
+                  class="consultation-status"
+                  [ngClass]="getStatutClass(consultation.status)">
+                  {{ getStatutLabel(consultation.status) }}
+                </span>
+
+                @if (consultation.status === 'PENDING') {
+
+                  <button
+                    type="button"
+                    class="action-btn btn-validate"
+                    [disabled]="rendezVousEnCours === consultation.id"
+                    (click)="modifierStatut(consultation, 'CONFIRMED')">
+
+                    <mat-icon>check_circle</mat-icon>
+                    Valider
+                  </button>
+
+                  <button
+                    type="button"
+                    class="action-btn btn-cancel"
+                    [disabled]="rendezVousEnCours === consultation.id"
+                    (click)="modifierStatut(consultation, 'CANCELLED')">
+
+                    <mat-icon>cancel</mat-icon>
+                    Annuler
+                  </button>
+                }
+
+                @if (
+                  consultation.status !== 'CANCELLED' &&
+                  consultation.status !== 'COMPLETED'
+                ) {
+
+                  <button
+                    type="button"
+                    class="action-btn btn-edit"
+                    [disabled]="rendezVousEnCours === consultation.id"
+                    (click)="modifierConsultation(consultation)">
+
+                    <mat-icon>edit</mat-icon>
+                    Modifier
+                  </button>
+
+                  <button
+                    type="button"
+                    class="action-btn btn-delete"
+                    [disabled]="rendezVousEnCours === consultation.id"
+                    (click)="supprimerConsultation(consultation)">
+
+                    <mat-icon>delete_outline</mat-icon>
+                    Supprimer
+                  </button>
+                }
+
+              </div>
+
+            </article>
+          }
+
+        </div>
+      }
+
+    </section>
+  }
+
+  <!-- EDIT MODAL -->
+  @if (consultationEnModification) {
+
+    <div
+      class="modal-overlay"
+      (click)="fermerFormulaire()">
+
+      <section
+        class="edit-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-title"
+        (click)="$event.stopPropagation()">
+
+        <!-- MODAL HEADER -->
+        <header class="modal-header">
+
+          <div class="modal-icon">
+            <mat-icon>edit_calendar</mat-icon>
+          </div>
+
+          <div class="modal-title">
+            <span class="section-label">GESTION DU RENDEZ-VOUS</span>
+            <h2 id="edit-title">Modifier le rendez-vous</h2>
+            <p>Actualisez les informations de votre consultation.</p>
+          </div>
+
+          <button
+            type="button"
+            class="close-btn"
+            aria-label="Fermer"
+            [disabled]="rendezVousEnCours !== null"
+            (click)="fermerFormulaire()">
+
+            <mat-icon>close</mat-icon>
+          </button>
+
+        </header>
+
+        <!-- FORM -->
+        <form
+          class="edit-form"
+          #editForm="ngForm"
+          (ngSubmit)="enregistrerModification()">
+
+          <div class="form-section-title">
+            <mat-icon>person_outline</mat-icon>
+            Informations du patient
+          </div>
+
+          <div class="form-field">
+            <label for="patientId">Identifiant du patient</label>
+            <input
+              id="patientId"
+              type="text"
+              [(ngModel)]="formulaire.patientId"
+              name="patientId"
+              required
+              #patientId="ngModel"
+              placeholder="Ex. PAT001" />
+
+            @if (patientId.invalid && patientId.touched) {
+              <small class="field-error">
+                L'identifiant du patient est obligatoire.
+              </small>
+            }
+          </div>
+
+          <div class="form-section-title">
+            <mat-icon>calendar_month</mat-icon>
+            Date et horaires
+          </div>
+
+          <div class="form-field">
+            <label for="dateRendezVous">Date du rendez-vous</label>
+            <input
+              id="dateRendezVous"
+              type="date"
+              [(ngModel)]="formulaire.dateRendezVous"
+              name="dateRendezVous"
+              required />
+          </div>
+
+          <div class="time-fields">
+
+            <div class="form-field">
+              <label for="heureDebut">Heure de début</label>
+              <input
+                id="heureDebut"
+                type="time"
+                [(ngModel)]="formulaire.heureDebut"
+                name="heureDebut"
+                required />
+            </div>
+
+            <div class="form-field">
+              <label for="heureFin">Heure de fin</label>
+              <input
+                id="heureFin"
+                type="time"
+                [(ngModel)]="formulaire.heureFin"
+                name="heureFin"
+                required />
+            </div>
+
+          </div>
+
+          <div class="form-section-title">
+            <mat-icon>description</mat-icon>
+            Motif de consultation
+          </div>
+
+          <div class="form-field">
+            <label for="motif">Motif</label>
+            <textarea
+              id="motif"
+              [(ngModel)]="formulaire.motif"
+              name="motif"
+              rows="4"
+              required
+              placeholder="Décrivez le motif du rendez-vous..."></textarea>
+          </div>
+
+          @if (erreurFormulaire) {
+            <div class="form-error">
+              <mat-icon>error_outline</mat-icon>
+              {{ erreurFormulaire }}
+            </div>
+          }
+
+          <!-- FOOTER -->
+          <footer class="modal-actions">
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="rendezVousEnCours !== null"
+              (click)="fermerFormulaire()">
+              Annuler
+            </button>
+
+            <button
+              type="submit"
+              class="btn-save"
+              [disabled]="editForm.invalid || rendezVousEnCours !== null">
+
+              @if (rendezVousEnCours === consultationEnModification.id) {
+                <mat-icon>hourglass_empty</mat-icon>
+                Enregistrement...
+              } @else {
+                <mat-icon>save</mat-icon>
+                Enregistrer les modifications
+              }
+
+            </button>
+
+          </footer>
+
+        </form>
+
+      </section>
+    </div>
+  }
+
+</div>

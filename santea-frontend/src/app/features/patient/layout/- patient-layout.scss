@@ -1,0 +1,163 @@
+
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f8fa;
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 250px;
+  box-sizing: border-box;
+  background: #ffffff;
+  padding: 30px 20px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-shadow: 2px 0 15px rgba(0, 0, 0, 0.04);
+  z-index: 1000;
+
+  .brand {
+    margin-bottom: 45px;
+
+    h2 {
+      color: #00897b;
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin: 0;
+    }
+
+    span {
+      color: #90a4ae;
+      font-size: 12px;
+    }
+  }
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      border-radius: 10px;
+      color: #607d8b;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.3s;
+
+      &:hover,
+      &.active {
+        background: #e0f2f1;
+        color: #00897b;
+      }
+    }
+  }
+
+  .logout {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #e57373;
+    padding: 13px;
+    border: none;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: #ffebee;
+      border-radius: 10px;
+    }
+  }
+}
+
+.main-content {
+  margin-left: 250px;
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+  box-sizing: border-box;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+
+  h2 {
+    margin: 0;
+    color: #263238;
+  }
+
+  p {
+    color: #90a4ae;
+    margin: 5px 0 0;
+  }
+
+  .profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #546e7a;
+
+    mat-icon {
+      font-size: 32px;
+      width: 32px;
+      height: 32px;
+      color: #00897b;
+    }
+  }
+}
+
+@media (max-width: 650px) {
+  .sidebar {
+    width: 75px;
+    padding: 20px 10px;
+
+    .brand {
+      h2 {
+        font-size: 15px;
+      }
+
+      span {
+        display: none;
+      }
+    }
+
+    nav a {
+      justify-content: center;
+      font-size: 0;
+
+      mat-icon {
+        font-size: 24px;
+      }
+    }
+
+    .logout {
+      justify-content: center;
+      font-size: 0;
+    }
+  }
+
+  .main-content {
+    margin-left: 75px;
+    padding: 15px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+  }
+}

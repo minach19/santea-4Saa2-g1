@@ -1,0 +1,291 @@
+
+<div class="plans-page">
+
+  <!-- EN-TÊTE -->
+  <div class="page-heading">
+    <div>
+      <h1>Mes plans nutritionnels</h1>
+      <p>Consultez et gérez les plans nutritionnels de vos patients.</p>
+    </div>
+
+    <div class="heading-actions">
+      <div class="total-badge">
+        <mat-icon>restaurant</mat-icon>
+        {{ plans.length }} plan(s)
+      </div>
+
+      <button class="btn-add" type="button" (click)="ouvrirAjout()">
+        <mat-icon>add</mat-icon>
+        Nouveau plan
+      </button>
+    </div>
+  </div>
+
+  <!-- MESSAGE DE SUCCÈS -->
+  @if (messageSucces) {
+    <div class="success-message">
+      <mat-icon>check_circle</mat-icon>
+      {{ messageSucces }}
+      <button type="button" (click)="messageSucces = ''">×</button>
+    </div>
+  }
+
+  <!-- FORMULAIRE AJOUT / MODIFICATION -->
+  @if (formulaireVisible) {
+    <div class="form-overlay">
+      <div class="plan-form">
+
+        <div class="form-heading">
+          <div>
+            <h2>
+              {{ modeModification ? 'Modifier le plan' : 'Créer un nouveau plan' }}
+            </h2>
+            <p>
+              {{ modeModification
+                ? 'Modifiez les informations du plan nutritionnel.'
+                : 'Remplissez les informations du nouveau plan.' }}
+            </p>
+          </div>
+
+          <button type="button" class="btn-close" (click)="fermerFormulaire()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        @if (erreurFormulaire) {
+          <div class="form-error">
+            {{ erreurFormulaire }}
+          </div>
+        }
+
+        <form #planForm="ngForm" (ngSubmit)="enregistrerPlan()">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>Identifiant du patient *</label>
+              <input
+                type="number"
+                name="patientId"
+                [(ngModel)]="formulaire.patientId"
+                required
+                min="1"
+                placeholder="Ex : 777">
+            </div>
+
+            <div class="form-group">
+              <label>Titre du plan *</label>
+              <input
+                type="text"
+                name="titre"
+                [(ngModel)]="formulaire.titre"
+                required
+                maxlength="255"
+                placeholder="Ex : Programme alimentaire équilibré">
+            </div>
+
+            <div class="form-group full-width">
+              <label>Description</label>
+              <textarea
+                name="description"
+                [(ngModel)]="formulaire.description"
+                maxlength="2000"
+                rows="3"
+                placeholder="Décrivez le plan nutritionnel...">
+              </textarea>
+            </div>
+
+            <div class="form-group">
+              <label>Date de début *</label>
+              <input
+                type="date"
+                name="dateDebut"
+                [(ngModel)]="formulaire.dateDebut"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Date de fin *</label>
+              <input
+                type="date"
+                name="dateFin"
+                [(ngModel)]="formulaire.dateFin"
+                required
+                [min]="formulaire.dateDebut">
+            </div>
+
+            <div class="form-group full-width">
+              <label>Objectif nutritionnel *</label>
+              <input
+                type="text"
+                name="objectifNutritionnel"
+                [(ngModel)]="formulaire.objectifNutritionnel"
+                required
+                maxlength="255"
+                placeholder="Ex : Perte de poids, équilibre alimentaire...">
+            </div>
+
+            <div class="form-group full-width">
+              <label>Statut du plan</label>
+              <select
+                name="statut"
+                [(ngModel)]="formulaire.statut">
+
+                <option value="BROUILLON">Brouillon</option>
+                <option value="ACTIF">Actif</option>
+                <option value="TERMINE">Terminé</option>
+                <option value="ANNULE">Annulé</option>
+
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn-cancel"
+              (click)="fermerFormulaire()">
+              Annuler
+            </button>
+
+            <button
+              type="submit"
+              class="btn-save"
+              [disabled]="!planForm.valid || enregistrement">
+
+              <mat-icon>
+                {{ modeModification ? 'edit' : 'save' }}
+              </mat-icon>
+
+              {{ enregistrement
+                ? 'Enregistrement...'
+                : modeModification ? 'Enregistrer les modifications' : 'Créer le plan' }}
+
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- CHARGEMENT -->
+  @if (loading) {
+    <div class="empty-state">
+      Chargement des plans nutritionnels...
+    </div>
+  }
+
+  <!-- ERREUR -->
+  @if (!loading && error) {
+    <div class="empty-state error-message">
+      {{ error }}
+      <button type="button" (click)="chargerPlans()">Réessayer</button>
+    </div>
+  }
+
+  <!-- AUCUN PLAN -->
+  @if (!loading && !error && plans.length === 0) {
+    <div class="empty-state">
+      <mat-icon>restaurant_menu</mat-icon>
+      <h3>Aucun plan nutritionnel</h3>
+      <p>Vous n'avez pas encore de plan nutritionnel.</p>
+
+      <button class="btn-add" type="button" (click)="ouvrirAjout()">
+        <mat-icon>add</mat-icon>
+        Créer mon premier plan
+      </button>
+    </div>
+  }
+
+  <!-- LISTE DES PLANS -->
+  @if (!loading && !error && plans.length > 0) {
+    <div class="plans-grid">
+
+      @for (plan of plans; track plan.id) {
+        <div class="plan-card">
+
+          <div class="plan-top">
+
+            <div class="plan-icon green">
+              <mat-icon>restaurant_menu</mat-icon>
+            </div>
+
+            <span class="plan-status"
+              [class.active]="plan.statut === 'ACTIF'"
+              [class.pending]="plan.statut === 'BROUILLON'"
+              [class.completed]="plan.statut === 'TERMINE'"
+              [class.cancelled]="plan.statut === 'ANNULE'">
+              {{ plan.statut }}
+            </span>
+
+          </div>
+
+          <h3>{{ plan.titre }}</h3>
+
+          <p>
+            {{ plan.description || 'Aucune description disponible.' }}
+          </p>
+
+          <div class="plan-info">
+
+            <span>
+              <mat-icon>person</mat-icon>
+              Patient ID : {{ plan.patientId }}
+            </span>
+
+            <span>
+              <mat-icon>flag</mat-icon>
+              {{ plan.objectifNutritionnel }}
+            </span>
+
+            <span>
+              <mat-icon>calendar_today</mat-icon>
+              Début : {{ plan.dateDebut | date:'dd/MM/yyyy' }}
+            </span>
+
+            <span>
+              <mat-icon>event</mat-icon>
+              Fin : {{ plan.dateFin | date:'dd/MM/yyyy' }}
+            </span>
+
+            <span>
+              <mat-icon>restaurant</mat-icon>
+              {{ plan.repas?.length || 0 }} repas planifié(s)
+            </span>
+
+          </div>
+
+          <div class="plan-id">
+            Plan n°{{ plan.id }}
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="plan-actions">
+
+            <button
+              type="button"
+              class="btn-edit"
+              (click)="modifierPlan(plan)">
+              <mat-icon>edit</mat-icon>
+              Modifier
+            </button>
+
+            <button
+              type="button"
+              class="btn-delete"
+              (click)="supprimerPlan(plan)">
+              <mat-icon>delete</mat-icon>
+              Supprimer
+            </button>
+
+          </div>
+
+        </div>
+      }
+
+    </div>
+  }
+
+</div>

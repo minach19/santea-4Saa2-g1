@@ -1,0 +1,74 @@
+.doctor-container {
+  display: flex;
+  min-height: 100vh;
+  background: #f7f9fc;
+}
+
+.sidebar {
+  width: 250px;
+  min-height: 100vh;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  padding: 25px 15px;
+  box-sizing: border-box;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 40px;
+
+  h2 {
+    color: #159b8b;
+    font-size: 27px;
+    margin: 0;
+    font-weight: 700;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 13px;
+  }
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    color: #475569;
+    text-decoration: none;
+    border-radius: 9px;
+    transition: 0.2s;
+    font-size: 14px;
+
+    mat-icon {
+      color: #64748b;
+    }
+
+    &:hover {
+      background: #effaf8;
+      color: #159b8b;
+    }
+
+    &.active {
+      background: #e4f6f2;
+      color: #159b8b;
+      font-weight: 600;
+
+      mat-icon {
+        color: #159b8b;
+      }
+    }
+  }
+}
+
+.main-content {
+  flex: 1;
+  padding: 30px;
+  min-width: 0;
+}

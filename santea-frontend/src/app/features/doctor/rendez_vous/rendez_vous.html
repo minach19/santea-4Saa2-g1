@@ -1,0 +1,179 @@
+
+<div class="appointments-page">
+
+  <!-- EN-TÊTE -->
+  <div class="page-header">
+
+    <div>
+      <h1>Mes rendez-vous</h1>
+      <p>Consultez et gérez les rendez-vous de vos patients.</p>
+    </div>
+
+    <div class="appointment-count">
+      <span>{{ rendezVous.length }}</span>
+      <small>Rendez-vous</small>
+    </div>
+
+  </div>
+
+  <!-- MESSAGE DE SUCCÈS -->
+  <div class="success-message" *ngIf="messageSucces">
+    <span>✓</span>
+    {{ messageSucces }}
+  </div>
+
+  <!-- MESSAGE D'ERREUR -->
+  <div class="error-message" *ngIf="erreurAction">
+    {{ erreurAction }}
+  </div>
+
+  <!-- CHARGEMENT -->
+  <div class="loading-state" *ngIf="chargement">
+    <div class="loader"></div>
+    <p>Chargement des rendez-vous...</p>
+  </div>
+
+  <!-- ERREUR DE CHARGEMENT -->
+  <div class="error-state" *ngIf="!chargement && erreur">
+    <h3>Une erreur est survenue</h3>
+    <p>{{ erreur }}</p>
+
+    <button type="button" (click)="chargerRendezVous()">
+      Réessayer
+    </button>
+  </div>
+
+  <!-- AUCUN RENDEZ-VOUS -->
+  <div
+    class="empty-state"
+    *ngIf="!chargement && !erreur && rendezVous.length === 0">
+
+    <div class="empty-icon">📅</div>
+
+    <h2>Aucun rendez-vous</h2>
+
+    <p>
+      Vous n'avez actuellement aucun rendez-vous avec vos patients.
+    </p>
+
+  </div>
+
+  <!-- LISTE DES RENDEZ-VOUS -->
+  <div
+    class="appointments-list"
+    *ngIf="!chargement && !erreur && rendezVous.length > 0">
+
+    <article
+      class="appointment-card"
+      *ngFor="let rdv of rendezVous">
+
+      <!-- INFORMATIONS PATIENT ET STATUT -->
+      <div class="card-header">
+
+        <div class="patient-info">
+
+          <div class="patient-avatar">
+            {{ rdv.patientId.substring(0, 1).toUpperCase() }}
+          </div>
+
+          <div>
+            <h3>Patient {{ rdv.patientId }}</h3>
+            <span>Identifiant : {{ rdv.patientId }}</span>
+          </div>
+
+        </div>
+
+        <span
+          class="status-badge"
+          [ngClass]="getStatutClass(rdv.status)">
+
+          {{ getStatutLabel(rdv.status) }}
+
+        </span>
+
+      </div>
+
+      <!-- DÉTAILS -->
+      <div class="card-details">
+
+        <div class="detail-item">
+          <span class="detail-icon">📅</span>
+
+          <div>
+            <small>Date</small>
+            <strong>
+              {{ rdv.dateRendezVous | date:'dd/MM/yyyy' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <span class="detail-icon">🕒</span>
+
+          <div>
+            <small>Horaire</small>
+            <strong>
+              {{ rdv.heureDebut }} - {{ rdv.heureFin }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <span class="detail-icon">📋</span>
+
+          <div>
+            <small>Motif</small>
+            <strong>
+              {{ rdv.motif || 'Non renseigné' }}
+            </strong>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="card-actions">
+
+        <!-- CONFIRMER -->
+        <button
+          type="button"
+          class="btn-confirm"
+          *ngIf="peutConfirmer(rdv)"
+          [disabled]="actionEnCours === rdv.id"
+          (click)="confirmerRendezVous(rdv)">
+
+          <span *ngIf="actionEnCours !== rdv.id">✓ Confirmer</span>
+          <span *ngIf="actionEnCours === rdv.id">Traitement...</span>
+
+        </button>
+
+        <!-- ANNULER -->
+        <button
+          type="button"
+          class="btn-cancel"
+          *ngIf="peutAnnuler(rdv)"
+          [disabled]="actionEnCours === rdv.id"
+          (click)="annulerRendezVous(rdv)">
+
+          Annuler
+
+        </button>
+
+        <!-- SUPPRIMER -->
+        <button
+          type="button"
+          class="btn-delete"
+          [disabled]="actionEnCours === rdv.id"
+          (click)="supprimerRendezVous(rdv)">
+
+          Supprimer
+
+        </button>
+
+      </div>
+
+    </article>
+
+  </div>
+
+</div>

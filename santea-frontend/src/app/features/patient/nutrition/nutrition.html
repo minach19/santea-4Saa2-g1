@@ -1,0 +1,231 @@
+
+<div class="nutrition-container">
+
+  <header class="page-header">
+    <div>
+      <h1>Mon programme nutritionnel</h1>
+      <p>Consultez et gérez vos objectifs et vos repas personnalisés.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-add"
+      (click)="ouvrirAjout()">
+      + Ajouter un programme
+    </button>
+  </header>
+
+  <!-- Message de succès -->
+  <div class="message success" *ngIf="message">
+    {{ message }}
+  </div>
+
+  <!-- Chargement -->
+  <div class="message" *ngIf="chargement">
+    Chargement de vos programmes nutritionnels...
+  </div>
+
+  <!-- Erreur -->
+  <div class="message error" *ngIf="erreur">
+    {{ erreur }}
+  </div>
+
+  <!-- Formulaire d'ajout ou de modification -->
+  <section class="form-section" *ngIf="formulaireVisible">
+
+    <h2>
+      {{ modeModification ? 'Modifier le programme' : 'Ajouter un programme' }}
+    </h2>
+
+    <form (ngSubmit)="enregistrerPlan()" #planForm="ngForm">
+
+      <div class="form-group">
+        <label for="titre">Titre du programme *</label>
+        <input
+          id="titre"
+          type="text"
+          name="titre"
+          [(ngModel)]="formulaire.titre"
+          required>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description *</label>
+        <textarea
+          id="description"
+          name="description"
+          [(ngModel)]="formulaire.description"
+          required>
+        </textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="nutritionistId">Identifiant du nutritionniste *</label>
+        <input
+          id="nutritionistId"
+          type="number"
+          name="nutritionistId"
+          [(ngModel)]="formulaire.nutritionistId"
+          min="1"
+          required>
+      </div>
+
+      <div class="form-group">
+        <label for="objectif">Objectif nutritionnel *</label>
+        <textarea
+          id="objectif"
+          name="objectif"
+          [(ngModel)]="formulaire.objectifNutritionnel"
+          required>
+        </textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="dateDebut">Date de début *</label>
+          <input
+            id="dateDebut"
+            type="date"
+            name="dateDebut"
+            [(ngModel)]="formulaire.dateDebut"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="dateFin">Date de fin *</label>
+          <input
+            id="dateFin"
+            type="date"
+            name="dateFin"
+            [(ngModel)]="formulaire.dateFin"
+            required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="statut">Statut</label>
+        <input
+          id="statut"
+          type="text"
+          name="statut"
+          [(ngModel)]="formulaire.statut"
+          required>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn-save"
+          [disabled]="planForm.invalid || enregistrement">
+          {{ enregistrement ? 'Enregistrement...' :
+             (modeModification ? 'Enregistrer les modifications' : 'Ajouter') }}
+        </button>
+
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="fermerFormulaire()">
+          Annuler
+        </button>
+      </div>
+
+    </form>
+  </section>
+
+  <!-- Aucun programme -->
+  <div
+    class="empty-state"
+    *ngIf="!chargement && !erreur && plans.length === 0">
+
+    <h2>Aucun programme nutritionnel</h2>
+    <p>
+      Vous n'avez pas encore de programme nutritionnel.
+      Vous pouvez en ajouter un avec le bouton ci-dessus.
+    </p>
+  </div>
+
+  <!-- Liste des programmes -->
+  <div class="plans-list" *ngIf="!chargement && plans.length > 0">
+
+    <article class="plan-card" *ngFor="let plan of plans">
+
+      <div class="plan-header">
+        <div>
+          <h2>{{ plan.titre }}</h2>
+          <span class="status">{{ plan.statut }}</span>
+        </div>
+
+        <div class="plan-actions">
+          <button
+            type="button"
+            class="btn-edit"
+            (click)="ouvrirModification(plan)">
+            Modifier
+          </button>
+
+          <button
+            type="button"
+            class="btn-delete"
+            (click)="supprimerPlan(plan)">
+            Supprimer
+          </button>
+        </div>
+      </div>
+
+      <p class="description">{{ plan.description }}</p>
+
+      <div class="plan-info">
+        <div>
+          <strong>Objectif nutritionnel</strong>
+          <p>{{ plan.objectifNutritionnel }}</p>
+        </div>
+
+        <div>
+          <strong>Date de début</strong>
+          <p>{{ plan.dateDebut | date:'dd/MM/yyyy' }}</p>
+        </div>
+
+        <div>
+          <strong>Date de fin</strong>
+          <p>{{ plan.dateFin | date:'dd/MM/yyyy' }}</p>
+        </div>
+      </div>
+
+      <div class="meals-section">
+        <h3>Mes repas planifiés</h3>
+
+        <div
+          class="empty-meals"
+          *ngIf="!plan.repas || plan.repas.length === 0">
+          Aucun repas planifié pour ce programme.
+        </div>
+
+        <div
+          class="meal-card"
+          *ngFor="let repas of plan.repas">
+
+          <div class="meal-title">
+            <h4>{{ repas.nomRepas }}</h4>
+            <span>{{ repas.typeRepas }}</span>
+          </div>
+
+          <p>{{ repas.description }}</p>
+
+          <div class="meal-details">
+            <span *ngIf="repas.heurePrevue">
+              Heure : {{ repas.heurePrevue.substring(0, 5) }}
+            </span>
+
+            <span *ngIf="repas.caloriesEstimees != null">
+              {{ repas.caloriesEstimees }} kcal
+            </span>
+          </div>
+
+        </div>
+      </div>
+
+    </article>
+
+  </div>
+
+</div>

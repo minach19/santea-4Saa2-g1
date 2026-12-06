@@ -1,0 +1,107 @@
+
+<!-- Welcome -->
+<section class="welcome">
+
+  <div>
+    <h1>Bonjour {{ patientName }} ! 👋</h1>
+    <p>Prenez soin de vous. Votre santé est notre priorité.</p>
+  </div>
+
+  <mat-icon>health_and_safety</mat-icon>
+
+</section>
+
+<!-- Statistics -->
+<section class="stats">
+
+  <div class="stat-card">
+    <div class="stat-icon blue">
+      <mat-icon>event</mat-icon>
+    </div>
+
+    <h3>Rendez-vous</h3>
+    <p class="number">{{ rendezVous.length }}</p>
+    <span>Enregistrés</span>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon green">
+      <mat-icon>monitor_heart</mat-icon>
+    </div>
+
+    <h3>IMC</h3>
+    <p class="number">22.5</p>
+    <span>Valeur de démonstration</span>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon orange">
+      <mat-icon>restaurant</mat-icon>
+    </div>
+
+    <h3>Plan nutritionnel</h3>
+    <p class="number">1</p>
+    <span>Actif</span>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon purple">
+      <mat-icon>medical_information</mat-icon>
+    </div>
+
+    <h3>Consultations</h3>
+    <p class="number">4</p>
+    <span>Historique de démonstration</span>
+  </div>
+
+</section>
+
+<!-- Appointments -->
+<section class="content-card">
+
+  <div class="section-header">
+    <h2>Mes rendez-vous</h2>
+
+    <button
+      mat-button
+      color="primary"
+      routerLink="/patient/appointments">
+      Voir tout
+    </button>
+  </div>
+
+  @if (rendezVous.length > 0) {
+
+    @for (rdv of rendezVous; track rdv.id) {
+
+      <div class="appointment">
+
+        <div class="appointment-icon">
+          <mat-icon>medical_services</mat-icon>
+        </div>
+
+        <div class="appointment-info">
+          <h3>{{ rdv.motif }}</h3>
+          <p>Médecin : {{ rdv.doctorId }}</p>
+
+          <span>
+            {{ rdv.dateRendezVous }}
+            · {{ rdv.heureDebut }} - {{ rdv.heureFin }}
+          </span>
+        </div>
+
+        <span class="status">
+          {{ rdv.status }}
+        </span>
+
+      </div>
+
+    }
+
+  } @else {
+
+    <p>Aucun rendez-vous enregistré.</p>
+
+  }
+
+</section>

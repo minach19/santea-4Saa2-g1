@@ -1,0 +1,342 @@
+
+<div class="appointments-container">
+
+  <header class="page-header">
+    <div>
+      <h1>Mes rendez-vous</h1>
+      <p>Consultez et gérez vos rendez-vous médicaux.</p>
+    </div>
+
+    <button
+      mat-raised-button
+      color="primary"
+      type="button"
+      (click)="ouvrirFormulaire()">
+      <mat-icon>add</mat-icon>
+      Nouveau rendez-vous
+    </button>
+  </header>
+
+  <!-- FORMULAIRE CREATION / MODIFICATION -->
+  @if (afficherFormulaire) {
+    <section class="appointment-form">
+
+      <h2>
+        {{ modeModification ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous' }}
+      </h2>
+
+      <form (ngSubmit)="enregistrerRendezVous()">
+
+        <div class="form-group">
+          <label for="typeProfessionnel">Type de professionnel</label>
+
+          <select
+            id="typeProfessionnel"
+            name="typeProfessionnel"
+            [(ngModel)]="nouveauRendezVous.typeProfessionnel"
+            required>
+            <option value="MEDECIN">Médecin</option>
+            <option value="NUTRITIONNISTE">Nutritionniste</option>
+          </select>
+        </div>
+
+        @if (nouveauRendezVous.typeProfessionnel === 'MEDECIN') {
+          <div class="form-group">
+            <label for="doctorId">Identifiant du médecin</label>
+            <input
+              id="doctorId"
+              type="number"
+              name="doctorId"
+              [(ngModel)]="nouveauRendezVous.doctorId"
+              required>
+          </div>
+        }
+
+        @if (nouveauRendezVous.typeProfessionnel === 'NUTRITIONNISTE') {
+          <div class="form-group">
+            <label for="nutritionistId">Identifiant du nutritionniste</label>
+            <input
+              id="nutritionistId"
+              type="number"
+              name="nutritionistId"
+              [(ngModel)]="nouveauRendezVous.nutritionistId"
+              required>
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="date">Date du rendez-vous</label>
+          <input
+            id="date"
+            type="date"
+            name="dateRendezVous"
+            [(ngModel)]="nouveauRendezVous.dateRendezVous"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="heureDebut">Heure de début</label>
+          <input
+            id="heureDebut"
+            type="time"
+            name="heureDebut"
+            [(ngModel)]="nouveauRendezVous.heureDebut"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="heureFin">Heure de fin</label>
+          <input
+            id="heureFin"
+            type="time"
+            name="heureFin"
+            [(ngModel)]="nouveauRendezVous.heureFin"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="motif">Motif de consultation</label>
+          <textarea
+            id="motif"
+            name="motif"
+            [(ngModel)]="nouveauRendezVous.motif"
+            required
+            placeholder="Décrivez le motif du rendez-vous">
+          </textarea>
+        </div>
+
+        @if (messageErreur) {
+          <p class="error-message">{{ messageErreur }}</p>
+        }
+
+        <div class="form-actions">
+
+          <button
+            mat-button
+            type="button"
+            (click)="fermerFormulaire()">
+            Annuler
+          </button>
+
+          <button
+            mat-raised-button
+            color="primary"
+            type="submit"
+            [disabled]="chargement">
+            {{ chargement
+              ? 'Enregistrement...'
+              : (modeModification ? 'Enregistrer les modifications' : 'Créer le rendez-vous') }}
+          </button>
+
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (messageSucces) {
+    <p class="success-message">{{ messageSucces }}</p>
+  }
+
+  @if (messageErreur) {
+    <p class="error-message">{{ messageErreur }}</p>
+  }
+
+  <!-- STATISTIQUES -->
+  <section class="summary">
+
+    <div class="summary-card">
+      <mat-icon>event</mat-icon>
+      <div>
+        <h3>{{ rendezVous.length }}</h3>
+        <p>Total rendez-vous</p>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <mat-icon>schedule</mat-icon>
+      <div>
+        <h3>{{ nombreEnAttente }}</h3>
+        <p>En attente</p>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <mat-icon>check_circle</mat-icon>
+      <div>
+        <h3>{{ nombreConfirmes }}</h3>
+        <p>Confirmés</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- LISTE DES RENDEZ-VOUS -->
+  <section class="appointments-list">
+
+    <h2>Liste des rendez-vous</h2>
+
+    @for (rdv of rendezVous; track rdv.id) {
+
+      <article class="appointment-card">
+
+        <div class="date-box">
+          <mat-icon>calendar_month</mat-icon>
+          <span>{{ rdv.dateRendezVous }}</span>
+        </div>
+
+        <div class="appointment-details">
+
+          @if (rdv.nutritionistId) {
+            <h3>Nutritionniste : {{ rdv.nutritionistId }}</h3>
+          } @else {
+            <h3>Médecin : {{ rdv.doctorId }}</h3>
+          }
+
+          <p>{{ rdv.motif }}</p>
+
+          <span>
+            <mat-icon>schedule</mat-icon>
+            {{ rdv.heureDebut }} - {{ rdv.heureFin }}
+          </span>
+        </div>
+
+        <div class="appointment-actions">
+
+          <span class="status" [class]="rdv.status.toLowerCase()">
+            {{ rdv.status }}
+          </span>
+
+          <button
+            mat-button
+            color="primary"
+            type="button"
+            (click)="voirDetails(rdv.id!)">
+            <mat-icon>visibility</mat-icon>
+            Détails
+          </button>
+
+          @if (rdv.status !== 'CANCELLED' && rdv.status !== 'COMPLETED') {
+            <button
+              mat-button
+              color="primary"
+              type="button"
+              (click)="ouvrirModification(rdv)">
+              <mat-icon>edit</mat-icon>
+              Modifier
+            </button>
+          }
+
+          @if (rdv.status !== 'CANCELLED' && rdv.status !== 'COMPLETED') {
+            <button
+              mat-button
+              color="warn"
+              type="button"
+              (click)="supprimerRendezVous(rdv.id!)">
+              <mat-icon>delete</mat-icon>
+              Supprimer
+            </button>
+          }
+
+        </div>
+
+      </article>
+
+    } @empty {
+      <p>Aucun rendez-vous pour le moment.</p>
+    }
+
+  </section>
+
+  <!-- FENETRE DES DETAILS -->
+  @if (afficherDetails && detailsRendezVous) {
+
+    <div class="details-overlay">
+
+      <section class="details-modal">
+
+        <header>
+          <h2>Détails du rendez-vous</h2>
+
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Fermer"
+            (click)="fermerDetails()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </header>
+
+        <div class="details-content">
+
+          <p>
+            <strong>Identifiant :</strong>
+            {{ detailsRendezVous.rendezVous.id }}
+          </p>
+
+          <p>
+            <strong>Patient :</strong>
+            {{ detailsRendezVous.rendezVous.patientId }}
+          </p>
+
+          @if (detailsRendezVous.rendezVous.nutritionistId) {
+            <p>
+              <strong>Nutritionniste :</strong>
+              {{ detailsRendezVous.rendezVous.nutritionistId }}
+            </p>
+          } @else {
+            <p>
+              <strong>Médecin :</strong>
+              {{ detailsRendezVous.rendezVous.doctorId }}
+            </p>
+          }
+
+          <p>
+            <strong>Date :</strong>
+            {{ detailsRendezVous.rendezVous.dateRendezVous }}
+          </p>
+
+          <p>
+            <strong>Heure :</strong>
+            {{ detailsRendezVous.rendezVous.heureDebut }}
+            -
+            {{ detailsRendezVous.rendezVous.heureFin }}
+          </p>
+
+          <p>
+            <strong>Motif :</strong>
+            {{ detailsRendezVous.rendezVous.motif }}
+          </p>
+
+          <p>
+            <strong>Statut :</strong>
+            {{ detailsRendezVous.rendezVous.status }}
+          </p>
+
+          <div class="consultation-info">
+            <h3>Consultation associée</h3>
+
+            @if (detailsRendezVous.consultation) {
+              <p>Une consultation est associée à ce rendez-vous.</p>
+            } @else {
+              <p>Aucune consultation n'est encore associée.</p>
+            }
+          </div>
+
+        </div>
+
+        <footer>
+          <button
+            mat-raised-button
+            color="primary"
+            type="button"
+            (click)="fermerDetails()">
+            Fermer
+          </button>
+        </footer>
+
+      </section>
+
+    </div>
+  }
+
+</div>

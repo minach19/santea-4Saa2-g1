@@ -1,0 +1,52 @@
+<div class="doctor-container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="brand">
+      <h2>SANTÉA</h2>
+      <span>Doctor Space</span>
+    </div>
+
+    <nav>
+
+      <a routerLink="/doctor/dashboard"
+         routerLinkActive="active">
+        <mat-icon>dashboard</mat-icon>
+        Tableau de bord
+      </a>
+
+      <a routerLink="/doctor/patients"
+         routerLinkActive="active">
+        <mat-icon>people</mat-icon>
+        Mes patients
+      </a>
+
+      <a routerLink="/doctor/rendezvous"
+         routerLinkActive="active">
+        <mat-icon>event</mat-icon>
+        Rendez-vous
+      </a>
+
+      <a routerLink="/doctor/consultations"
+         routerLinkActive="active">
+        <mat-icon>medical_services</mat-icon>
+        Consultations
+      </a>
+
+      <a routerLink="/doctor/analyses"
+         routerLinkActive="active">
+        <mat-icon>biotech</mat-icon>
+        Analyses médicales
+      </a>
+
+    </nav>
+
+  </aside>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+
+</div>

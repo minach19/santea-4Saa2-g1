@@ -1,0 +1,129 @@
+
+<div class="symptoms-container">
+
+  <!-- Header -->
+  <header class="page-header">
+    <div>
+      <h1>Mes symptômes</h1>
+      <p>Suivez vos symptômes et leur évolution au quotidien.</p>
+    </div>
+
+    <button mat-raised-button color="primary">
+      <mat-icon>add</mat-icon>
+      Déclarer un symptôme
+    </button>
+  </header>
+
+  <!-- Statistics -->
+  <section class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <mat-icon>medical_information</mat-icon>
+      </div>
+      <span>Total des symptômes</span>
+      <strong>{{ symptomes.length }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon orange">
+        <mat-icon>warning</mat-icon>
+      </div>
+      <span>Symptômes actifs</span>
+      <strong>{{ symptomesActifs }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <mat-icon>check_circle</mat-icon>
+      </div>
+      <span>Symptômes terminés</span>
+      <strong>{{ symptomesTermines }}</strong>
+    </div>
+
+  </section>
+
+  <!-- Symptoms list -->
+  <section class="symptoms-section">
+
+    <div class="section-header">
+      <div>
+        <h2>Historique des symptômes</h2>
+        <p>Retrouvez les symptômes que vous avez déclarés.</p>
+      </div>
+
+      <mat-icon>history</mat-icon>
+    </div>
+
+    <div class="symptoms-list">
+
+      @for (symptome of symptomes; track symptome.id) {
+
+        <article class="symptom-card">
+
+          <div class="symptom-main">
+
+            <div class="symptom-icon">
+              <mat-icon>healing</mat-icon>
+            </div>
+
+            <div class="symptom-info">
+              <h3>{{ symptome.nom }}</h3>
+              <p>{{ symptome.description }}</p>
+
+              <span class="symptom-date">
+                <mat-icon>calendar_today</mat-icon>
+                {{ symptome.date }}
+              </span>
+            </div>
+
+          </div>
+
+          <div class="symptom-badges">
+
+            <span
+              class="severity-badge"
+              [class.faible]="symptome.gravite === 'FAIBLE'"
+              [class.moyenne]="symptome.gravite === 'MOYENNE'"
+              [class.elevee]="symptome.gravite === 'ELEVEE'">
+              {{ symptome.gravite }}
+            </span>
+
+            <span
+              class="status-badge"
+              [class.active]="symptome.status === 'ACTIF'"
+              [class.finished]="symptome.status === 'TERMINE'">
+              {{ symptome.status }}
+            </span>
+
+          </div>
+
+        </article>
+
+      } @empty {
+        <div class="empty-state">
+          <mat-icon>sentiment_satisfied</mat-icon>
+          <h3>Aucun symptôme enregistré</h3>
+          <p>Vous n'avez pas encore déclaré de symptôme.</p>
+        </div>
+      }
+
+    </div>
+
+  </section>
+
+  <!-- Health advice -->
+  <section class="advice-card">
+    <mat-icon>lightbulb</mat-icon>
+
+    <div>
+      <h3>Conseil santé</h3>
+      <p>
+        Si un symptôme persiste, s'aggrave ou vous inquiète,
+        contactez un professionnel de santé.
+        En cas de symptômes graves ou urgents, demandez une aide médicale immédiate.
+      </p>
+    </div>
+  </section>
+
+</div>

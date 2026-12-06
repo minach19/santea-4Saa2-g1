@@ -1,0 +1,144 @@
+
+.patients-page {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-heading h1 {
+  font-size: 25px;
+  margin: 0 0 8px;
+}
+
+.page-heading p {
+  color: #89958d;
+  margin: 0;
+  font-size: 13px;
+}
+
+.total-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eaf5ee;
+  color: #16845a;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  padding: 12px 15px;
+  border: 1px solid #e7eee8;
+  border-radius: 12px;
+}
+
+.search-bar mat-icon {
+  color: #8d9b91;
+}
+
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 14px;
+}
+
+.search-bar button,
+.details-button {
+  border: none;
+  background: #16845a;
+  color: white;
+  padding: 10px 17px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.patients-table {
+  background: white;
+  border-radius: 15px;
+  overflow-x: auto;
+  border: 1px solid #eaf0eb;
+}
+
+.table-header,
+.table-row {
+  min-width: 750px;
+  display: grid;
+  grid-template-columns: 1.3fr 1.3fr 1.2fr 0.8fr 0.7fr;
+  gap: 15px;
+  align-items: center;
+  padding: 17px 20px;
+}
+
+.table-header {
+  background: #f7faf7;
+  color: #7c8b80;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.table-row {
+  border-top: 1px solid #edf1ed;
+  font-size: 12px;
+  color: #637168;
+}
+
+.patient-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #34463b;
+}
+
+.patient-avatar {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e5f2e9;
+  color: #16845a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status {
+  padding: 6px 10px;
+  border-radius: 20px;
+  width: fit-content;
+  font-size: 11px;
+}
+
+.active {
+  background: #e4f5e9;
+  color: #16845a;
+}
+
+.pending {
+  background: #fff2df;
+  color: #c58b35;
+}
+
+.details-button {
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
