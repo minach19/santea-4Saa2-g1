@@ -1,0 +1,33 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Maven: compile backend module (wrapper)",
+            "type": "process",
+            "command": "${workspaceFolder}\\santea-backend\\eureka-server\\mvnw.cmd",
+            "args": [
+                "-f",
+                "${workspaceFolder}\\santea-backend\\${input:backendModule}\\pom.xml",
+                "compile"
+            ],
+            "problemMatcher": [],
+            "group": "build"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "backendModule",
+            "type": "pickString",
+            "description": "Choisir le module backend à compiler",
+            "options": [
+                "analyse-service",
+                "api-gateway",
+                "eureka-server",
+                "nutrition-service",
+                "Projet",
+                "servicesantequotidienne",
+                "user-service"
+            ]
+        }
+    ]
+}
