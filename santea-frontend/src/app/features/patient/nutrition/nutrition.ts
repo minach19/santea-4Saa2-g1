@@ -2,16 +2,31 @@
 import {
   Component,
   OnInit,
+  OnDestroy,
   inject,
   ChangeDetectorRef
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  Subject,
+  Subscription,
+  catchError,
+  distinctUntilChanged,
+  of,
+  switchMap,
+  takeUntil,
+  tap,
+  timer
+} from 'rxjs';
 
 import {
   NutritionService,
-  PlanNutritionnelRequest
+  PlanNutritionnelRequest,
+  RecipeDetails,
+  RecipeNutritionFacts,
+  RecipeSearchResult
 } from '../../../core/services/nutrition.service';
 
 import { UserService } from '../../../core/services/user.service';
@@ -24,7 +39,7 @@ import { PlanNutritionnel } from '../../../core/models/plan-nutritionnel';
   templateUrl: './nutrition.html',
   styleUrl: './nutrition.scss'
 })
-export class Nutrition implements OnInit {
+export class Nutrition implements OnInit, OnDestroy {
 
   private nutritionService = inject(NutritionService);
   private userService = inject(UserService);
@@ -45,7 +60,49 @@ export class Nutrition implements OnInit {
 
   formulaire: PlanNutritionnelRequest = this.nouveauFormulaire();
 
+  rechercheRecette = '';
+  suggestionsRecettes: RecipeSearchResult[] = [];
+  recetteSelectionnee: RecipeDetails | null = null;
+  chargementRecettes = false;
+  chargementDetailsRecette = false;
+  erreurRecettes = '';
+  erreurDetailsRecette = '';
+  suggestionsVisibles = false;
+
+  private readonly recherchesRecettes$ = new Subject<string>();
+  private readonly detruire$ = new Subject<void>();
+  private detailsRecetteSubscription: Subscription | null = null;
+
   ngOnInit(): void {
+    this.recherchesRecettes$.pipe(
+      distinctUntilChanged(),
+      switchMap((query) => {
+        if (query.length < 2) {
+          this.chargementRecettes = false;
+          return of([]);
+        }
+
+        return timer(350).pipe(
+          tap(() => {
+            this.chargementRecettes = true;
+            this.cdr.markForCheck();
+          }),
+          switchMap(() => this.nutritionService.searchRecipes(query)),
+          catchError((error: unknown) => {
+            console.error('Erreur de recherche Spoonacular :', error);
+            this.erreurRecettes =
+              'La recherche de recettes a échoué. Réessayez dans quelques instants.';
+            return of([]);
+          })
+        );
+      }),
+      takeUntil(this.detruire$)
+    ).subscribe((recipes) => {
+      this.suggestionsRecettes = recipes;
+      this.chargementRecettes = false;
+      this.cdr.markForCheck();
+    });
+
     this.userService.getMe().subscribe({
       next: (user) => {
         this.patientId = user.id;
@@ -59,6 +116,64 @@ export class Nutrition implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.detruire$.next();
+    this.detruire$.complete();
+    this.recherchesRecettes$.complete();
+    this.detailsRecetteSubscription?.unsubscribe();
+  }
+
+  rechercherRecettes(query: string): void {
+    const normalizedQuery = query.trim();
+    this.suggestionsRecettes = [];
+    this.recetteSelectionnee = null;
+    this.erreurRecettes = '';
+    this.erreurDetailsRecette = '';
+    this.chargementDetailsRecette = false;
+    this.suggestionsVisibles = normalizedQuery.length >= 2;
+    this.chargementRecettes = normalizedQuery.length >= 2;
+    this.detailsRecetteSubscription?.unsubscribe();
+    this.recherchesRecettes$.next(normalizedQuery);
+  }
+
+  consulterRecette(recipe: RecipeSearchResult): void {
+    this.suggestionsVisibles = false;
+    this.recetteSelectionnee = null;
+    this.erreurDetailsRecette = '';
+    this.chargementDetailsRecette = true;
+    this.detailsRecetteSubscription?.unsubscribe();
+
+    this.detailsRecetteSubscription =
+      this.nutritionService.getRecipeDetails(recipe.id).subscribe({
+        next: (details) => {
+          this.recetteSelectionnee = details;
+          this.chargementDetailsRecette = false;
+          this.cdr.markForCheck();
+        },
+        error: (error: unknown) => {
+          console.error('Erreur de chargement des détails de recette :', error);
+          this.erreurDetailsRecette =
+            'Impossible de charger les détails de cette recette.';
+          this.chargementDetailsRecette = false;
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  fermerDetailsRecette(): void {
+    this.detailsRecetteSubscription?.unsubscribe();
+    this.recetteSelectionnee = null;
+    this.chargementDetailsRecette = false;
+    this.erreurDetailsRecette = '';
+  }
+
+  nutritionDisponible(nutrition: RecipeNutritionFacts): boolean {
+    return nutrition.calories !== null ||
+      nutrition.proteinGrams !== null ||
+      nutrition.carbohydratesGrams !== null ||
+      nutrition.fatGrams !== null;
   }
 
   nouveauFormulaire(): PlanNutritionnelRequest {

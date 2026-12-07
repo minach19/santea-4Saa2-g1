@@ -140,6 +140,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql-nutrition:3306/nutrition_db
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SPOONACULAR_API_KEY: ${SPOONACULAR_API_KEY:-}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: nutrition-service
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
