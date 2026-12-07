@@ -1,4 +1,3 @@
-
 .symptoms-container {
   max-width: 1400px;
   margin: auto;
@@ -10,41 +9,57 @@
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  margin-bottom: 30px;
+  margin-bottom: 24px;
 
   h1 {
+    margin: 0 0 8px;
     color: #173f46;
     font-size: 28px;
-    font-weight: 700;
-    margin: 0 0 8px;
   }
 
   p {
-    color: #789096;
     margin: 0;
+    color: #789096;
   }
 
   button {
+    min-height: 46px;
     border-radius: 10px;
-    padding: 22px 18px;
   }
+}
+
+.success-message,
+.error-message {
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 8px;
+}
+
+.success-message {
+  color: #2e7d32;
+  background: #e8f5e9;
+}
+
+.error-message {
+  color: #c62828;
+  background: #ffebee;
 }
 
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
-  margin-bottom: 30px;
+  margin-bottom: 25px;
 }
 
 .stat-card {
-  background: white;
-  padding: 23px;
-  border-radius: 15px;
-  box-shadow: 0 4px 18px rgba(30, 70, 80, 0.06);
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 23px;
+  border-radius: 15px;
+  background: white;
+  box-shadow: 0 4px 18px rgba(30, 70, 80, 0.06);
 
   span {
     color: #819398;
@@ -58,57 +73,132 @@
 }
 
 .stat-icon {
-  width: 45px;
-  height: 45px;
-  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
 
   &.blue {
-    background: #e6f1fc;
     color: #4285c5;
+    background: #e6f1fc;
   }
 
   &.orange {
-    background: #fff1df;
     color: #e39a36;
+    background: #fff1df;
   }
 
-  &.green {
-    background: #e3f6ed;
-    color: #269b69;
+  &.red {
+    color: #d95353;
+    background: #fde8e8;
   }
 }
 
+.form-card,
 .symptoms-section {
-  background: white;
   padding: 28px;
   border-radius: 17px;
+  background: white;
   box-shadow: 0 4px 18px rgba(30, 70, 80, 0.06);
+}
+
+.form-card {
+  margin-bottom: 25px;
+
+  h2 {
+    margin: 0 0 22px;
+    color: #173f46;
+    font-size: 19px;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label {
+    color: #455a64;
+    font-weight: 600;
+  }
+
+  input,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    background: white;
+    font: inherit;
+  }
+
+  small {
+    color: #c62828;
+  }
+}
+
+.form-actions,
+.symptom-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.form-actions {
+  margin-top: 22px;
+}
+
+.form-actions button,
+.symptom-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.btn-primary {
+  color: white;
+  background: #00897b;
+}
+
+.btn-secondary {
+  color: #455a64;
+  background: #eceff1;
 }
 
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 25px;
+  margin-bottom: 18px;
 
   h2 {
+    margin: 0 0 7px;
     color: #173f46;
     font-size: 19px;
-    margin: 0 0 7px;
   }
 
   p {
+    margin: 0;
     color: #91a1a5;
     font-size: 13px;
-    margin: 0;
   }
 
-  mat-icon {
-    color: #319b91;
-  }
 }
 
 .symptoms-list {
@@ -125,7 +215,7 @@
   border-bottom: 1px solid #edf1f2;
 
   &:last-child {
-    border-bottom: none;
+    border-bottom: 0;
   }
 }
 
@@ -133,132 +223,98 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
 .symptom-icon {
+  display: flex;
+  flex: 0 0 50px;
+  align-items: center;
+  justify-content: center;
   width: 50px;
   height: 50px;
-  flex-shrink: 0;
   border-radius: 13px;
-  background: #e5f6f1;
   color: #299b78;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  background: #e5f6f1;
 }
 
 .symptom-info {
+  min-width: 0;
+
   h3 {
+    margin: 0 0 7px;
     color: #254b50;
     font-size: 16px;
-    margin: 0 0 7px;
   }
 
   p {
+    margin: 0 0 8px;
     color: #819398;
     font-size: 13px;
-    margin: 0 0 8px;
   }
 }
 
-.symptom-date {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #9aa9ad;
-  font-size: 12px;
+.symptom-actions {
+  justify-content: flex-end;
 
   mat-icon {
-    font-size: 15px;
-    width: 15px;
-    height: 15px;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
   }
 }
 
-.symptom-badges {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.severity-badge,
-.status-badge {
+.severity-badge {
   padding: 7px 12px;
   border-radius: 20px;
   font-size: 11px;
   font-weight: 600;
-}
 
-.severity-badge {
   &.faible {
-    background: #e5f6ed;
     color: #269b69;
+    background: #e5f6ed;
   }
 
   &.moyenne {
-    background: #fff1df;
     color: #d99135;
+    background: #fff1df;
   }
 
   &.elevee {
-    background: #fde8e8;
     color: #d95353;
+    background: #fde8e8;
   }
 }
 
-.status-badge {
-  &.active {
-    background: #e6f1fc;
-    color: #4285c5;
-  }
-
-  &.finished {
-    background: #edf0f1;
-    color: #71858a;
-  }
+.btn-edit {
+  color: #1565c0;
+  background: #e3f2fd;
 }
 
+.btn-delete {
+  color: #c62828;
+  background: #ffebee;
+}
+
+.loading-state,
 .empty-state {
-  text-align: center;
-  padding: 40px 20px;
+  padding: 30px 20px;
   color: #91a1a5;
-
-  mat-icon {
-    font-size: 45px;
-    width: 45px;
-    height: 45px;
-    color: #319b91;
-  }
-
-  h3 {
-    color: #254b50;
-  }
+  text-align: center;
 }
 
 .advice-card {
   display: flex;
   align-items: flex-start;
   gap: 15px;
-  padding: 22px;
   margin-top: 25px;
-  background: #fff8ed;
+  padding: 22px;
   border-radius: 14px;
   color: #805e2c;
+  background: #fff8ed;
 
   > mat-icon {
     color: #e5a13f;
-  }
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 15px;
-  }
-
-  p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.6;
   }
 }
 
@@ -270,6 +326,10 @@
   .symptom-card {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .symptom-actions {
+    justify-content: flex-start;
   }
 }
 
@@ -283,10 +343,12 @@
     flex-direction: column;
   }
 
-  .stats-grid {
+  .stats-grid,
+  .form-grid {
     grid-template-columns: 1fr;
   }
 
+  .form-card,
   .symptoms-section {
     padding: 18px;
   }

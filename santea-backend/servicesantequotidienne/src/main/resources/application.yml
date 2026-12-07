@@ -7,9 +7,16 @@ spring:
     name: servicesantequotidienne
 
   datasource:
-    url: jdbc:postgresql://127.0.0.1:5432/santea?sslmode=disable
-    username: postgres
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/santea?sslmode=disable}
+    username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:14627566}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/santea}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/santea/protocol/openid-connect/certs}
 
   jpa:
     hibernate:
@@ -24,6 +31,15 @@ spring:
 
 
 app:
+  frontend-url: ${FRONTEND_URL:http://localhost:4201}
+  google-health:
+    enabled: ${GOOGLE_HEALTH_ENABLED:false}
+    client-id: ${GOOGLE_HEALTH_CLIENT_ID:}
+    client-secret: ${GOOGLE_HEALTH_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_HEALTH_REDIRECT_URI:http://localhost:8089/api/google-health/callback}
+    encryption-key: ${GOOGLE_HEALTH_ENCRYPTION_KEY:}
+    daily-goal: ${GOOGLE_HEALTH_DAILY_GOAL:10000}
+    api-base-url: https://health.googleapis.com/v4
   rabbitmq:
     imc-queue: santea.imc.calculation
     consultation-completed-queue: consultation.completed.queue

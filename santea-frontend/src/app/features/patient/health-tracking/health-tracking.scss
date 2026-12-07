@@ -24,6 +24,60 @@
   }
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.google-health-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.google-health-button {
+  border: 1px solid #cfd8dc;
+  border-radius: 8px;
+  padding: 11px 16px;
+  background: white;
+  color: #263238;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.google-health-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.text-button {
+  margin-left: 8px;
+  border: 0;
+  background: transparent;
+  color: #1565c0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.text-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.google-summary {
+  margin-bottom: 24px;
+}
+
+.integration-note {
+  margin: 0;
+  color: #78909c;
+  font-size: 12px;
+}
+
 .success-message,
 .error-message {
   padding: 14px 18px;

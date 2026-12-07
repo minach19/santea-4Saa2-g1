@@ -5,6 +5,9 @@ import { FormsModule } from '@angular/forms';
 
 import { JourneeSanteService } from '../../../core/services/journee-sante.service';
 import { UserService } from '../../../core/services/user.service';
+import { GoogleHealthService } from '../../../core/services/google-health.service';
+import { ActivatedRoute } from '@angular/router';
+import { GoogleHealthStatus, GoogleHealthSyncResult } from '../../../core/models/google-health';
 
 import {
   JourneeSante,
@@ -23,6 +26,8 @@ export class HealthTracking implements OnInit {
   private journeeService = inject(JourneeSanteService);
   private userService = inject(UserService);
   private cdr = inject(ChangeDetectorRef);
+  private googleHealth = inject(GoogleHealthService);
+  private route = inject(ActivatedRoute);
 
   userId!: number;
 
@@ -31,6 +36,10 @@ export class HealthTracking implements OnInit {
   loading = false;
   erreur = '';
   message = '';
+  googleStatus: GoogleHealthStatus | null = null;
+  googleSync: GoogleHealthSyncResult | null = null;
+  googleSyncDate: string | null = null;
+  googleBusy = false;
 
   afficherFormulaire = false;
   modeModification = false;
@@ -61,10 +70,19 @@ export class HealthTracking implements OnInit {
   formulaire: JourneeSanteRequest = this.nouveauFormulaire();
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe(params => {
+      const result = params.get('googleHealth');
+      if (result === 'connected') this.message = 'Compte Google Health connecté.';
+      if (result === 'denied') this.erreur = 'Autorisation Google Health refusée.';
+      if (result === 'unlinked') this.erreur = 'Ce compte Google ne possède pas encore de profil Google Health actif.';
+      if (result === 'error') this.erreur = 'La connexion Google Health a échoué. Vérifiez la configuration OAuth puis réessayez.';
+      if (result) history.replaceState({}, '', window.location.pathname);
+    });
     this.userService.getMe().subscribe({
       next: (user) => {
         this.userId = user.id;
         this.chargerJournees();
+        this.chargerStatutGoogle();
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -75,16 +93,75 @@ export class HealthTracking implements OnInit {
     });
   }
 
+  chargerStatutGoogle(): void {
+    this.googleHealth.status().subscribe({
+      next: status => {
+        this.googleStatus = status;
+        if (status.connected) this.googleHealth.history(Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris').subscribe({
+          next: history => { this.googleSync = history; this.appliquerGoogleAuxJournees(); this.cdr.markForCheck(); },
+          error: () => this.cdr.markForCheck()
+        });
+        this.cdr.markForCheck();
+      },
+      error: err => { this.googleStatus = null; this.erreur = err.error?.detail || err.error?.message || ''; this.cdr.markForCheck(); }
+    });
+  }
+
+  connecterGoogle(): void {
+    if (this.googleBusy) return;
+    this.googleBusy = true;
+    this.googleHealth.authorizationUrl().subscribe({
+      next: result => window.location.assign(result.authorizationUrl),
+      error: err => { this.erreur = err.error?.detail || err.error?.message || 'Impossible de démarrer la connexion Google Health.'; this.googleBusy = false; this.cdr.markForCheck(); }
+    });
+  }
+
+  synchroniserGoogle(journee?: JourneeSante): void {
+    if (this.googleBusy) return;
+    this.googleBusy = true;
+    this.erreur = '';
+    this.googleHealth.synchronize(Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris', journee?.date).subscribe({
+      next: result => {
+        this.googleSyncDate = journee?.date ?? null;
+        if (journee) {
+          const history = new Map((this.googleSync?.history ?? []).map(day => [day.date, day]));
+          history.delete(journee.date);
+          result.history.forEach(day => history.set(day.date, day));
+          this.googleSync = { ...result, history: [...history.values()].sort((a, b) => a.date.localeCompare(b.date)), noData: history.size === 0 };
+        } else {
+          this.googleSync = result;
+        }
+        this.appliquerGoogleAuxJournees();
+        this.message = result.noData
+          ? `Aucun pas Google Health renvoyé pour le ${journee?.date ?? 'jour sélectionné'}.`
+          : `Pas Google Health synchronisés pour le ${journee?.date ?? 'jour'}.`;
+        this.googleBusy = false;
+        this.chargerStatutGoogle();
+        this.chargerJournees();
+        this.cdr.markForCheck();
+      },
+      error: err => { this.erreur = err.error?.detail || err.error?.message || 'La synchronisation Google Health a échoué.'; this.googleBusy = false; this.cdr.markForCheck(); }
+    });
+  }
+
+  deconnecterGoogle(): void {
+    this.googleHealth.disconnect().subscribe({
+      next: () => { this.googleStatus = { connected: false, lastSyncedAt: null, dailyGoalSteps: 10000 }; this.googleSync = null; this.message = 'Compte Google Health déconnecté.'; this.cdr.markForCheck(); },
+      error: err => { this.erreur = err.error?.detail || err.error?.message || 'Impossible de déconnecter Google Health.'; this.cdr.markForCheck(); }
+    });
+  }
+
   nouveauFormulaire(): JourneeSanteRequest {
     return {
       userId: this.userId ?? 0,
-      date: new Date().toISOString().split('T')[0],
+      date: this.dateLocaleAujourdhui(),
 
       poids: null,
       taille: null,
 
       tensionSystolique: null,
       tensionDiastolique: null,
+      step: null,
 
       sommeil: '',
       activitePhysique: '',
@@ -105,6 +182,7 @@ export class HealthTracking implements OnInit {
     this.journeeService.getByUser(this.userId).subscribe({
       next: (data) => {
         this.journees = data;
+        this.appliquerGoogleAuxJournees();
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -117,6 +195,26 @@ export class HealthTracking implements OnInit {
     });
   }
 
+
+  private appliquerGoogleAuxJournees(): void {
+    const donneesGoogle = this.googleSync?.history ?? [];
+    const donneesParDate = new Map(donneesGoogle.map(day => [day.date, day]));
+    this.journees = this.journees.map(journee => {
+      const google = donneesParDate.get(journee.date);
+      return {
+        ...journee,
+        googleSteps: google?.steps ?? null,
+      };
+    });
+  }
+
+  private dateLocaleAujourdhui(): string {
+    const maintenant = new Date();
+    const annee = maintenant.getFullYear();
+    const mois = String(maintenant.getMonth() + 1).padStart(2, '0');
+    const jour = String(maintenant.getDate()).padStart(2, '0');
+    return `${annee}-${mois}-${jour}`;
+  }
   ouvrirAjout(): void {
     this.modeModification = false;
     this.journeeSelectionneeId = null;
@@ -134,9 +232,10 @@ export class HealthTracking implements OnInit {
       userId: this.userId,
       date: journee.date,
       poids: journee.poids ?? null,
-      taille: journee.taille ?? null,
+      taille: journee.taille == null ? null : journee.taille * 100,
       tensionSystolique: journee.tensionSystolique ?? null,
       tensionDiastolique: journee.tensionDiastolique ?? null,
+      step: journee.step ?? null,
       sommeil: journee.sommeil ?? '',
       activitePhysique: journee.activitePhysique ?? '',
       eauBue: journee.eauBue ?? null,
@@ -164,9 +263,15 @@ export class HealthTracking implements OnInit {
 
     this.formulaire.userId = this.userId;
 
+    const requete = {
+      ...this.formulaire,
+      // The backend stores height in metres for BMI calculations; the form is in centimetres.
+      taille: this.formulaire.taille == null ? null : this.formulaire.taille / 100
+    };
+
     const operation = this.modeModification && this.journeeSelectionneeId
-      ? this.journeeService.update(this.journeeSelectionneeId, this.formulaire)
-      : this.journeeService.create(this.formulaire);
+      ? this.journeeService.update(this.journeeSelectionneeId, requete)
+      : this.journeeService.create(requete);
 
     operation.subscribe({
       next: () => {

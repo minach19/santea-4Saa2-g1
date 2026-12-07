@@ -7,9 +7,33 @@
       <p>Suivez votre santé et consultez vos indicateurs quotidiens.</p>
     </div>
 
-    <button class="btn-primary" (click)="ouvrirAjout()">
-      + Ajouter une journée
-    </button>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="ouvrirAjout()">
+        + Ajouter une journée
+      </button>
+
+      <div class="google-health-action">
+        <button
+          class="google-health-button"
+          type="button"
+          [disabled]="googleBusy"
+          (click)="googleStatus?.connected ? synchroniserGoogle() : connecterGoogle()"
+          aria-describedby="google-health-note">
+          @if (googleBusy) { Connexion / synchronisation… }
+          @else if (googleStatus?.connected) { Synchroniser Google Health }
+          @else { Import from Google Health }
+        </button>
+        <p id="google-health-note" class="integration-note" aria-live="polite">
+          @if (googleStatus?.connected) {
+            Connecté · dernière synchronisation : {{ googleStatus?.lastSyncedAt ? (googleStatus?.lastSyncedAt | date:'short') : 'jamais' }}
+            <button type="button" class="text-button" [disabled]="googleBusy" (click)="connecterGoogle()">Mettre à jour les autorisations</button>
+            <button type="button" class="text-button" (click)="deconnecterGoogle()">Déconnecter</button>
+          } @else {
+            Autorisez la lecture de votre nombre de pas quotidien.
+          }
+        </p>
+      </div>
+    </div>
   </header>
 
   @if (message) {
@@ -51,6 +75,10 @@
           <div class="form-group">
             <label>Tension diastolique</label>
             <input type="number" name="tensionDiastolique" [(ngModel)]="formulaire.tensionDiastolique">
+          </div>
+          <div class="form-group">
+            <label for="step">Nombre de pas</label>
+            <input id="step" type="number" name="step" [(ngModel)]="formulaire.step" min="0" step="1">
           </div>
 
           <div class="form-group">
@@ -160,9 +188,9 @@
 
             <div class="health-details">
 
-              <p><strong>Poids en kg:</strong> {{ journee.poids ?? 'Non renseigné' }} {{ journee.poids != null ? 'kg' : '' }}</p>
+              <p><strong>Poids en kg :</strong> {{ journee.poids ?? 'Non renseigné' }} {{ journee.poids != null ? 'kg' : '' }}</p>
 
-              <p><strong>Taille en cm :</strong> {{ journee.taille ?? 'Non renseignée' }} {{ journee.taille != null ? 'm' : '' }}</p>
+              <p><strong>Taille :</strong> {{ journee.taille == null ? 'Non renseignée' : ((journee.taille * 100) | number:'1.0-1') + ' cm' }}</p>
 
               <p>
                 <strong>IMC :</strong>
@@ -177,9 +205,11 @@
 
               <p><strong>Activité :</strong> {{ journee.activitePhysique || 'Non renseignée' }}</p>
 
+              <p><strong>Nombre de pas :</strong> @if (journee.googleSteps != null) { {{ journee.googleSteps | number }} (Google Health) } @else if (googleSyncDate === journee.date) { Aucun pas renvoyé par Google Health pour cette journée } @else { {{ journee.step ?? 'Non renseigné' }} }</p>
+
               <p><strong>Eau bue (L) :</strong> {{ journee.eauBue ?? 'Non renseignée' }}</p>
 
-              <p><strong>Calories :</strong> {{ journee.calories ?? 'Non renseignées' }}</p>
+              <p><strong>Calories brûlées :</strong> {{ journee.calories ?? 'Non renseignées' }} {{ journee.calories != null ? 'kcal' : '' }}</p>
 
               <p><strong>Stress :</strong> {{ journee.stress || 'Non renseigné' }}</p>
 
@@ -190,6 +220,10 @@
             </div>
 
             <div class="card-actions">
+
+              <button class="btn-secondary" type="button" [disabled]="googleBusy" (click)="googleStatus?.connected ? synchroniserGoogle(journee) : connecterGoogle()">
+                @if (googleBusy) { Synchronisation… } @else { Synchroniser les pas Google }
+              </button>
 
               <button class="btn-imc" (click)="calculerImc(journee)">
                 Calculer IMC

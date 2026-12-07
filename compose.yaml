@@ -184,6 +184,15 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/santea
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/santea/protocol/openid-connect/certs
+      FRONTEND_URL: http://localhost:4201
+      GOOGLE_HEALTH_ENABLED: ${GOOGLE_HEALTH_ENABLED:-false}
+      GOOGLE_HEALTH_CLIENT_ID: ${GOOGLE_HEALTH_CLIENT_ID:-}
+      GOOGLE_HEALTH_CLIENT_SECRET: ${GOOGLE_HEALTH_CLIENT_SECRET:-}
+      GOOGLE_HEALTH_REDIRECT_URI: ${GOOGLE_HEALTH_REDIRECT_URI:-http://localhost:8090/api/google-health/callback}
+      GOOGLE_HEALTH_ENCRYPTION_KEY: ${GOOGLE_HEALTH_ENCRYPTION_KEY:-}
+      GOOGLE_HEALTH_DAILY_GOAL: ${GOOGLE_HEALTH_DAILY_GOAL:-10000}
       JAVA_TOOL_OPTIONS: -Deureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: servicesantequotidienne

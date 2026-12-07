@@ -1,129 +1,196 @@
-
 <div class="symptoms-container">
-
-  <!-- Header -->
   <header class="page-header">
     <div>
       <h1>Mes symptômes</h1>
       <p>Suivez vos symptômes et leur évolution au quotidien.</p>
     </div>
 
-    <button mat-raised-button color="primary">
+    <button
+      mat-raised-button
+      color="primary"
+      type="button"
+      (click)="ouvrirAjout()"
+      [disabled]="loading">
       <mat-icon>add</mat-icon>
-      Déclarer un symptôme
+      Ajouter un symptôme
     </button>
   </header>
 
-  <!-- Statistics -->
-  <section class="stats-grid">
+  @if (message) {
+    <div class="success-message" role="status">{{ message }}</div>
+  }
 
+  @if (erreur) {
+    <div class="error-message" role="alert">{{ erreur }}</div>
+  }
+
+  <section class="stats-grid" aria-label="Résumé des symptômes">
     <div class="stat-card">
       <div class="stat-icon blue">
         <mat-icon>medical_information</mat-icon>
       </div>
-      <span>Total des symptômes</span>
+      <span>Symptômes déclarés</span>
       <strong>{{ symptomes.length }}</strong>
     </div>
 
     <div class="stat-card">
       <div class="stat-icon orange">
-        <mat-icon>warning</mat-icon>
+        <mat-icon>today</mat-icon>
       </div>
-      <span>Symptômes actifs</span>
-      <strong>{{ symptomesActifs }}</strong>
+      <span>Déclarés aujourd’hui</span>
+      <strong>{{ symptomesDuJour }}</strong>
     </div>
 
     <div class="stat-card">
-      <div class="stat-icon green">
-        <mat-icon>check_circle</mat-icon>
+      <div class="stat-icon red">
+        <mat-icon>warning</mat-icon>
       </div>
-      <span>Symptômes terminés</span>
-      <strong>{{ symptomesTermines }}</strong>
+      <span>Intensité élevée</span>
+      <strong>{{ symptomesIntenses }}</strong>
     </div>
-
   </section>
 
-  <!-- Symptoms list -->
-  <section class="symptoms-section">
+  @if (afficherFormulaire) {
+    <section class="form-card">
+      <h2>{{ modeModification ? 'Modifier le symptôme' : 'Ajouter un symptôme' }}</h2>
 
+      <form (ngSubmit)="enregistrerSymptome()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="symptome">Symptôme</label>
+            <select
+              id="symptome"
+              name="symptomeId"
+              [(ngModel)]="formulaire.symptomeId"
+              required>
+              <option [ngValue]="null" disabled>Choisir un symptôme</option>
+              @for (symptome of catalogueSymptomes; track symptome.id) {
+                <option [ngValue]="symptome.id">{{ symptome.nomSymptome }}</option>
+              }
+            </select>
+            @if (catalogueSymptomes.length === 0) {
+              <small>Aucun symptôme n’est disponible dans le catalogue.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="intensite">Intensité</label>
+            <select
+              id="intensite"
+              name="intensite"
+              [(ngModel)]="formulaire.intensite"
+              required>
+              @for (intensite of intensites; track intensite) {
+                <option [value]="intensite">{{ intensite }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input
+              id="date"
+              type="date"
+              name="date"
+              [(ngModel)]="formulaire.date"
+              required>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="saving || catalogueSymptomes.length === 0">
+            {{ saving ? 'Enregistrement...' : (modeModification ? 'Enregistrer' : 'Ajouter') }}
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="fermerFormulaire()"
+            [disabled]="saving">
+            Annuler
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="symptoms-section">
     <div class="section-header">
       <div>
         <h2>Historique des symptômes</h2>
-        <p>Retrouvez les symptômes que vous avez déclarés.</p>
+        <p>Retrouvez et gérez les symptômes que vous avez déclarés.</p>
       </div>
-
       <mat-icon>history</mat-icon>
     </div>
 
-    <div class="symptoms-list">
-
-      @for (symptome of symptomes; track symptome.id) {
-
-        <article class="symptom-card">
-
-          <div class="symptom-main">
-
-            <div class="symptom-icon">
-              <mat-icon>healing</mat-icon>
+    @if (loading) {
+      <p class="loading-state">Chargement des symptômes...</p>
+    } @else {
+      <div class="symptoms-list">
+        @for (symptome of symptomes; track symptome.id) {
+          <article class="symptom-card">
+            <div class="symptom-main">
+              <div class="symptom-icon">
+                <mat-icon>healing</mat-icon>
+              </div>
+              <div class="symptom-info">
+                <h3>{{ symptome.symptome.nomSymptome || 'Symptôme' }}</h3>
+                @if (symptome.symptome.description) {
+                  <p>{{ symptome.symptome.description }}</p>
+                }
+                <span class="symptom-date">
+                  <mat-icon>calendar_today</mat-icon>
+                  {{ symptome.date | date:'dd/MM/yyyy' }}
+                </span>
+              </div>
             </div>
 
-            <div class="symptom-info">
-              <h3>{{ symptome.nom }}</h3>
-              <p>{{ symptome.description }}</p>
-
-              <span class="symptom-date">
-                <mat-icon>calendar_today</mat-icon>
-                {{ symptome.date }}
+            <div class="symptom-actions">
+              <span
+                class="severity-badge"
+                [class.faible]="symptome.intensite?.toUpperCase() === 'FAIBLE'"
+                [class.moyenne]="symptome.intensite?.toUpperCase() === 'MOYENNE'"
+                [class.elevee]="symptome.intensite?.toUpperCase() === 'ELEVEE'">
+                {{ symptome.intensite || 'Intensité non renseignée' }}
               </span>
+              <button
+                type="button"
+                class="btn-edit"
+                (click)="ouvrirModification(symptome)">
+                <mat-icon>edit</mat-icon>
+                Modifier
+              </button>
+              <button
+                type="button"
+                class="btn-delete"
+                (click)="supprimerSymptome(symptome)">
+                <mat-icon>delete</mat-icon>
+                Supprimer
+              </button>
             </div>
-
+          </article>
+        } @empty {
+          <div class="empty-state">
+            <mat-icon>sentiment_satisfied</mat-icon>
+            <h3>Aucun symptôme enregistré</h3>
+            <p>Vous n’avez pas encore déclaré de symptôme.</p>
           </div>
-
-          <div class="symptom-badges">
-
-            <span
-              class="severity-badge"
-              [class.faible]="symptome.gravite === 'FAIBLE'"
-              [class.moyenne]="symptome.gravite === 'MOYENNE'"
-              [class.elevee]="symptome.gravite === 'ELEVEE'">
-              {{ symptome.gravite }}
-            </span>
-
-            <span
-              class="status-badge"
-              [class.active]="symptome.status === 'ACTIF'"
-              [class.finished]="symptome.status === 'TERMINE'">
-              {{ symptome.status }}
-            </span>
-
-          </div>
-
-        </article>
-
-      } @empty {
-        <div class="empty-state">
-          <mat-icon>sentiment_satisfied</mat-icon>
-          <h3>Aucun symptôme enregistré</h3>
-          <p>Vous n'avez pas encore déclaré de symptôme.</p>
-        </div>
-      }
-
-    </div>
-
+        }
+      </div>
+    }
   </section>
 
-  <!-- Health advice -->
   <section class="advice-card">
     <mat-icon>lightbulb</mat-icon>
-
     <div>
       <h3>Conseil santé</h3>
       <p>
-        Si un symptôme persiste, s'aggrave ou vous inquiète,
+        Si un symptôme persiste, s’aggrave ou vous inquiète,
         contactez un professionnel de santé.
         En cas de symptômes graves ou urgents, demandez une aide médicale immédiate.
       </p>
     </div>
   </section>
-
 </div>

@@ -25,6 +25,12 @@ export class SymptomeQuotidienService {
     );
   }
 
+  getByUser(userId: number): Observable<SymptomeQuotidien[]> {
+    return this.http.get<SymptomeQuotidien[]>(
+      `${this.apiUrl}/utilisateur/${userId}`
+    );
+  }
+
   getByJournee(journeeSanteId: number): Observable<SymptomeQuotidien[]> {
     return this.http.get<SymptomeQuotidien[]>(
       `${this.apiUrl}/journee/${journeeSanteId}`

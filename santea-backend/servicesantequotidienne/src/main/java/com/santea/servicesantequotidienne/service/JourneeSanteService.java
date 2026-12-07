@@ -35,17 +35,7 @@ public class JourneeSanteService {
     @Transactional
     public JourneeSante creerJournee(JourneeSante journee) {
 
-        UserVerification utilisateur =
-                userClient.verifierUtilisateur(journee.getUserId(), "PATIENT");
-
-        if (utilisateur == null
-                || !utilisateur.existe()
-                || !utilisateur.actif()
-                || !utilisateur.roleValide()) {
-            throw new IllegalArgumentException(
-                    "Utilisateur inexistant, inactif ou n'ayant pas le rôle PATIENT"
-            );
-        }
+        verifierPatient(journee.getUserId());
 
         if (journee.getPoids() != null
                 && journee.getTaille() != null
@@ -65,6 +55,41 @@ public class JourneeSanteService {
         );
 
         return journeeEnregistree;
+    }
+
+    @Transactional
+    public JourneeSante trouverOuCreerJournee(Long userId, LocalDate date) {
+        if (userId == null) {
+            throw new IllegalArgumentException("L'identifiant de l'utilisateur est obligatoire");
+        }
+        if (date == null) {
+            throw new IllegalArgumentException("La date de la journée est obligatoire");
+        }
+
+        verifierPatient(userId);
+
+        return journeeSanteRepository.findByUserIdAndDate(userId, date)
+                .stream()
+                .findFirst()
+                .orElseGet(() -> journeeSanteRepository.save(
+                        JourneeSante.builder()
+                                .userId(userId)
+                                .date(date)
+                                .build()));
+    }
+
+    private void verifierPatient(Long userId) {
+        UserVerification utilisateur =
+                userClient.verifierUtilisateur(userId, "PATIENT");
+
+        if (utilisateur == null
+                || !utilisateur.existe()
+                || !utilisateur.actif()
+                || !utilisateur.roleValide()) {
+            throw new IllegalArgumentException(
+                    "Utilisateur inexistant, inactif ou n'ayant pas le rôle PATIENT"
+            );
+        }
     }
 
     // Afficher toutes les journées
@@ -99,6 +124,7 @@ public class JourneeSanteService {
         journee.setTaille(nouvellesDonnees.getTaille());
         journee.setTensionSystolique(nouvellesDonnees.getTensionSystolique());
         journee.setTensionDiastolique(nouvellesDonnees.getTensionDiastolique());
+        journee.setStep(nouvellesDonnees.getStep());
         journee.setSommeil(nouvellesDonnees.getSommeil());
         journee.setActivitePhysique(nouvellesDonnees.getActivitePhysique());
         journee.setEauBue(nouvellesDonnees.getEauBue());

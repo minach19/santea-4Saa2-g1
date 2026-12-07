@@ -39,6 +39,13 @@ public class SymptomeQuotidienController {
                 service.afficherSymptomesParJournee(journeeSanteId));
     }
 
+    @GetMapping("/utilisateur/{userId}")
+    public ResponseEntity<List<SymptomeQuotidien>> afficherParUtilisateur(
+            @PathVariable Long userId) {
+        return ResponseEntity.ok(
+                service.afficherSymptomesParUtilisateur(userId));
+    }
+
     // Afficher les symptômes d'un patient à une date précise
     @GetMapping("/utilisateur/{userId}/date/{date}")
     public ResponseEntity<List<SymptomeQuotidien>> afficherParUtilisateurEtDate(
