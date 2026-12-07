@@ -1,170 +1,210 @@
 package com.santea.nutrition.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.santea.nutrition.dto.RecipeDtos.NutritionFacts;
-import com.santea.nutrition.dto.RecipeDtos.RecipeDetails;
-import com.santea.nutrition.dto.RecipeDtos.RecipeSearchResult;
+import com.santea.nutrition.dto.RecipeDetails;
+import com.santea.nutrition.dto.RecipeIngredient;
+import com.santea.nutrition.dto.RecipeNutritionFacts;
+import com.santea.nutrition.dto.RecipeSearchResult;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Locale;
 
 @Service
 public class SpoonacularRecipeService {
 
     private static final String API_BASE_URL = "https://api.spoonacular.com";
+    private static final int SEARCH_RESULT_COUNT = 8;
 
+    private final RestClient restClient;
     private final String apiKey;
-    private final RestClient restClient = RestClient.create();
 
     public SpoonacularRecipeService(
+            RestClient.Builder restClientBuilder,
             @Value("${spoonacular.api-key:}") String apiKey) {
+        this.restClient = restClientBuilder.build();
         this.apiKey = apiKey;
     }
 
-    public List<RecipeSearchResult> searchRecipes(String query) {
-        if (query == null || query.isBlank()) {
+    public List<RecipeSearchResult> search(String query) {
+        String normalizedQuery = query == null ? "" : query.trim();
+        if (normalizedQuery.length() < 2 || normalizedQuery.length() > 100) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "A recipe search query is required."
-            );
+                    "La recherche doit contenir entre 2 et 100 caractères.");
         }
 
-        requireApiKey();
-        JsonNode response = get("/recipes/complexSearch", builder -> builder
-                .queryParam("query", query.trim())
-                .queryParam("addRecipeNutrition", true)
-                .queryParam("number", 10));
+        JsonNode response = getJson(
+                UriComponentsBuilder.fromUriString(API_BASE_URL)
+                        .path("/recipes/complexSearch")
+                        .queryParam("query", normalizedQuery)
+                        .queryParam("number", SEARCH_RESULT_COUNT)
+                        .queryParam("addRecipeInformation", true)
+                        .queryParam("addRecipeNutrition", true)
+                        .queryParam("apiKey", requireApiKey())
+                        .build()
+                        .encode()
+                        .toUri());
 
         JsonNode results = response.path("results");
         if (!results.isArray()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    "The recipe provider returned an invalid search response."
-            );
+                    "Spoonacular a renvoyé une réponse de recherche invalide.");
         }
 
         List<RecipeSearchResult> recipes = new ArrayList<>();
-        results.forEach(recipe -> recipes.add(new RecipeSearchResult(
-                longValue(recipe, "id"),
-                textValue(recipe, "title"),
-                textValue(recipe, "image"),
-                nutritionFacts(recipe)
-        )));
+        for (JsonNode recipe : results) {
+            recipes.add(toSearchResult(recipe));
+        }
         return recipes;
     }
 
-    public RecipeDetails getRecipeDetails(long id) {
-        if (id < 1) {
+    public RecipeDetails getDetails(Long id) {
+        if (id == null || id < 1) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "A valid recipe ID is required."
-            );
+                    "L’identifiant de la recette est invalide.");
         }
 
-        requireApiKey();
-        JsonNode recipe = get(
-                "/recipes/" + id + "/information",
-                builder -> builder.queryParam("includeNutrition", true)
-        );
+        JsonNode recipe = getJson(
+                UriComponentsBuilder.fromUriString(API_BASE_URL)
+                        .pathSegment("recipes", id.toString(), "information")
+                        .queryParam("includeNutrition", true)
+                        .queryParam("apiKey", requireApiKey())
+                        .build()
+                        .encode()
+                        .toUri());
 
         return new RecipeDetails(
-                longValue(recipe, "id"),
-                textValue(recipe, "title"),
-                textValue(recipe, "image"),
-                integerValue(recipe, "readyInMinutes"),
-                integerValue(recipe, "servings"),
-                textValue(recipe, "sourceUrl"),
-                textValue(recipe, "summary"),
-                textValue(recipe, "instructions"),
-                nutritionFacts(recipe)
-        );
+                nullableLong(recipe, "id"),
+                text(recipe, "title"),
+                text(recipe, "image"),
+                nullableInteger(recipe, "readyInMinutes"),
+                nullableInteger(recipe, "servings"),
+                nutritionFacts(recipe.path("nutrition").path("nutrients")),
+                text(recipe, "summary"),
+                text(recipe, "instructions"),
+                ingredients(recipe.path("extendedIngredients")));
     }
 
-    private JsonNode get(
-            String path,
-            Consumer<UriComponentsBuilder> queryParameters) {
-        UriComponentsBuilder uriBuilder = UriComponentsBuilder
-                .fromUriString(API_BASE_URL)
-                .path(path)
-                .queryParam("apiKey", apiKey);
-        queryParameters.accept(uriBuilder);
-
+    private JsonNode getJson(URI uri) {
         try {
             JsonNode response = restClient.get()
-                    .uri(uriBuilder.build().encode().toUri())
+                    .uri(uri)
                     .retrieve()
                     .body(JsonNode.class);
             if (response == null) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_GATEWAY,
-                        "The recipe provider returned an empty response."
-                );
+                        "Spoonacular a renvoyé une réponse vide.");
             }
             return response;
+        } catch (RestClientResponseException exception) {
+            int upstreamStatus = exception.getStatusCode().value();
+            HttpStatus status = upstreamStatus == 429
+                    ? HttpStatus.SERVICE_UNAVAILABLE
+                    : HttpStatus.BAD_GATEWAY;
+            String message = upstreamStatus == 429
+                    ? "La limite de requêtes Spoonacular est atteinte. Réessayez plus tard."
+                    : "La recherche Spoonacular a échoué (HTTP " + upstreamStatus + ").";
+            throw new ResponseStatusException(status, message);
         } catch (RestClientException exception) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    "The recipe provider could not complete the request.",
-                    exception
-            );
+                    "Spoonacular est temporairement inaccessible.");
         }
     }
 
-    private void requireApiKey() {
+    private String requireApiKey() {
         if (apiKey == null || apiKey.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Recipe search is not configured on the server."
-            );
+                    "La clé API Spoonacular n’est pas configurée côté serveur.");
         }
+        return apiKey;
     }
 
-    private static NutritionFacts nutritionFacts(JsonNode recipe) {
-        JsonNode nutrients = recipe.path("nutrition").path("nutrients");
-        return new NutritionFacts(
-                nutrientAmount(nutrients, "Calories"),
-                nutrientAmount(nutrients, "Protein"),
-                nutrientAmount(nutrients, "Carbohydrates"),
-                nutrientAmount(nutrients, "Fat")
-        );
+    private RecipeSearchResult toSearchResult(JsonNode recipe) {
+        return new RecipeSearchResult(
+                nullableLong(recipe, "id"),
+                text(recipe, "title"),
+                text(recipe, "image"),
+                nullableInteger(recipe, "readyInMinutes"),
+                nullableInteger(recipe, "servings"),
+                nutritionFacts(recipe.path("nutrition").path("nutrients")));
     }
 
-    private static Double nutrientAmount(JsonNode nutrients, String nutrientName) {
-        if (!nutrients.isArray()) {
-            return null;
-        }
-        for (JsonNode nutrient : nutrients) {
-            if (nutrientName.equalsIgnoreCase(
-                    nutrient.path("name").asText())) {
-                JsonNode amount = nutrient.path("amount");
-                return amount.isNumber() ? amount.doubleValue() : null;
+    private RecipeNutritionFacts nutritionFacts(JsonNode nutrients) {
+        Double calories = null;
+        Double protein = null;
+        Double carbohydrates = null;
+        Double fat = null;
+
+        if (nutrients.isArray()) {
+            for (JsonNode nutrient : nutrients) {
+                String name = text(nutrient, "name");
+                Double amount = nullableDouble(nutrient, "amount");
+                if (name == null || amount == null) {
+                    continue;
+                }
+
+                switch (name.toLowerCase(Locale.ROOT)) {
+                    case "calories" -> calories = amount;
+                    case "protein" -> protein = amount;
+                    case "carbohydrates" -> carbohydrates = amount;
+                    case "fat" -> fat = amount;
+                    default -> {
+                    }
+                }
             }
         }
-        return null;
+
+        return new RecipeNutritionFacts(calories, protein, carbohydrates, fat);
     }
 
-    private static Long longValue(JsonNode source, String field) {
-        JsonNode value = source.path(field);
-        return value.canConvertToLong() ? value.longValue() : null;
+    private List<RecipeIngredient> ingredients(JsonNode ingredients) {
+        List<RecipeIngredient> result = new ArrayList<>();
+        if (!ingredients.isArray()) {
+            return result;
+        }
+
+        for (JsonNode ingredient : ingredients) {
+            result.add(new RecipeIngredient(
+                    text(ingredient, "name"),
+                    text(ingredient, "original"),
+                    nullableDouble(ingredient, "amount"),
+                    text(ingredient, "unit")));
+        }
+        return result;
     }
 
-    private static Integer integerValue(JsonNode source, String field) {
-        JsonNode value = source.path(field);
-        return value.canConvertToInt() ? value.intValue() : null;
+    private String text(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? null : value.asText();
     }
 
-    private static String textValue(JsonNode source, String field) {
-        JsonNode value = source.path(field);
-        return value.isMissingNode() || value.isNull()
-                ? null
-                : value.asText();
+    private Long nullableLong(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || !value.canConvertToLong() ? null : value.longValue();
+    }
+
+    private Integer nullableInteger(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || !value.canConvertToInt() ? null : value.intValue();
+    }
+
+    private Double nullableDouble(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || !value.isNumber() ? null : value.doubleValue();
     }
 }

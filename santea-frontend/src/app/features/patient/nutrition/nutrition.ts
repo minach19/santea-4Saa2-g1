@@ -30,8 +30,8 @@ import {
 } from '../../../core/services/nutrition.service';
 
 import { UserService } from '../../../core/services/user.service';
-import { ProfessionnelOption } from '../../../core/models/user';
 import { PlanNutritionnel } from '../../../core/models/plan-nutritionnel';
+import { ProfessionnelOption } from '../../../core/models/user';
 
 @Component({
   selector: 'app-nutrition',
@@ -61,9 +61,6 @@ export class Nutrition implements OnInit, OnDestroy {
   modeModification = false;
   planIdModifie: number | null = null;
   enregistrement = false;
-  planEnSuppression: PlanNutritionnel | null = null;
-  suppressionEnCours = false;
-  erreurSuppression = '';
 
   formulaire: PlanNutritionnelRequest = this.nouveauFormulaire();
 
@@ -259,8 +256,7 @@ export class Nutrition implements OnInit, OnDestroy {
       },
       error: (error: unknown) => {
         console.error('Erreur de chargement des nutritionnistes :', error);
-        this.erreurNutritionnistes =
-          'Impossible de charger la liste des nutritionnistes.';
+        this.erreurNutritionnistes = 'Impossible de charger la liste des nutritionnistes.';
         this.chargementNutritionnistes = false;
         this.cdr.markForCheck();
       }
@@ -332,45 +328,29 @@ export class Nutrition implements OnInit, OnDestroy {
   }
 
   supprimerPlan(plan: PlanNutritionnel): void {
-    this.erreur = '';
-    this.message = '';
-    this.erreurSuppression = '';
-    this.planEnSuppression = plan;
-  }
+    const confirmation = confirm(
+      `Voulez-vous vraiment supprimer le plan "${plan.titre}" ?`
+    );
 
-  confirmerSuppressionPlan(): void {
-    const plan = this.planEnSuppression;
-    if (!plan || this.suppressionEnCours) {
+    if (!confirmation) {
       return;
     }
 
-    this.suppressionEnCours = true;
-    this.erreurSuppression = '';
+    this.erreur = '';
+    this.message = '';
 
     this.nutritionService.delete(plan.id).subscribe({
       next: () => {
         this.message = 'Plan nutritionnel supprimé avec succès.';
         this.plans = this.plans.filter(p => p.id !== plan.id);
-        this.planEnSuppression = null;
-        this.suppressionEnCours = false;
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Erreur lors de la suppression :', error);
-        this.erreurSuppression = error.error?.message ||
+        this.erreur = error.error?.message ||
           'Impossible de supprimer ce plan nutritionnel.';
-        this.suppressionEnCours = false;
         this.cdr.markForCheck();
       }
     });
-  }
-
-  annulerSuppressionPlan(): void {
-    if (this.suppressionEnCours) {
-      return;
-    }
-
-    this.planEnSuppression = null;
-    this.erreurSuppression = '';
   }
 }

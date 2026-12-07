@@ -23,6 +23,7 @@ export interface JourneeSante {
   alimentation?: string | null;
 
   googleSteps?: number | null;
+  googleCaloriesBurned?: number | null;
   createdAt?: string;
 }
 

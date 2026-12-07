@@ -1,32 +1,10 @@
 
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { API_URL } from './api-url';
 import { PlanNutritionnel } from '../models/plan-nutritionnel';
-
-export interface RecipeNutritionFacts {
-  calories: number | null;
-  proteinGrams: number | null;
-  carbohydratesGrams: number | null;
-  fatGrams: number | null;
-}
-
-export interface RecipeSearchResult {
-  id: number;
-  title: string;
-  image: string | null;
-  nutrition: RecipeNutritionFacts;
-}
-
-export interface RecipeDetails extends RecipeSearchResult {
-  readyInMinutes: number | null;
-  servings: number | null;
-  sourceUrl: string | null;
-  summary: string | null;
-  instructions: string | null;
-}
 
 export interface PlanNutritionnelRequest {
   patientId: number;
@@ -39,6 +17,35 @@ export interface PlanNutritionnelRequest {
   statut: string;
 }
 
+export interface RecipeNutritionFacts {
+  calories: number | null;
+  proteinGrams: number | null;
+  carbohydratesGrams: number | null;
+  fatGrams: number | null;
+}
+
+export interface RecipeSearchResult {
+  id: number;
+  title: string;
+  image: string | null;
+  readyInMinutes: number | null;
+  servings: number | null;
+  nutrition: RecipeNutritionFacts;
+}
+
+export interface RecipeIngredient {
+  name: string | null;
+  original: string | null;
+  amount: number | null;
+  unit: string | null;
+}
+
+export interface RecipeDetails extends RecipeSearchResult {
+  summary: string | null;
+  instructions: string | null;
+  ingredients: RecipeIngredient[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -46,20 +53,6 @@ export class NutritionService {
 
   private http = inject(HttpClient);
   private readonly apiUrl = `${API_URL}/plans`;
-  private readonly recipesApiUrl = `${API_URL}/recipes`;
-
-  searchRecipes(query: string): Observable<RecipeSearchResult[]> {
-    return this.http.get<RecipeSearchResult[]>(
-      `${this.recipesApiUrl}/search`,
-      { params: { query } }
-    );
-  }
-
-  getRecipeDetails(id: number): Observable<RecipeDetails> {
-    return this.http.get<RecipeDetails>(
-      `${this.recipesApiUrl}/${id}`
-    );
-  }
 
   // Récupérer les plans d'un patient
   getByPatient(patientId: number): Observable<PlanNutritionnel[]> {
@@ -99,5 +92,17 @@ export class NutritionService {
     return this.http.delete<void>(
       `${this.apiUrl}/${id}`
     );
+  }
+
+  searchRecipes(query: string): Observable<RecipeSearchResult[]> {
+    const params = new HttpParams().set('query', query);
+    return this.http.get<RecipeSearchResult[]>(
+      `${API_URL}/recipes/search`,
+      { params }
+    );
+  }
+
+  getRecipeDetails(id: number): Observable<RecipeDetails> {
+    return this.http.get<RecipeDetails>(`${API_URL}/recipes/${id}`);
   }
 }

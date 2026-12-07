@@ -7,6 +7,7 @@ export interface GoogleHealthStatus {
 export interface GoogleHealthDay {
   date: string;
   steps: number | null;
+  caloriesBurned: number | null;
 }
 
 export interface GoogleHealthSyncResult {

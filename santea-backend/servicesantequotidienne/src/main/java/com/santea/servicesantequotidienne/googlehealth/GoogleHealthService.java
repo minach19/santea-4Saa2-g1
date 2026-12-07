@@ -133,12 +133,15 @@ public class GoogleHealthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Compte Google Health non connecté"));
         String token = validAccessToken(connection);
         syncRollups(patientId, token, "steps", "steps", "countSum", "steps", start, end, 90, 90, 1d);
+        syncRollups(patientId, token, "active-energy-burned", "activeEnergyBurned", "kcalSum",
+                "caloriesBurned", start, end, 90, 90, 1d);
 
         Map<LocalDate, Map<String, Object>> byDate = new TreeMap<>();
         for (GoogleHealthDailyData daily : dailyData.findByPatientIdAndDateBetweenOrderByDateAsc(patientId, start, end)) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("date", daily.getDate().toString()); item.put("steps", daily.getSteps());
-            if (item.get("steps") != null)
+            item.put("caloriesBurned", daily.getCaloriesBurnedKcal());
+            if (item.get("steps") != null || item.get("caloriesBurned") != null)
                 byDate.put(daily.getDate(), item);
         }
         connection.setLastSyncedAt(Instant.now()); connections.save(connection);
@@ -202,6 +205,13 @@ public class GoogleHealthService {
                 journeesDuJour.forEach(journee -> journee.setStep(steps));
                 if (!journeesDuJour.isEmpty()) journees.saveAll(journeesDuJour);
             }
+            case "caloriesBurned" -> {
+                int calories = (int) Math.round(value);
+                daily.setCaloriesBurnedKcal(calories);
+                List<JourneeSante> journeesDuJour = journees.findByUserIdAndDate(patientId, day);
+                journeesDuJour.forEach(journee -> journee.setCalories(calories));
+                if (!journeesDuJour.isEmpty()) journees.saveAll(journeesDuJour);
+            }
             default -> throw new IllegalArgumentException("Métrique Google Health inconnue");
         }
         dailyData.save(daily);
@@ -226,6 +236,7 @@ public class GoogleHealthService {
         dailyData.findByPatientIdAndDateBetweenOrderByDateAsc(patientId, start, end).forEach(d -> {
                     Map<String, Object> item = new LinkedHashMap<>(); item.put("date", d.getDate().toString());
                     item.put("steps", d.getSteps());
+                    item.put("caloriesBurned", d.getCaloriesBurnedKcal());
                     stored.put(d.getDate(), item);
                 });
         List<Map<String, Object>> history = new ArrayList<>();

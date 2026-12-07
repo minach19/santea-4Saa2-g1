@@ -194,6 +194,9 @@ services:
       GOOGLE_HEALTH_REDIRECT_URI: ${GOOGLE_HEALTH_REDIRECT_URI:-http://localhost:8090/api/google-health/callback}
       GOOGLE_HEALTH_ENCRYPTION_KEY: ${GOOGLE_HEALTH_ENCRYPTION_KEY:-}
       GOOGLE_HEALTH_DAILY_GOAL: ${GOOGLE_HEALTH_DAILY_GOAL:-10000}
+      HEALIX_API_BASE_URL: ${HEALIX_API_BASE_URL:-https://disease-predictor-6lcc.onrender.com}
+      HEALIX_CONNECT_TIMEOUT: ${HEALIX_CONNECT_TIMEOUT:-3s}
+      HEALIX_READ_TIMEOUT: ${HEALIX_READ_TIMEOUT:-45s}
       JAVA_TOOL_OPTIONS: -Deureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: servicesantequotidienne

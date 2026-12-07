@@ -205,6 +205,7 @@ export class HealthTracking implements OnInit {
       return {
         ...journee,
         googleSteps: google?.steps ?? null,
+        googleCaloriesBurned: google?.caloriesBurned ?? null,
       };
     });
   }

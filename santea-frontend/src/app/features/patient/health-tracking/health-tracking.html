@@ -209,7 +209,7 @@
 
               <p><strong>Eau bue (L) :</strong> {{ journee.eauBue ?? 'Non renseignée' }}</p>
 
-              <p><strong>Calories brûlées :</strong> {{ journee.calories ?? 'Non renseignées' }} {{ journee.calories != null ? 'kcal' : '' }}</p>
+              <p><strong>Calories brûlées :</strong> @if (journee.googleCaloriesBurned != null) { {{ journee.googleCaloriesBurned | number }} kcal (Google Health) } @else { {{ journee.calories ?? 'Non renseignées' }} {{ journee.calories != null ? 'kcal' : '' }} }</p>
 
               <p><strong>Stress :</strong> {{ journee.stress || 'Non renseigné' }}</p>
 

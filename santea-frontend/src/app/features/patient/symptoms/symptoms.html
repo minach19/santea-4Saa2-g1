@@ -1,129 +1,314 @@
-
 <div class="symptoms-container">
-
-  <!-- Header -->
   <header class="page-header">
     <div>
+      <span class="eyebrow">SUIVI QUOTIDIEN</span>
       <h1>Mes symptômes</h1>
-      <p>Suivez vos symptômes et leur évolution au quotidien.</p>
+      <p>Consignez vos symptômes et suivez leur évolution au fil du temps.</p>
     </div>
-
-    <button mat-raised-button color="primary">
+    <button type="button" class="btn-add" (click)="ouvrirFormulaire()">
       <mat-icon>add</mat-icon>
       Déclarer un symptôme
     </button>
   </header>
 
-  <!-- Statistics -->
-  <section class="stats-grid">
+  <div class="notice success" *ngIf="message" role="status">
+    <mat-icon>check_circle</mat-icon>
+    {{ message }}
+  </div>
+  <div class="notice error" *ngIf="erreur" role="alert">
+    <mat-icon>error_outline</mat-icon>
+    {{ erreur }}
+  </div>
 
-    <div class="stat-card">
-      <div class="stat-icon blue">
-        <mat-icon>medical_information</mat-icon>
+  <section class="healix-panel" aria-labelledby="healix-title">
+    <div class="healix-heading">
+      <div>
+        <span class="eyebrow">HEALIX · AIDE INDICATIVE</span>
+        <h2 id="healix-title">Explorer les symptômes</h2>
+        <p>Choisissez les symptômes ressentis pour obtenir la proposition retournée par HEALIX.</p>
       </div>
-      <span>Total des symptômes</span>
-      <strong>{{ symptomes.length }}</strong>
+      <span class="healix-count" *ngIf="healixSymptoms.length">
+        {{ healixCount || healixSymptoms.length }} symptômes
+      </span>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-icon orange">
-        <mat-icon>warning</mat-icon>
-      </div>
-      <span>Symptômes actifs</span>
-      <strong>{{ symptomesActifs }}</strong>
+    <div class="medical-disclaimer" role="note">
+      <mat-icon>info</mat-icon>
+      <p><strong>Information importante :</strong> les résultats sont indicatifs et ne constituent pas un diagnostic médical. Consultez un professionnel de santé pour toute inquiétude.</p>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-icon green">
-        <mat-icon>check_circle</mat-icon>
-      </div>
-      <span>Symptômes terminés</span>
-      <strong>{{ symptomesTermines }}</strong>
+    <div class="healix-error" *ngIf="healixError" role="alert">
+      <mat-icon>cloud_off</mat-icon>
+      <span>{{ healixError }}</span>
+      <button type="button" class="retry-button" (click)="chargerHealix()" [disabled]="healixLoading">
+        Réessayer
+      </button>
     </div>
 
+    <div class="healix-loading" *ngIf="healixLoading" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      Connexion à HEALIX et chargement des symptômes…
+    </div>
+
+    <ng-container *ngIf="!healixLoading && healixSymptoms.length">
+      <label class="healix-search-label" for="healix-search">Rechercher un symptôme</label>
+      <input
+        id="healix-search"
+        class="healix-search"
+        type="search"
+        [(ngModel)]="symptomsSearch"
+        placeholder="Ex. cough, high fever…"
+        autocomplete="off">
+
+      <div class="healix-symptom-list" aria-label="Symptômes HEALIX">
+        <button
+          type="button"
+          class="healix-symptom-option"
+          *ngFor="let symptom of healixSymptomsFiltered"
+          [class.selected]="selectedHealixSymptoms.includes(symptom)"
+          [attr.aria-pressed]="selectedHealixSymptoms.includes(symptom)"
+          (click)="selectedHealixSymptoms.includes(symptom) ? retirerSymptomeHealix(symptom) : ajouterSymptomeHealix(symptom)">
+          <mat-icon>{{ selectedHealixSymptoms.includes(symptom) ? 'check_box' : 'add_box' }}</mat-icon>
+          <span>{{ nomLisible(symptom) }}</span>
+          <code>{{ symptom }}</code>
+        </button>
+        <p class="healix-no-match" *ngIf="healixSymptomsFiltered.length === 0">
+          Aucun symptôme ne correspond à cette recherche.
+        </p>
+      </div>
+
+      <div class="selected-symptoms" *ngIf="selectedHealixSymptoms.length">
+        <div class="selected-heading">
+          <h3>Symptômes sélectionnés</h3>
+          <span>{{ selectedHealixSymptoms.length }}</span>
+        </div>
+        <div class="symptom-chips">
+          <span class="symptom-chip" *ngFor="let symptom of selectedHealixSymptoms">
+            {{ nomLisible(symptom) }}
+            <button type="button" [attr.aria-label]="'Retirer ' + nomLisible(symptom)" (click)="retirerSymptomeHealix(symptom)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <div class="healix-actions">
+        <span *ngIf="!selectedHealixSymptoms.length">Sélectionnez au moins un symptôme.</span>
+        <button type="button" class="btn-add" (click)="lancerPrediction()" [disabled]="!selectedHealixSymptoms.length || healixPredicting">
+          <mat-icon>{{ healixPredicting ? 'hourglass_top' : 'search' }}</mat-icon>
+          {{ healixPredicting ? 'Analyse en cours…' : 'Obtenir une proposition' }}
+        </button>
+      </div>
+
+      <article class="healix-result" *ngIf="currentHealixResult as record" aria-live="polite">
+        <ng-container *ngIf="record.result.prediction as prediction; else noPredictionDetails">
+          <div class="result-heading">
+            <div>
+              <span class="eyebrow">PROPOSITION HEALIX</span>
+              <h3>{{ prediction.disease || 'Résultat reçu' }}</h3>
+            </div>
+            <span class="risk-badge" *ngIf="prediction.risk_level">Risque : {{ prediction.risk_level }}</span>
+          </div>
+          <div class="prediction-metrics">
+            <div *ngIf="pourcentage(prediction.probability) as probability">
+              <span>Probabilité</span><strong>{{ probability }}</strong>
+            </div>
+            <div *ngIf="pourcentage(prediction.confidence) as confidence">
+              <span>Confiance</span><strong>{{ confidence }}</strong>
+            </div>
+          </div>
+          <div class="prediction-explanations" *ngIf="record.result.explanations?.length">
+            <h4>Éléments retournés par HEALIX</h4>
+            <ul><li *ngFor="let explanation of record.result.explanations">{{ explanation }}</li></ul>
+          </div>
+          <small class="result-timestamp" *ngIf="record.result.timestamp">
+            Réponse HEALIX : {{ record.result.timestamp | date:'short' }}
+          </small>
+        </ng-container>
+        <ng-template #noPredictionDetails>
+          <p>HEALIX a répondu, mais n’a pas fourni de détail de prédiction exploitable.</p>
+        </ng-template>
+      </article>
+    </ng-container>
   </section>
 
-  <!-- Symptoms list -->
-  <section class="symptoms-section">
+  <section class="healix-history-panel" *ngIf="healixHistory.length || healixHistoryLoading || healixHistoryError">
+    <div class="section-header">
+      <div><h2>Historique des analyses HEALIX</h2><p>Les prédictions réelles retournées et enregistrées pour votre compte.</p></div>
+      <mat-icon aria-hidden="true">history</mat-icon>
+    </div>
+    <p class="history-error" *ngIf="healixHistoryError" role="alert">{{ healixHistoryError }}</p>
+    <p class="loading-state" *ngIf="healixHistoryLoading">Chargement de l’historique…</p>
+    <article class="healix-history-item" *ngFor="let record of healixHistory">
+      <div class="history-item-heading">
+        <strong>{{ record.result.prediction?.disease || 'Aucun diagnostic retourné' }}</strong>
+        <time>{{ record.createdAt | date:'dd/MM/yyyy à HH:mm' }}</time>
+      </div>
+      <div class="history-symptoms">
+        <span *ngFor="let symptom of record.symptoms">{{ nomLisible(symptom) }}</span>
+      </div>
+      <div class="history-metrics" *ngIf="record.result.prediction as prediction">
+        <span *ngIf="pourcentage(prediction.probability) as probability">Probabilité : {{ probability }}</span>
+        <span *ngIf="pourcentage(prediction.confidence) as confidence">Confiance : {{ confidence }}</span>
+        <span *ngIf="prediction.risk_level">Risque : {{ prediction.risk_level }}</span>
+      </div>
+    </article>
+  </section>
 
+  <section class="stats-grid" aria-label="Résumé des symptômes">
+    <article class="stat-card">
+      <div class="stat-icon blue"><mat-icon>medical_information</mat-icon></div>
+      <span>Total enregistré</span>
+      <strong>{{ symptomes.length }}</strong>
+    </article>
+    <article class="stat-card">
+      <div class="stat-icon orange"><mat-icon>today</mat-icon></div>
+      <span>Pour aujourd’hui</span>
+      <strong>{{ symptomesAujourdhui }}</strong>
+    </article>
+    <article class="stat-card">
+      <div class="stat-icon green"><mat-icon>history</mat-icon></div>
+      <span>Autres jours</span>
+      <strong>{{ symptomesTermines }}</strong>
+    </article>
+  </section>
+
+  <section class="symptoms-section">
     <div class="section-header">
       <div>
         <h2>Historique des symptômes</h2>
-        <p>Retrouvez les symptômes que vous avez déclarés.</p>
+        <p>Les déclarations sont classées de la plus récente à la plus ancienne.</p>
       </div>
-
-      <mat-icon>history</mat-icon>
+      <mat-icon aria-hidden="true">history</mat-icon>
     </div>
 
-    <div class="symptoms-list">
+    <div class="loading-state" *ngIf="chargement" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      Chargement de votre historique…
+    </div>
 
-      @for (symptome of symptomes; track symptome.id) {
-
-        <article class="symptom-card">
-
-          <div class="symptom-main">
-
-            <div class="symptom-icon">
-              <mat-icon>healing</mat-icon>
-            </div>
-
-            <div class="symptom-info">
-              <h3>{{ symptome.nom }}</h3>
-              <p>{{ symptome.description }}</p>
-
-              <span class="symptom-date">
-                <mat-icon>calendar_today</mat-icon>
-                {{ symptome.date }}
-              </span>
-            </div>
-
-          </div>
-
-          <div class="symptom-badges">
-
-            <span
-              class="severity-badge"
-              [class.faible]="symptome.gravite === 'FAIBLE'"
-              [class.moyenne]="symptome.gravite === 'MOYENNE'"
-              [class.elevee]="symptome.gravite === 'ELEVEE'">
-              {{ symptome.gravite }}
+    <div class="symptoms-list" *ngIf="!chargement && symptomes.length > 0">
+      <article class="symptom-card" *ngFor="let symptome of symptomes">
+        <div class="symptom-main">
+          <div class="symptom-icon"><mat-icon>healing</mat-icon></div>
+          <div class="symptom-info">
+            <h3>{{ nomSymptome(symptome) }}</h3>
+            <p *ngIf="descriptionSymptome(symptome)">{{ descriptionSymptome(symptome) }}</p>
+            <span class="symptom-date">
+              <mat-icon>calendar_today</mat-icon>
+              {{ symptome.date | date:'dd/MM/yyyy' }}
             </span>
-
-            <span
-              class="status-badge"
-              [class.active]="symptome.status === 'ACTIF'"
-              [class.finished]="symptome.status === 'TERMINE'">
-              {{ symptome.status }}
-            </span>
-
           </div>
-
-        </article>
-
-      } @empty {
-        <div class="empty-state">
-          <mat-icon>sentiment_satisfied</mat-icon>
-          <h3>Aucun symptôme enregistré</h3>
-          <p>Vous n'avez pas encore déclaré de symptôme.</p>
         </div>
-      }
-
+        <span
+          class="severity-badge"
+          [class.faible]="symptome.intensite === 'FAIBLE'"
+          [class.moyenne]="symptome.intensite === 'MOYENNE'"
+          [class.elevee]="symptome.intensite === 'ELEVEE'">
+          Intensité : {{ symptome.intensite || 'Non précisée' }}
+        </span>
+        <div class="symptom-actions" aria-label="Actions sur le symptôme">
+          <button type="button" class="action-edit" (click)="modifier(symptome)">
+            <mat-icon>edit</mat-icon>
+            Modifier
+          </button>
+          <button type="button" class="action-delete" (click)="supprimer(symptome)">
+            <mat-icon>delete_outline</mat-icon>
+            Supprimer
+          </button>
+        </div>
+      </article>
     </div>
 
+    <div class="empty-state" *ngIf="!chargement && !erreur && symptomes.length === 0">
+      <mat-icon>sentiment_satisfied</mat-icon>
+      <h3>Aucun symptôme enregistré</h3>
+      <p>Vos symptômes déclarés apparaîtront ici.</p>
+      <button type="button" class="btn-secondary" (click)="ouvrirFormulaire()">
+        Ajouter mon premier symptôme
+      </button>
+    </div>
   </section>
 
-  <!-- Health advice -->
   <section class="advice-card">
     <mat-icon>lightbulb</mat-icon>
-
     <div>
       <h3>Conseil santé</h3>
       <p>
-        Si un symptôme persiste, s'aggrave ou vous inquiète,
-        contactez un professionnel de santé.
+        Si un symptôme persiste, s’aggrave ou vous inquiète, contactez un professionnel de santé.
         En cas de symptômes graves ou urgents, demandez une aide médicale immédiate.
       </p>
     </div>
   </section>
 
+  <div class="modal-backdrop" *ngIf="formulaireVisible" (click)="fermerFormulaire()">
+    <section
+      class="symptom-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="symptom-form-title"
+      (click)="$event.stopPropagation()">
+      <button type="button" class="modal-close" aria-label="Fermer" (click)="fermerFormulaire()">
+        <mat-icon>close</mat-icon>
+      </button>
+      <span class="eyebrow">{{ modeModification ? 'MODIFICATION' : 'NOUVELLE DÉCLARATION' }}</span>
+      <h2 id="symptom-form-title">{{ modeModification ? 'Modifier le symptôme' : 'Déclarer un symptôme' }}</h2>
+      <p class="modal-intro">Ajoutez les informations du symptôme à votre suivi santé.</p>
+
+      <form #symptomForm="ngForm" (ngSubmit)="enregistrerSymptome()">
+        <div class="form-group">
+          <label for="symptom-name">Symptôme *</label>
+          <select
+            id="symptom-name"
+            name="symptomeId"
+            [(ngModel)]="formulaire.symptomeId"
+            [disabled]="catalogue.length === 0"
+            required>
+            <option [ngValue]="null" disabled>
+              {{ catalogue.length ? 'Sélectionnez un symptôme' : 'Aucun symptôme disponible dans la base' }}
+            </option>
+            <option *ngFor="let option of catalogue" [ngValue]="option.id">
+              {{ option.nomSymptome }}
+            </option>
+          </select>
+          <small *ngIf="catalogue.length === 0">
+            Aucun symptôme n’est présent dans la table SymptomeList.
+          </small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="symptom-intensity">Intensité *</label>
+            <select
+              id="symptom-intensity"
+              name="intensite"
+              [(ngModel)]="formulaire.intensite"
+              required>
+              <option value="FAIBLE">Faible</option>
+              <option value="MOYENNE">Moyenne</option>
+              <option value="ELEVEE">Élevée</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="symptom-date">Date *</label>
+            <input
+              id="symptom-date"
+              name="date"
+              type="date"
+              [(ngModel)]="formulaire.date"
+              [readonly]="modeModification"
+              required>
+          </div>
+        </div>
+
+        <p class="form-error" *ngIf="erreur" role="alert">{{ erreur }}</p>
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" (click)="fermerFormulaire()">Annuler</button>
+          <button type="submit" class="btn-add" [disabled]="symptomForm.invalid || enregistrement">
+            {{ enregistrement ? 'Enregistrement…' : (modeModification ? 'Enregistrer les modifications' : 'Enregistrer le symptôme') }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
 </div>
