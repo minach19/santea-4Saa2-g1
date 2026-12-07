@@ -72,10 +72,11 @@ export class HealthTracking implements OnInit {
   ngOnInit(): void {
     this.route.queryParamMap.subscribe(params => {
       const result = params.get('googleHealth');
+      const callbackMessage = params.get('googleHealthMessage');
       if (result === 'connected') this.message = 'Compte Google Health connecté.';
-      if (result === 'denied') this.erreur = 'Autorisation Google Health refusée.';
-      if (result === 'unlinked') this.erreur = 'Ce compte Google ne possède pas encore de profil Google Health actif.';
-      if (result === 'error') this.erreur = 'La connexion Google Health a échoué. Vérifiez la configuration OAuth puis réessayez.';
+      if (result === 'denied') this.erreur = callbackMessage || 'Autorisation Google Health refusée. Vérifiez que vous avez accepté l’accès demandé dans Google.';
+      if (result === 'unlinked') this.erreur = callbackMessage || 'Ce compte Google ne possède pas encore de profil Google Health actif.';
+      if (result === 'error') this.erreur = callbackMessage || 'La connexion Google Health a échoué. Vérifiez la configuration OAuth puis réessayez.';
       if (result) history.replaceState({}, '', window.location.pathname);
     });
     this.userService.getMe().subscribe({

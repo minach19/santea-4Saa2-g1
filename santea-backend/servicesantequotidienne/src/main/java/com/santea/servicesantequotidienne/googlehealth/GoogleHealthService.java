@@ -3,6 +3,8 @@ package com.santea.servicesantequotidienne.googlehealth;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.santea.servicesantequotidienne.client.UserClient;
+import com.santea.servicesantequotidienne.entity.JourneeSante;
+import com.santea.servicesantequotidienne.repository.JourneeSanteRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -15,6 +17,8 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
@@ -26,12 +30,14 @@ import java.util.*;
 
 @Service
 public class GoogleHealthService {
+    private static final Logger log = LoggerFactory.getLogger(GoogleHealthService.class);
     static final String ACTIVITY_SCOPE = "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly";
     static final String SCOPES = ACTIVITY_SCOPE;
     private static final String OAUTH = "https://oauth2.googleapis.com";
     private final GoogleHealthConnectionRepository connections;
     private final GoogleHealthOAuthStateRepository states;
     private final GoogleHealthDailyDataRepository dailyData;
+    private final JourneeSanteRepository journees;
     private final UserClient users;
     private final RestClient http = RestClient.create();
     private final ObjectMapper json = new ObjectMapper();
@@ -40,7 +46,7 @@ public class GoogleHealthService {
     private final boolean enabled;
 
     public GoogleHealthService(GoogleHealthConnectionRepository connections, GoogleHealthOAuthStateRepository states,
-            GoogleHealthDailyDataRepository dailyData, UserClient users,
+            GoogleHealthDailyDataRepository dailyData, JourneeSanteRepository journees, UserClient users,
             @Value("${app.google-health.enabled:false}") boolean enabled,
             @Value("${app.google-health.client-id:}") String clientId,
             @Value("${app.google-health.client-secret:}") String clientSecret,
@@ -48,7 +54,8 @@ public class GoogleHealthService {
             @Value("${app.frontend-url:http://localhost:4201}") String frontendUrl,
             @Value("${app.google-health.api-base-url:https://health.googleapis.com/v4}") String apiBase,
             @Value("${app.google-health.encryption-key:}") String encryptionKey) {
-        this.connections = connections; this.states = states; this.dailyData = dailyData; this.users = users;
+        this.connections = connections; this.states = states; this.dailyData = dailyData;
+        this.journees = journees; this.users = users;
         this.enabled = enabled; this.clientId = clientId; this.clientSecret = clientSecret;
         this.redirectUri = redirectUri; this.frontendUrl = frontendUrl; this.apiBase = apiBase;
         this.encryptionKey = encryptionKey;
@@ -57,30 +64,45 @@ public class GoogleHealthService {
     public String authorizationUrl(Jwt jwt, String authorization) {
         requireConfigured();
         Long patientId = patientId(jwt, authorization);
+        log.info("Google Health OAuth started: patientId={}, redirectUri={}, scopes={}", patientId, redirectUri, SCOPES);
         String state = randomState();
         states.save(new GoogleHealthOAuthState(state, patientId, Instant.now()));
         return UriComponentsBuilder.fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
                 .queryParam("client_id", clientId).queryParam("redirect_uri", redirectUri)
                 .queryParam("response_type", "code").queryParam("scope", SCOPES)
                 .queryParam("access_type", "offline").queryParam("prompt", "consent")
-                .queryParam("include_granted_scopes", "true").queryParam("state", state)
+                // Keep the Health token limited to Health scopes. This OAuth client is also used
+                // by Google Calendar, and the Health API rejects unrelated scopes in its token.
+                .queryParam("include_granted_scopes", "false").queryParam("state", state)
                 .build().encode().toUriString();
     }
 
-    public String callback(String code, String state, String error) {
+    public String callback(String code, String state, String error, String errorDescription) {
         requireConfigured();
         if (state == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "État OAuth manquant");
         GoogleHealthOAuthState pending = states.findById(state)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "État OAuth invalide ou expiré"));
         if (states.consumeOnce(state, Instant.now().minus(Duration.ofMinutes(10))) != 1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "État OAuth expiré");
-        if (error != null) return frontendUrl + "/patient/health-tracking?googleHealth=denied";
+        if (error != null) {
+            log.warn("Google Health OAuth denied: patientId={}, error={}, errorDescription={}",
+                    pending.getPatientId(), safeLogValue(error), safeLogValue(errorDescription));
+            String detail = errorDescription == null || errorDescription.isBlank()
+                    ? "Google a refusé l'autorisation (" + error + "). Vérifiez que l'accès demandé est accepté et que ce compte est autorisé dans l'écran de consentement OAuth."
+                    : "Google a refusé l'autorisation (" + error + ") : " + errorDescription;
+            return UriComponentsBuilder.fromUriString(frontendUrl + "/patient/health-tracking")
+                    .queryParam("googleHealth", "denied").queryParam("googleHealthMessage", detail)
+                    .build().encode().toUriString();
+        }
         if (code == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Code OAuth manquant");
 
         JsonNode token = exchangeCode(code);
         String access = text(token, "access_token");
         String refresh = text(token, "refresh_token");
         if (access == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Google n'a pas retourné de jeton d'accès");
+        log.info("Google Health OAuth token scopes: patientId={}, grantedScopes={}, requestedScopePresent={}",
+                pending.getPatientId(), safeLogValue(text(token, "scope")),
+                hasScope(text(token, "scope"), ACTIVITY_SCOPE));
         if (!hasScope(text(token, "scope"), ACTIVITY_SCOPE)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Google Health activity permission is required; reconnect Google Health");
 
         JsonNode identity = googleGet("/users/me/identity", access);
@@ -159,6 +181,7 @@ public class GoogleHealthService {
     }
 
     private ResponseStatusException googleReadError(Long patientId, RestClientResponseException e, String metric) {
+        logGoogleResponse("daily rollup " + metric, e);
         if (e.getStatusCode().value() == 401 || e.getStatusCode().value() == 412) {
             connections.deleteByPatientId(patientId);
             return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Autorisation Google Health expirée ou compte non associé");
@@ -172,7 +195,13 @@ public class GoogleHealthService {
         GoogleHealthDailyData daily = dailyData.findByPatientIdAndDate(patientId, day)
                 .orElseGet(() -> new GoogleHealthDailyData(patientId, day));
         switch (metric) {
-            case "steps" -> daily.setSteps((int) Math.round(value));
+            case "steps" -> {
+                int steps = (int) Math.round(value);
+                daily.setSteps(steps);
+                List<JourneeSante> journeesDuJour = journees.findByUserIdAndDate(patientId, day);
+                journeesDuJour.forEach(journee -> journee.setStep(steps));
+                if (!journeesDuJour.isEmpty()) journees.saveAll(journeesDuJour);
+            }
             default -> throw new IllegalArgumentException("Métrique Google Health inconnue");
         }
         dailyData.save(daily);
@@ -241,15 +270,81 @@ public class GoogleHealthService {
             "client_secret", clientSecret, "redirect_uri", redirectUri, "grant_type", "authorization_code")); }
     private JsonNode postForm(String url, MultiValueMap<String, String> form) {
         try { return http.post().uri(url).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(JsonNode.class); }
-        catch (RestClientResponseException e) { throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Échec OAuth Google (HTTP " + e.getStatusCode().value() + ")"); }
+        catch (RestClientResponseException e) {
+            logGoogleResponse("OAuth token exchange/refresh", e);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Échec OAuth Google (HTTP " + e.getStatusCode().value() + ")");
+        }
     }
     private JsonNode googleGet(String path, String access) {
         try { return http.get().uri(apiBase + path).header("Authorization", "Bearer " + access).retrieve().body(JsonNode.class); }
         catch (RestClientResponseException e) {
-            if (e.getStatusCode().value() == 412) throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "Compte Google non associé à Google Health");
+            logGoogleResponse("identity lookup", e);
+            if (e.getStatusCode().value() == 412 || isAccountNotLinked(e))
+                throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED,
+                        "Ce compte Google n'est pas encore lié à un profil Google Health. Ouvrez l'application Google Health, connectez-vous avec ce compte et créez ou liez votre profil, puis reconnectez SANTEA.");
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Vérification du compte Google Health impossible");
         }
     }
+    private void logGoogleResponse(String operation, RestClientResponseException exception) {
+        log.error("Google Health {} failed: httpStatus={}, response={}", operation,
+                exception.getStatusCode().value(), safeGoogleError(exception.getResponseBodyAsString()));
+    }
+
+    private String safeGoogleError(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) return "<empty response>";
+        try {
+            JsonNode root = json.readTree(responseBody);
+            JsonNode error = root.path("error");
+            if (error.isTextual()) return safeLogValue(error.asText());
+            if (!error.isMissingNode()) {
+                Map<String, Object> details = new LinkedHashMap<>();
+                for (String field : List.of("code", "status", "message", "error_description")) {
+                    if (error.hasNonNull(field)) details.put(field, safeLogValue(error.path(field).asText()));
+                }
+                JsonNode entries = error.path("details");
+                if (entries.isArray()) {
+                    List<String> reasons = new ArrayList<>();
+                    for (JsonNode entry : entries) {
+                        if (entry.hasNonNull("reason")) reasons.add(safeLogValue(entry.path("reason").asText()));
+                        if (entry.hasNonNull("domain")) reasons.add("domain=" + safeLogValue(entry.path("domain").asText()));
+                        JsonNode metadata = entry.path("metadata");
+                        for (String key : List.of("disallowed_scopes", "unrecognized_scopes_present")) {
+                            if (metadata.hasNonNull(key)) reasons.add(key + "=" + safeLogValue(metadata.path(key).asText()));
+                        }
+                    }
+                    if (!reasons.isEmpty()) details.put("details", reasons);
+                }
+                return details.toString();
+            }
+        } catch (Exception ignored) {
+            // Do not log an unparsed response body that could contain unexpected sensitive fields.
+        }
+        return "<Google returned a non-standard error body>";
+    }
+
+    private static String safeLogValue(String value) {
+        if (value == null) return "<none>";
+        String sanitized = value.replaceAll("[\\r\\n\\t]", " ").trim();
+        return sanitized.length() > 500 ? sanitized.substring(0, 500) + "…" : sanitized;
+    }
+
+    private boolean isAccountNotLinked(RestClientResponseException exception) {
+        if (exception.getStatusCode().value() != 400) return false;
+        try {
+            JsonNode error = json.readTree(exception.getResponseBodyAsByteArray()).path("error");
+            if ("FAILED_PRECONDITION".equals(error.path("status").asText())) return true;
+            JsonNode details = error.path("details");
+            if (details.isArray()) {
+                for (JsonNode detail : details) {
+                    if ("ACCOUNT_NOT_LINKED".equals(detail.path("reason").asText())) return true;
+                }
+            }
+        } catch (Exception ignored) {
+            // Keep the normal Google API error mapping when the response isn't JSON.
+        }
+        return false;
+    }
+
     private String encrypt(String value) {
         try {
             byte[] key = Base64.getDecoder().decode(encryptionKey);

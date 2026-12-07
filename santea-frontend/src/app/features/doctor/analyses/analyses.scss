@@ -30,3 +30,62 @@
     color: #64748b;
   }
 }
+
+.patients-section,
+.results-section {
+  margin-top: 24px;
+
+  h2 {
+    color: #1e293b;
+    font-size: 20px;
+    margin-bottom: 14px;
+  }
+}
+
+.patient-list,
+.results-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.patient-button,
+.result-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.patient-button {
+  color: #334155;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+
+  &:hover,
+  &.selected {
+    border-color: #159b8b;
+    color: #087f72;
+  }
+}
+
+.result-card {
+  h3 {
+    color: #159b8b;
+    margin: 0 0 12px;
+  }
+
+  p {
+    color: #475569;
+    margin: 8px 0 0;
+  }
+}
+
+.error-state {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  color: #b91c1c;
+  padding: 14px 16px;
+}

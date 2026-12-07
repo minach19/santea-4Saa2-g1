@@ -1,17 +1,60 @@
 <div class="analyses-container">
-
   <div class="page-heading">
     <div>
       <h1>Analyses médicales</h1>
-      <p>Consultez les analyses et les résultats biologiques de vos patients.</p>
+      <p>Consultez les résultats biologiques de vos patients.</p>
     </div>
   </div>
 
-  <div class="empty-state">
-    <h2>Suivi des analyses médicales</h2>
-    <p>
-      Sélectionnez un patient pour consulter ses résultats d'analyses.
-    </p>
-  </div>
+  @if (erreur) {
+    <div class="error-state" role="alert">{{ erreur }}</div>
+  }
 
+  @if (chargementPatients) {
+    <div class="empty-state"><p>Chargement des patients…</p></div>
+  } @else if (rendezVous.length === 0) {
+    <div class="empty-state">
+      <h2>Aucun patient</h2>
+      <p>Les patients associés à vos rendez-vous apparaîtront ici.</p>
+    </div>
+  } @else {
+    <section class="patients-section">
+      <h2>Sélectionnez un patient</h2>
+      <div class="patient-list">
+        @for (rdv of rendezVous; track rdv.patientId) {
+          <button
+            type="button"
+            class="patient-button"
+            [class.selected]="patientSelectionne === rdv.patientId"
+            (click)="selectionnerPatient(rdv.patientId)">
+            Patient {{ rdv.patientId }}
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (patientSelectionne) {
+      <section class="results-section">
+        <h2>Résultats du patient {{ patientSelectionne }}</h2>
+        @if (chargementResultats) {
+          <p>Chargement des résultats…</p>
+        } @else if (resultats.length === 0 && !erreur) {
+          <p>Aucun résultat d’analyse disponible pour ce patient.</p>
+        } @else {
+          <div class="results-list">
+            @for (resultat of resultats; track resultat.id) {
+              <article class="result-card">
+                <h3>{{ resultat.analyse?.nom ?? 'Analyse médicale' }}</h3>
+                <p><strong>Résultat :</strong> {{ resultat.valeur }} {{ resultat.analyse?.unite }}</p>
+                <p><strong>Date :</strong> {{ resultat.dateResultat | date:'dd/MM/yyyy' }}</p>
+                @if (resultat.commentaire) {
+                  <p>{{ resultat.commentaire }}</p>
+                }
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
 </div>

@@ -36,7 +36,7 @@ export class AnalyseService {
   }
 
   // Récupérer les résultats d'un patient
-  getResultatsParPatient(userId: number): Observable<ResultatAnalyse[]> {
+  getResultatsParPatient(userId: string | number): Observable<ResultatAnalyse[]> {
     return this.http.get<ResultatAnalyse[]>(
       `${this.apiUrl}/resultats/user/${userId}`
     );

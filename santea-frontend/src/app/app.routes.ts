@@ -22,6 +22,7 @@ import { DoctorDashboard } from './features/doctor/dashboard/dashboard';
 import { DoctorAppointments } from './features/doctor/appointments/appointments';
 import { DoctorConsultations } from './features/consultations/consultations';
 import { DoctorRendezVous } from './features/doctor/rendez_vous/rendez_vous';
+import { DoctorAnalyses } from './features/doctor/analyses/analyses';
 
 // ================== NUTRITIONIST ==================
 
@@ -77,6 +78,7 @@ export const routes: Routes = [
       { path: 'appointments', component: DoctorAppointments },
       { path: 'rendezvous', component: DoctorRendezVous },
       { path: 'consultations', component: DoctorConsultations },
+      { path: 'analyses', component: DoctorAnalyses },
 
       {
         path: '',

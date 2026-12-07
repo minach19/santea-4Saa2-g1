@@ -8,6 +8,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.*;
 import java.util.*;
@@ -15,6 +17,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/google-health")
 public class GoogleHealthController {
+    private static final Logger log = LoggerFactory.getLogger(GoogleHealthController.class);
     private final GoogleHealthService service;
     private final int dailyGoal;
     private final String frontendUrl;
@@ -31,13 +34,26 @@ public class GoogleHealthController {
 
     @GetMapping("/callback")
     public ResponseEntity<Void> callback(@RequestParam(required = false) String code,
-            @RequestParam(required = false) String state, @RequestParam(required = false) String error) {
+            @RequestParam(required = false) String state, @RequestParam(required = false) String error,
+            @RequestParam(name = "error_description", required = false) String errorDescription) {
         String target;
-        try { target = service.callback(code, state, error); }
+        try { target = service.callback(code, state, error, errorDescription); }
         catch (ResponseStatusException e) {
+            log.warn("Google Health callback rejected: status={}, reason={}", e.getStatusCode().value(), e.getReason());
             String result = e.getStatusCode() == HttpStatus.PRECONDITION_FAILED ? "unlinked" : "error";
             target = UriComponentsBuilder.fromUriString(frontendUrl + "/patient/health-tracking")
-                    .queryParam("googleHealth", result).build().toUriString();
+                    .queryParam("googleHealth", result)
+                    .queryParam("googleHealthMessage", e.getReason() == null
+                            ? "Connexion Google Health impossible."
+                            : e.getReason())
+                    .build().encode().toUriString();
+        } catch (RuntimeException e) {
+            log.error("Unexpected Google Health callback failure: type={}, message={}",
+                    e.getClass().getSimpleName(), e.getMessage(), e);
+            target = UriComponentsBuilder.fromUriString(frontendUrl + "/patient/health-tracking")
+                    .queryParam("googleHealth", "error")
+                    .queryParam("googleHealthMessage", "Le retour Google Health a échoué avant l'enregistrement de la connexion. Vérifiez les paramètres OAuth puis réessayez.")
+                    .build().encode().toUriString();
         }
         return ResponseEntity.status(302).location(java.net.URI.create(target)).build();
     }
