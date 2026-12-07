@@ -30,6 +30,7 @@ import {
 } from '../../../core/services/nutrition.service';
 
 import { UserService } from '../../../core/services/user.service';
+import { NutritionnisteOption } from '../../../core/models/user';
 import { PlanNutritionnel } from '../../../core/models/plan-nutritionnel';
 
 @Component({
@@ -52,11 +53,17 @@ export class Nutrition implements OnInit, OnDestroy {
   message = '';
 
   patientId: number | null = null;
+  nutritionnistes: NutritionnisteOption[] = [];
+  chargementNutritionnistes = false;
+  erreurNutritionnistes = '';
 
   formulaireVisible = false;
   modeModification = false;
   planIdModifie: number | null = null;
   enregistrement = false;
+  planEnSuppression: PlanNutritionnel | null = null;
+  suppressionEnCours = false;
+  erreurSuppression = '';
 
   formulaire: PlanNutritionnelRequest = this.nouveauFormulaire();
 
@@ -216,6 +223,7 @@ export class Nutrition implements OnInit, OnDestroy {
     this.formulaireVisible = true;
     this.message = '';
     this.erreur = '';
+    this.chargerNutritionnistes();
   }
 
   ouvrirModification(plan: PlanNutritionnel): void {
@@ -236,6 +244,27 @@ export class Nutrition implements OnInit, OnDestroy {
     this.formulaireVisible = true;
     this.message = '';
     this.erreur = '';
+    this.chargerNutritionnistes();
+  }
+
+  private chargerNutritionnistes(): void {
+    this.chargementNutritionnistes = true;
+    this.erreurNutritionnistes = '';
+
+    this.userService.getNutritionnistes().subscribe({
+      next: (nutritionnistes) => {
+        this.nutritionnistes = nutritionnistes;
+        this.chargementNutritionnistes = false;
+        this.cdr.markForCheck();
+      },
+      error: (error: unknown) => {
+        console.error('Erreur de chargement des nutritionnistes :', error);
+        this.erreurNutritionnistes =
+          'Impossible de charger la liste des nutritionnistes.';
+        this.chargementNutritionnistes = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   fermerFormulaire(): void {
@@ -303,29 +332,45 @@ export class Nutrition implements OnInit, OnDestroy {
   }
 
   supprimerPlan(plan: PlanNutritionnel): void {
-    const confirmation = confirm(
-      `Voulez-vous vraiment supprimer le plan "${plan.titre}" ?`
-    );
+    this.erreur = '';
+    this.message = '';
+    this.erreurSuppression = '';
+    this.planEnSuppression = plan;
+  }
 
-    if (!confirmation) {
+  confirmerSuppressionPlan(): void {
+    const plan = this.planEnSuppression;
+    if (!plan || this.suppressionEnCours) {
       return;
     }
 
-    this.erreur = '';
-    this.message = '';
+    this.suppressionEnCours = true;
+    this.erreurSuppression = '';
 
     this.nutritionService.delete(plan.id).subscribe({
       next: () => {
         this.message = 'Plan nutritionnel supprimé avec succès.';
         this.plans = this.plans.filter(p => p.id !== plan.id);
+        this.planEnSuppression = null;
+        this.suppressionEnCours = false;
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Erreur lors de la suppression :', error);
-        this.erreur = error.error?.message ||
+        this.erreurSuppression = error.error?.message ||
           'Impossible de supprimer ce plan nutritionnel.';
+        this.suppressionEnCours = false;
         this.cdr.markForCheck();
       }
     });
+  }
+
+  annulerSuppressionPlan(): void {
+    if (this.suppressionEnCours) {
+      return;
+    }
+
+    this.planEnSuppression = null;
+    this.erreurSuppression = '';
   }
 }

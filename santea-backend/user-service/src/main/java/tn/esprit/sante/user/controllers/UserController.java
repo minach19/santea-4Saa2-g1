@@ -3,6 +3,7 @@ package tn.esprit.sante.user.controllers;
 
 import tn.esprit.sante.user.dto.StatistiquesUsers;
 import tn.esprit.sante.user.dto.StatutRequest;
+import tn.esprit.sante.user.dto.NutritionnisteOption;
 import tn.esprit.sante.user.dto.UserRequest;
 import tn.esprit.sante.user.dto.UserVerification;
 
@@ -65,6 +66,12 @@ public class UserController {
             @RequestParam(required = false) Role role
     ) {
         return service.lister(role);
+    }
+
+    @GetMapping("/nutritionnistes")
+    @Operation(summary = "Lister les nutritionnistes actifs")
+    public List<NutritionnisteOption> nutritionnistes() {
+        return service.nutritionnistesActifs();
     }
 
     // ==========================================

@@ -4,7 +4,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, from, switchMap, throwError } from 'rxjs';
 
 import { API_URL } from './api-url';
-import { User } from '../models/user';
+import { NutritionnisteOption, User } from '../models/user';
 import { AuthService } from './auth.service';
 
 @Injectable({
@@ -30,6 +30,12 @@ export class UserService {
 
         return this.http.get<User>(`${this.apiUrl}/me`, { headers });
       })
+    );
+  }
+
+  getNutritionnistes(): Observable<NutritionnisteOption[]> {
+    return this.http.get<NutritionnisteOption[]>(
+      `${this.apiUrl}/nutritionnistes`
     );
   }
 }

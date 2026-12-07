@@ -224,14 +224,37 @@
       </div>
 
       <div class="form-group">
-        <label for="nutritionistId">Identifiant du nutritionniste *</label>
-        <input
+        <label for="nutritionistId">Nutritionniste *</label>
+        <select
           id="nutritionistId"
-          type="number"
           name="nutritionistId"
           [(ngModel)]="formulaire.nutritionistId"
-          min="1"
+          [disabled]="chargementNutritionnistes || nutritionnistes.length === 0"
           required>
+          <option [ngValue]="0" disabled>
+            {{ chargementNutritionnistes
+              ? 'Chargement des nutritionnistes...'
+              : erreurNutritionnistes
+                ? 'Liste indisponible'
+              : nutritionnistes.length === 0
+                  ? 'Aucun nutritionniste actif'
+                  : 'Choisir un nutritionniste' }}
+          </option>
+          <option
+            *ngFor="let nutritionniste of nutritionnistes"
+            [ngValue]="nutritionniste.id">
+            {{ nutritionniste.prenom }} {{ nutritionniste.nom }}
+          </option>
+        </select>
+        <small class="form-hint error" *ngIf="erreurNutritionnistes" role="alert">
+          {{ erreurNutritionnistes }}
+        </small>
+        <small
+          class="form-hint"
+          *ngIf="!chargementNutritionnistes &&
+            nutritionnistes.length === 0 && !erreurNutritionnistes">
+          Aucun nutritionniste actif n'est disponible pour le moment.
+        </small>
       </div>
 
       <div class="form-group">
@@ -280,7 +303,9 @@
         <button
           type="submit"
           class="btn-save"
-          [disabled]="planForm.invalid || enregistrement">
+          [disabled]="planForm.invalid || enregistrement ||
+            chargementNutritionnistes || !nutritionnistes.length ||
+            !formulaire.nutritionistId">
           {{ enregistrement ? 'Enregistrement...' :
              (modeModification ? 'Enregistrer les modifications' : 'Ajouter') }}
         </button>
@@ -390,6 +415,49 @@
 
     </article>
 
+  </div>
+
+  <div
+    class="delete-confirm-overlay"
+    *ngIf="planEnSuppression as plan"
+    (click)="annulerSuppressionPlan()">
+    <section
+      class="delete-confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-plan-title"
+      aria-describedby="delete-plan-description"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="annulerSuppressionPlan()">
+      <h2 id="delete-plan-title">Supprimer ce programme ?</h2>
+      <p id="delete-plan-description">
+        Voulez-vous vraiment supprimer le programme
+        <strong>« {{ plan.titre }} »</strong> ?
+      </p>
+
+      <p class="delete-confirm-error" *ngIf="erreurSuppression" role="alert">
+        {{ erreurSuppression }}
+      </p>
+
+      <div class="delete-confirm-actions">
+        <button
+          type="button"
+          class="btn-cancel"
+          [disabled]="suppressionEnCours"
+          autofocus
+          (click)="annulerSuppressionPlan()">
+          Annuler
+        </button>
+        <button
+          type="button"
+          class="btn-delete-confirm"
+          [disabled]="suppressionEnCours"
+          (click)="confirmerSuppressionPlan()">
+          {{ suppressionEnCours ? 'Suppression...' : 'Supprimer' }}
+        </button>
+      </div>
+    </section>
   </div>
 
 </div>

@@ -5,6 +5,7 @@ import tn.esprit.sante.user.clients.AppointmentClient;
 import tn.esprit.sante.user.dto.StatistiquesUsers;
 import tn.esprit.sante.user.dto.UserRequest;
 import tn.esprit.sante.user.dto.UserVerification;
+import tn.esprit.sante.user.dto.NutritionnisteOption;
 import tn.esprit.sante.user.entities.Role;
 import tn.esprit.sante.user.entities.StatutCompte;
 import tn.esprit.sante.user.entities.User;
@@ -86,6 +87,19 @@ public class UserService {
         return role == null
                 ? userRepository.findAll()
                 : userRepository.findByRole(role);
+    }
+
+    public List<NutritionnisteOption> nutritionnistesActifs() {
+        return userRepository.findByRoleAndStatutOrderByNomAscPrenomAsc(
+                        Role.NUTRITIONNISTE,
+                        StatutCompte.ACTIF
+                ).stream()
+                .map(user -> new NutritionnisteOption(
+                        user.getId(),
+                        user.getNom(),
+                        user.getPrenom()
+                ))
+                .toList();
     }
 
     public User parId(Long id) {
