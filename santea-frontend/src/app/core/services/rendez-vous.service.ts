@@ -6,12 +6,12 @@ import { API_URL } from './api-url';
 
 export interface RendezVous {
   id?: string;
+  googleCalendarEventId?: string;
   patientId: string;
   doctorId?: string;
   nutritionistId?: string;
   dateRendezVous: string;
   heureDebut: string;
-  heureFin: string;
   motif: string;
   status: string;
 }

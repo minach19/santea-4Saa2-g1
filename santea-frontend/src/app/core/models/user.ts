@@ -13,7 +13,7 @@ export interface User {
   specialite?: string;
 }
 
-export interface NutritionnisteOption {
+export interface ProfessionnelOption {
   id: number;
   nom: string;
   prenom: string;

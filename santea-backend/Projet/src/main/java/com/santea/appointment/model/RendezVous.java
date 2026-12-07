@@ -15,11 +15,10 @@ public class RendezVous {
     private String doctorId;
     private String dateRendezVous;
     private String heureDebut;
-    private String heureFin;
     private String motif;
     private StatusRendezVous status;
     private String nutritionistId;
-
+    private String googleCalendarEventId;
 
     public RendezVous() {
     }
@@ -64,14 +63,6 @@ public class RendezVous {
         this.heureDebut = heureDebut;
     }
 
-    public String getHeureFin() {
-        return heureFin;
-    }
-
-    public void setHeureFin(String heureFin) {
-        this.heureFin = heureFin;
-    }
-
     public String getMotif() {
         return motif;
     }
@@ -95,5 +86,13 @@ public class RendezVous {
 
     public void setNutritionistId(String nutritionistId) {
         this.nutritionistId = nutritionistId;
+    }
+
+    public String getGoogleCalendarEventId() {
+        return googleCalendarEventId;
+    }
+
+    public void setGoogleCalendarEventId(String googleCalendarEventId) {
+        this.googleCalendarEventId = googleCalendarEventId;
     }
 }

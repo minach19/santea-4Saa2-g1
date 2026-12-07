@@ -10,6 +10,6 @@ export interface SymptomeQuotidien {
 
 export interface SymptomeList {
   id: number;
-  nomSymptome?: string;
+  nom?: string;
   description?: string;
 }

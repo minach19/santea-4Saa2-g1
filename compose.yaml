@@ -140,7 +140,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql-nutrition:3306/nutrition_db
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      SPOONACULAR_API_KEY: ${SPOONACULAR_API_KEY:-}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: nutrition-service
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
@@ -223,12 +222,24 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: appointment-service
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/santea
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/santea/protocol/openid-connect/certs
+      GOOGLE_CALENDAR_ENABLED: ${GOOGLE_CALENDAR_ENABLED:-true}
+      GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-${GOOGLE_HEALTH_CLIENT_ID:-}}
+      GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-${GOOGLE_HEALTH_CLIENT_SECRET:-}}
+      GOOGLE_CALENDAR_REDIRECT_URI: ${GOOGLE_CALENDAR_REDIRECT_URI:-http://localhost:8090/api/rendezvous/google-calendar/callback}
+      GOOGLE_CALENDAR_ENCRYPTION_KEY: ${GOOGLE_CALENDAR_ENCRYPTION_KEY:-}
+      GOOGLE_CALENDAR_TIME_ZONE: ${GOOGLE_CALENDAR_TIME_ZONE:-Africa/Tunis}
+      GOOGLE_CALENDAR_DURATION_MINUTES: ${GOOGLE_CALENDAR_DURATION_MINUTES:-30}
+      FRONTEND_URL: http://localhost:4201
     depends_on:
       mongodb:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
       eureka-server:
+        condition: service_started
+      keycloak:
         condition: service_started
     ports:
       - "127.0.0.1:18086:8086"

@@ -1,6 +1,6 @@
 package tn.esprit.sante.user.dto;
 
-public record NutritionnisteOption(
+public record ProfessionnelOption(
         Long id,
         String nom,
         String prenom

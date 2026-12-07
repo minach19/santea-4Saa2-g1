@@ -10,6 +10,5 @@ public record RendezVousCreatedEvent(
         String nutritionistId,
         LocalDate dateRendezVous,
         String heureDebut,
-        String heureFin,
         String motif
 ) {}

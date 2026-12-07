@@ -27,6 +27,63 @@
   }
 }
 
+.google-calendar-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 22px 25px;
+  margin-bottom: 25px;
+  border: 1px solid #dcefeb;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.03);
+
+  h2 {
+    margin: 0 0 6px;
+    color: #263238;
+    font-size: 18px;
+  }
+
+  p {
+    margin: 0;
+    color: #78909c;
+    font-size: 13px;
+  }
+
+  .calendar-connection {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 5px 10px;
+    border-radius: 16px;
+    background: #eceff1;
+    color: #546e7a;
+    font-size: 12px;
+    font-weight: 600;
+
+    &.connected {
+      background: #e0f2f1;
+      color: #00796b;
+    }
+  }
+
+  .calendar-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .calendar-message {
+    flex-basis: 100%;
+    color: #15803d;
+    font-weight: 600;
+
+    &.error {
+      color: #dc2626;
+    }
+  }
+}
+
 .summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -250,6 +307,14 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 15px;
+  }
+
+  .google-calendar-card {
+    align-items: flex-start;
+
+    .calendar-actions {
+      width: 100%;
+    }
   }
 
   .summary {

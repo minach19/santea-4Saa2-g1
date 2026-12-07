@@ -10,7 +10,6 @@ import com.santea.servicesantequotidienne.repository.SymptomeListRepository;
 import com.santea.servicesantequotidienne.repository.SymptomeQuotidienRepository;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -21,43 +20,30 @@ public class SymptomeQuotidienService {
     private final SymptomeQuotidienRepository sqRepository;
     private final JourneeSanteRepository journeeRepository;
     private final SymptomeListRepository symptomeRepository;
-    private final JourneeSanteService journeeSanteService;
 
     public SymptomeQuotidienService(
             SymptomeQuotidienRepository sqRepository,
             JourneeSanteRepository journeeRepository,
-            SymptomeListRepository symptomeRepository,
-            JourneeSanteService journeeSanteService) {
+            SymptomeListRepository symptomeRepository) {
         this.sqRepository = sqRepository;
         this.journeeRepository = journeeRepository;
         this.symptomeRepository = symptomeRepository;
-        this.journeeSanteService = journeeSanteService;
     }
 
     // Ajouter un symptôme à une journée
-    @Transactional
     public SymptomeQuotidien ajouterSymptomeALaJournee(
             SymptomeQuotidienRequest request) {
 
-        if (request.getUserId() == null || request.getDate() == null) {
+        JourneeSante journee = journeeRepository.findById(request.getJourneeSanteId())
+                .orElseThrow(() -> new RuntimeException("Journée non trouvée"));
+
+        if (!journee.getUserId().equals(request.getUserId())) {
             throw new IllegalArgumentException(
-                    "L'utilisateur et la date du symptôme sont obligatoires");
+                    "Cette journée n'appartient pas à cet utilisateur");
         }
 
         SymptomeList symptome = symptomeRepository.findById(request.getSymptomeId())
                 .orElseThrow(() -> new RuntimeException("Symptôme non trouvé"));
-
-        JourneeSante journee = request.getJourneeSanteId() == null
-                ? journeeSanteService.trouverOuCreerJournee(
-                        request.getUserId(), request.getDate())
-                : journeeRepository.findById(request.getJourneeSanteId())
-                        .orElseThrow(() -> new RuntimeException("Journée non trouvée"));
-
-        if (!journee.getUserId().equals(request.getUserId())
-                || !journee.getDate().equals(request.getDate())) {
-            throw new IllegalArgumentException(
-                    "La journée ne correspond pas à cet utilisateur et à cette date");
-        }
 
         SymptomeQuotidien sq = new SymptomeQuotidien();
         sq.setUserId(request.getUserId());
@@ -74,10 +60,6 @@ public class SymptomeQuotidienService {
         return sqRepository.findByJourneeSanteId(journeeSanteId);
     }
 
-    public List<SymptomeQuotidien> afficherSymptomesParUtilisateur(Long userId) {
-        return sqRepository.findByUserIdOrderByDateDesc(userId);
-    }
-
     // Afficher les symptômes d'un patient à une date précise
     public List<SymptomeQuotidien> afficherSymptomesParUtilisateurEtDate(
             Long userId, LocalDate date) {
@@ -85,7 +67,6 @@ public class SymptomeQuotidienService {
     }
 
     // Modifier un symptôme quotidien
-    @Transactional
     public SymptomeQuotidien modifierSymptomeQuotidien(
             Long id, SymptomeQuotidienRequest request) {
 
@@ -93,42 +74,18 @@ public class SymptomeQuotidienService {
                 .orElseThrow(() ->
                         new RuntimeException("Symptôme quotidien non trouvé"));
 
-        if (request.getUserId() != null
-                && !sq.getUserId().equals(request.getUserId())) {
-            throw new IllegalArgumentException(
-                    "Ce symptôme n'appartient pas à cet utilisateur");
-        }
-
         if (request.getSymptomeId() != null) {
             SymptomeList symptome = symptomeRepository.findById(request.getSymptomeId())
                     .orElseThrow(() -> new RuntimeException("Symptôme non trouvé"));
             sq.setSymptome(symptome);
         }
 
-        if (request.getJourneeSanteId() != null || request.getDate() != null) {
-            JourneeSante journee = request.getJourneeSanteId() != null
-                    ? journeeRepository.findById(request.getJourneeSanteId())
-                            .orElseThrow(() -> new RuntimeException("Journée non trouvée"))
-                    : journeeSanteService.trouverOuCreerJournee(
-                            sq.getUserId(), request.getDate());
-
-            if (!journee.getUserId().equals(sq.getUserId())) {
-                throw new IllegalArgumentException(
-                        "Cette journée n'appartient pas à cet utilisateur");
-            }
-
-            if (request.getDate() != null
-                    && !journee.getDate().equals(request.getDate())) {
-                throw new IllegalArgumentException(
-                        "La date ne correspond pas à la journée sélectionnée");
-            }
-
-            sq.setJourneeSante(journee);
-            sq.setDate(journee.getDate());
-        }
-
         if (request.getIntensite() != null) {
             sq.setIntensite(request.getIntensite());
+        }
+
+        if (request.getDate() != null) {
+            sq.setDate(request.getDate());
         }
 
         return sqRepository.save(sq);

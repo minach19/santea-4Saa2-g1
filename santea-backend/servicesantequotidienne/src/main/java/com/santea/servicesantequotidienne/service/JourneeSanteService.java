@@ -35,7 +35,17 @@ public class JourneeSanteService {
     @Transactional
     public JourneeSante creerJournee(JourneeSante journee) {
 
-        verifierPatient(journee.getUserId());
+        UserVerification utilisateur =
+                userClient.verifierUtilisateur(journee.getUserId(), "PATIENT");
+
+        if (utilisateur == null
+                || !utilisateur.existe()
+                || !utilisateur.actif()
+                || !utilisateur.roleValide()) {
+            throw new IllegalArgumentException(
+                    "Utilisateur inexistant, inactif ou n'ayant pas le rôle PATIENT"
+            );
+        }
 
         if (journee.getPoids() != null
                 && journee.getTaille() != null
@@ -55,41 +65,6 @@ public class JourneeSanteService {
         );
 
         return journeeEnregistree;
-    }
-
-    @Transactional
-    public JourneeSante trouverOuCreerJournee(Long userId, LocalDate date) {
-        if (userId == null) {
-            throw new IllegalArgumentException("L'identifiant de l'utilisateur est obligatoire");
-        }
-        if (date == null) {
-            throw new IllegalArgumentException("La date de la journée est obligatoire");
-        }
-
-        verifierPatient(userId);
-
-        return journeeSanteRepository.findByUserIdAndDate(userId, date)
-                .stream()
-                .findFirst()
-                .orElseGet(() -> journeeSanteRepository.save(
-                        JourneeSante.builder()
-                                .userId(userId)
-                                .date(date)
-                                .build()));
-    }
-
-    private void verifierPatient(Long userId) {
-        UserVerification utilisateur =
-                userClient.verifierUtilisateur(userId, "PATIENT");
-
-        if (utilisateur == null
-                || !utilisateur.existe()
-                || !utilisateur.actif()
-                || !utilisateur.roleValide()) {
-            throw new IllegalArgumentException(
-                    "Utilisateur inexistant, inactif ou n'ayant pas le rôle PATIENT"
-            );
-        }
     }
 
     // Afficher toutes les journées

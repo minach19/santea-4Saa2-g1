@@ -17,6 +17,41 @@
     </button>
   </header>
 
+  <section class="google-calendar-card">
+    <div>
+      <h2>Google Calendar</h2>
+      <p>Synchronisez vos rendez-vous confirmés avec votre calendrier Google.</p>
+      <span class="calendar-connection" [class.connected]="googleCalendarConnected">
+        {{ googleCalendarConnected ? 'Connecté' : 'Non connecté' }}
+      </span>
+    </div>
+    <div class="calendar-actions">
+      @if (googleCalendarConnected) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="googleCalendarLoading"
+          (click)="deconnecterGoogleCalendar()">
+          {{ googleCalendarLoading ? 'Déconnexion...' : 'Déconnecter Google' }}
+        </button>
+      } @else {
+        <button
+          mat-raised-button
+          color="primary"
+          type="button"
+          [disabled]="googleCalendarLoading"
+          (click)="connecterGoogleCalendar()">
+          {{ googleCalendarLoading ? 'Connexion...' : 'Connecter Google Calendar' }}
+        </button>
+      }
+    </div>
+    @if (googleCalendarMessage) {
+      <p class="calendar-message" [class.error]="googleCalendarMessageType === 'error'">
+        {{ googleCalendarMessage }}
+      </p>
+    }
+  </section>
+
   <!-- FORMULAIRE CREATION / MODIFICATION -->
   @if (afficherFormulaire) {
     <section class="appointment-form">
@@ -34,6 +69,7 @@
             id="typeProfessionnel"
             name="typeProfessionnel"
             [(ngModel)]="nouveauRendezVous.typeProfessionnel"
+            (ngModelChange)="changerTypeProfessionnel($event)"
             required>
             <option value="MEDECIN">Médecin</option>
             <option value="NUTRITIONNISTE">Nutritionniste</option>
@@ -42,25 +78,61 @@
 
         @if (nouveauRendezVous.typeProfessionnel === 'MEDECIN') {
           <div class="form-group">
-            <label for="doctorId">Identifiant du médecin</label>
-            <input
+            <label for="doctorId">Médecin *</label>
+            <select
               id="doctorId"
-              type="number"
               name="doctorId"
               [(ngModel)]="nouveauRendezVous.doctorId"
+              [disabled]="chargementProfessionnels || professionnels.length === 0"
               required>
+              <option value="" disabled>
+                {{ chargementProfessionnels
+                  ? 'Chargement des médecins...'
+                  : erreurProfessionnels
+                    ? 'Liste indisponible'
+                    : professionnels.length
+                      ? 'Choisir un médecin'
+                      : 'Aucun médecin actif disponible' }}
+              </option>
+              <option
+                *ngFor="let professionnel of professionnels"
+                [value]="professionnel.id">
+                {{ professionnel.prenom }} {{ professionnel.nom }}
+              </option>
+            </select>
+            @if (erreurProfessionnels) {
+              <p class="error-message">{{ erreurProfessionnels }}</p>
+            }
           </div>
         }
 
         @if (nouveauRendezVous.typeProfessionnel === 'NUTRITIONNISTE') {
           <div class="form-group">
-            <label for="nutritionistId">Identifiant du nutritionniste</label>
-            <input
+            <label for="nutritionistId">Nutritionniste *</label>
+            <select
               id="nutritionistId"
-              type="number"
               name="nutritionistId"
               [(ngModel)]="nouveauRendezVous.nutritionistId"
+              [disabled]="chargementProfessionnels || professionnels.length === 0"
               required>
+              <option value="" disabled>
+                {{ chargementProfessionnels
+                  ? 'Chargement des nutritionnistes...'
+                  : erreurProfessionnels
+                    ? 'Liste indisponible'
+                    : professionnels.length
+                      ? 'Choisir un nutritionniste'
+                      : 'Aucun nutritionniste actif disponible' }}
+              </option>
+              <option
+                *ngFor="let professionnel of professionnels"
+                [value]="professionnel.id">
+                {{ professionnel.prenom }} {{ professionnel.nom }}
+              </option>
+            </select>
+            @if (erreurProfessionnels) {
+              <p class="error-message">{{ erreurProfessionnels }}</p>
+            }
           </div>
         }
 
@@ -75,22 +147,12 @@
         </div>
 
         <div class="form-group">
-          <label for="heureDebut">Heure de début</label>
+          <label for="heureDebut">Heure du rendez-vous</label>
           <input
             id="heureDebut"
             type="time"
             name="heureDebut"
             [(ngModel)]="nouveauRendezVous.heureDebut"
-            required>
-        </div>
-
-        <div class="form-group">
-          <label for="heureFin">Heure de fin</label>
-          <input
-            id="heureFin"
-            type="time"
-            name="heureFin"
-            [(ngModel)]="nouveauRendezVous.heureFin"
             required>
         </div>
 
@@ -196,7 +258,7 @@
 
           <span>
             <mat-icon>schedule</mat-icon>
-            {{ rdv.heureDebut }} - {{ rdv.heureFin }}
+            {{ rdv.heureDebut }}
           </span>
         </div>
 
@@ -296,10 +358,8 @@
           </p>
 
           <p>
-            <strong>Heure :</strong>
+            <strong>Heure du rendez-vous :</strong>
             {{ detailsRendezVous.rendezVous.heureDebut }}
-            -
-            {{ detailsRendezVous.rendezVous.heureFin }}
           </p>
 
           <p>

@@ -6,6 +6,7 @@ import {
   ChangeDetectorRef
 } from '@angular/core';
 
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +17,8 @@ import {
 } from '../../../core/services/rendez-vous.service';
 
 import { UserService } from '../../../core/services/user.service';
+import { GoogleCalendarService } from '../../../core/services/google-calendar.service';
+import { ProfessionnelOption } from '../../../core/models/user';
 
 export interface RendezVousDetails {
   rendezVous: RendezVous;
@@ -28,6 +31,7 @@ type TypeProfessionnel = 'MEDECIN' | 'NUTRITIONNISTE';
   selector: 'app-appointments',
   standalone: true,
   imports: [
+    CommonModule,
     FormsModule,
     MatIconModule,
     MatButtonModule
@@ -39,11 +43,15 @@ export class Appointments implements OnInit {
 
   private rendezVousService = inject(RendezVousService);
   private userService = inject(UserService);
+  private googleCalendarService = inject(GoogleCalendarService);
   private cdr = inject(ChangeDetectorRef);
 
   patientId: number | null = null;
 
   rendezVous: RendezVous[] = [];
+  professionnels: ProfessionnelOption[] = [];
+  chargementProfessionnels = false;
+  erreurProfessionnels = '';
 
   afficherFormulaire = false;
   chargement = false;
@@ -52,9 +60,14 @@ export class Appointments implements OnInit {
 
   afficherDetails = false;
   detailsRendezVous: RendezVousDetails | null = null;
+  private requeteProfessionnels = 0;
 
   messageErreur = '';
   messageSucces = '';
+  googleCalendarConnected = false;
+  googleCalendarLoading = false;
+  googleCalendarMessage = '';
+  googleCalendarMessageType: 'success' | 'error' = 'success';
 
   nouveauRendezVous: {
     typeProfessionnel: TypeProfessionnel;
@@ -62,7 +75,6 @@ export class Appointments implements OnInit {
     nutritionistId: string;
     dateRendezVous: string;
     heureDebut: string;
-    heureFin: string;
     motif: string;
   } = this.creerFormulaireVide();
 
@@ -73,7 +85,6 @@ export class Appointments implements OnInit {
       nutritionistId: '',
       dateRendezVous: '',
       heureDebut: '',
-      heureFin: '',
       motif: ''
     };
   }
@@ -91,11 +102,13 @@ export class Appointments implements OnInit {
   }
 
   ngOnInit(): void {
+    this.lireRetourGoogleCalendar();
     this.userService.getMe().subscribe({
       next: (user) => {
         this.patientId = user.id;
         console.log('Patient connecté :', user);
         this.chargerRendezVous();
+        this.chargerStatutGoogleCalendar();
       },
       error: (error) => {
         console.error('Erreur de récupération du patient :', error);
@@ -104,6 +117,96 @@ export class Appointments implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  connecterGoogleCalendar(): void {
+    this.googleCalendarLoading = true;
+    this.googleCalendarMessage = '';
+    this.googleCalendarService.getAuthorizationUrl().subscribe({
+      next: ({ authorizationUrl }) => window.location.assign(authorizationUrl),
+      error: (error) => {
+        this.googleCalendarLoading = false;
+        this.googleCalendarMessage =
+          error.error?.message ||
+          'Impossible de démarrer la connexion à Google Calendar.';
+        this.googleCalendarMessageType = 'error';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  deconnecterGoogleCalendar(): void {
+    this.googleCalendarLoading = true;
+    this.googleCalendarMessage = '';
+    this.googleCalendarService.disconnect().subscribe({
+      next: ({ googleAccessRevoked }) => {
+        this.googleCalendarConnected = false;
+        this.googleCalendarLoading = false;
+        this.googleCalendarMessage = googleAccessRevoked
+          ? 'Google Calendar a été déconnecté et son autorisation révoquée.'
+          : 'La liaison a été supprimée de SANTEA. Révoquez aussi l’accès SANTEA dans les paramètres de votre compte Google.';
+        this.googleCalendarMessageType = googleAccessRevoked
+          ? 'success'
+          : 'error';
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        this.googleCalendarLoading = false;
+        this.googleCalendarMessage =
+          error.error?.message ||
+          'Impossible de déconnecter Google Calendar.';
+        this.googleCalendarMessageType = 'error';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private chargerStatutGoogleCalendar(): void {
+    this.googleCalendarService.getStatus().subscribe({
+      next: ({ connected }) => {
+        this.googleCalendarConnected = connected;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.googleCalendarMessage =
+          'Impossible de vérifier le statut de Google Calendar.';
+        this.googleCalendarMessageType = 'error';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private lireRetourGoogleCalendar(): void {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get('googleCalendar');
+    if (!result) {
+      return;
+    }
+
+    if (result === 'connected') {
+      this.googleCalendarConnected = true;
+      this.googleCalendarMessage =
+        'Votre compte Google Calendar est connecté.';
+      this.googleCalendarMessageType = 'success';
+    } else if (result === 'denied') {
+      this.googleCalendarMessage =
+        'La connexion à Google Calendar a été refusée.';
+      this.googleCalendarMessageType = 'error';
+    } else {
+      this.googleCalendarMessage =
+        params.get('googleCalendarMessage') ||
+        'La connexion à Google Calendar a échoué.';
+      this.googleCalendarMessageType = 'error';
+    }
+
+    params.delete('googleCalendar');
+    params.delete('googleCalendarMessage');
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      document.title,
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+    );
   }
 
   chargerRendezVous(): void {
@@ -136,6 +239,7 @@ export class Appointments implements OnInit {
     this.afficherFormulaire = true;
     this.messageErreur = '';
     this.messageSucces = '';
+    this.chargerProfessionnels(this.nouveauRendezVous.typeProfessionnel);
   }
 
   fermerFormulaire(): void {
@@ -165,13 +269,53 @@ export class Appointments implements OnInit {
       nutritionistId: rdv.nutritionistId || '',
       dateRendezVous: rdv.dateRendezVous,
       heureDebut: rdv.heureDebut,
-      heureFin: rdv.heureFin,
       motif: rdv.motif
     };
 
     this.messageErreur = '';
     this.messageSucces = '';
     this.afficherFormulaire = true;
+    this.chargerProfessionnels(this.nouveauRendezVous.typeProfessionnel);
+  }
+
+  changerTypeProfessionnel(type: TypeProfessionnel): void {
+    this.nouveauRendezVous.typeProfessionnel = type;
+    this.nouveauRendezVous.doctorId = '';
+    this.nouveauRendezVous.nutritionistId = '';
+    this.chargerProfessionnels(type);
+  }
+
+  private chargerProfessionnels(type: TypeProfessionnel): void {
+    const requeteId = ++this.requeteProfessionnels;
+    this.chargementProfessionnels = true;
+    this.professionnels = [];
+    this.erreurProfessionnels = '';
+
+    const requete = type === 'MEDECIN'
+      ? this.userService.getMedecins()
+      : this.userService.getNutritionnistes();
+
+    requete.subscribe({
+      next: (professionnels) => {
+        if (requeteId !== this.requeteProfessionnels) {
+          return;
+        }
+        this.professionnels = professionnels;
+        this.chargementProfessionnels = false;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        if (requeteId !== this.requeteProfessionnels) {
+          return;
+        }
+        console.error('Erreur de chargement des professionnels :', error);
+        this.erreurProfessionnels = type === 'MEDECIN'
+          ? 'Impossible de charger la liste des médecins.'
+          : 'Impossible de charger la liste des nutritionnistes.';
+        this.chargementProfessionnels = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
 enregistrerRendezVous(): void {
@@ -193,19 +337,9 @@ enregistrerRendezVous(): void {
     !identifiant ||
     !this.nouveauRendezVous.dateRendezVous ||
     !this.nouveauRendezVous.heureDebut ||
-    !this.nouveauRendezVous.heureFin ||
     !this.nouveauRendezVous.motif.trim()
   ) {
     this.messageErreur = 'Veuillez remplir tous les champs.';
-    return;
-  }
-
-  if (
-    this.nouveauRendezVous.heureFin <=
-    this.nouveauRendezVous.heureDebut
-  ) {
-    this.messageErreur =
-      'L’heure de fin doit être après l’heure de début.';
     return;
   }
 
@@ -224,7 +358,6 @@ enregistrerRendezVous(): void {
 
     dateRendezVous: this.nouveauRendezVous.dateRendezVous,
     heureDebut: this.nouveauRendezVous.heureDebut,
-    heureFin: this.nouveauRendezVous.heureFin,
     motif: this.nouveauRendezVous.motif.trim(),
 
     status: this.modeModification

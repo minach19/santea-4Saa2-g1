@@ -1,7 +1,7 @@
 
 export interface SymptomeQuotidienRequest {
   userId: number;
-  journeeSanteId?: number;
+  journeeSanteId: number;
   symptomeId: number;
   intensite: string;
   date: string;

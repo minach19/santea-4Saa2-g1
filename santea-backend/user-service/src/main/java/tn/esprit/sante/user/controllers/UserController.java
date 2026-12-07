@@ -3,7 +3,7 @@ package tn.esprit.sante.user.controllers;
 
 import tn.esprit.sante.user.dto.StatistiquesUsers;
 import tn.esprit.sante.user.dto.StatutRequest;
-import tn.esprit.sante.user.dto.NutritionnisteOption;
+import tn.esprit.sante.user.dto.ProfessionnelOption;
 import tn.esprit.sante.user.dto.UserRequest;
 import tn.esprit.sante.user.dto.UserVerification;
 
@@ -70,8 +70,14 @@ public class UserController {
 
     @GetMapping("/nutritionnistes")
     @Operation(summary = "Lister les nutritionnistes actifs")
-    public List<NutritionnisteOption> nutritionnistes() {
+    public List<ProfessionnelOption> nutritionnistes() {
         return service.nutritionnistesActifs();
+    }
+
+    @GetMapping("/medecins")
+    @Operation(summary = "Lister les médecins actifs")
+    public List<ProfessionnelOption> medecins() {
+        return service.medecinsActifs();
     }
 
     // ==========================================

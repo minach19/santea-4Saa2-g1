@@ -13,6 +13,7 @@ import com.santea.appointment.exception.BusinessException;
 import com.santea.appointment.event.RendezVousCreatedEvent;
 import com.santea.appointment.event.AppointmentConfirmedEvent;
 import com.santea.appointment.event.AppointmentEventPublisher;
+import com.santea.appointment.googlecalendar.GoogleCalendarService;
 
 import com.santea.appointment.messaging.RendezVousEventPublisher;
 
@@ -29,6 +30,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,19 +42,22 @@ public class RendezVousService {
     private final UserClient userClient;
     private final RendezVousEventPublisher eventPublisher;
     private final AppointmentEventPublisher appointmentEventPublisher;
+    private final GoogleCalendarService googleCalendarService;
 
     public RendezVousService(
             RendezVousRepository rendezVousRepository,
             ConsultationRepository consultationRepository,
             UserClient userClient,
             RendezVousEventPublisher eventPublisher,
-            AppointmentEventPublisher appointmentEventPublisher) {
+            AppointmentEventPublisher appointmentEventPublisher,
+            GoogleCalendarService googleCalendarService) {
 
         this.rendezVousRepository = rendezVousRepository;
         this.consultationRepository = consultationRepository;
         this.userClient = userClient;
         this.eventPublisher = eventPublisher;
         this.appointmentEventPublisher = appointmentEventPublisher;
+        this.googleCalendarService = googleCalendarService;
     }
 
     // Vérifier l'existence, l'activité et le rôle d'un utilisateur
@@ -134,8 +139,6 @@ public class RendezVousService {
         verifierUtilisateur(request.getPatientId(), "PATIENT");
         verifierProfessionnel(request);
 
-        verifierHeures(request.getHeureDebut(), request.getHeureFin());
-
         String date = request.getDateRendezVous().toString();
 
         verifierDisponibilite(
@@ -143,7 +146,6 @@ public class RendezVousService {
                 request.getNutritionistId(),
                 date,
                 request.getHeureDebut(),
-                request.getHeureFin(),
                 null
         );
 
@@ -154,7 +156,6 @@ public class RendezVousService {
         rendezVous.setNutritionistId(request.getNutritionistId());
         rendezVous.setDateRendezVous(date);
         rendezVous.setHeureDebut(request.getHeureDebut());
-        rendezVous.setHeureFin(request.getHeureFin());
         rendezVous.setMotif(request.getMotif());
         rendezVous.setStatus(StatusRendezVous.PENDING);
 
@@ -168,7 +169,6 @@ public class RendezVousService {
                 rendezVousEnregistre.getNutritionistId(),
                 LocalDate.parse(rendezVousEnregistre.getDateRendezVous()),
                 rendezVousEnregistre.getHeureDebut(),
-                rendezVousEnregistre.getHeureFin(),
                 rendezVousEnregistre.getMotif()
         );
 
@@ -216,8 +216,6 @@ public class RendezVousService {
         verifierUtilisateur(request.getPatientId(), "PATIENT");
         verifierProfessionnel(request);
 
-        verifierHeures(request.getHeureDebut(), request.getHeureFin());
-
         String date = request.getDateRendezVous().toString();
 
         verifierDisponibilite(
@@ -225,7 +223,6 @@ public class RendezVousService {
                 request.getNutritionistId(),
                 date,
                 request.getHeureDebut(),
-                request.getHeureFin(),
                 id
         );
 
@@ -234,10 +231,14 @@ public class RendezVousService {
         rendezVous.setNutritionistId(request.getNutritionistId());
         rendezVous.setDateRendezVous(date);
         rendezVous.setHeureDebut(request.getHeureDebut());
-        rendezVous.setHeureFin(request.getHeureFin());
         rendezVous.setMotif(request.getMotif());
 
-        return rendezVousRepository.save(rendezVous);
+        RendezVous enregistre = rendezVousRepository.save(rendezVous);
+        if (enregistre.getStatus() == StatusRendezVous.CONFIRMED) {
+            googleCalendarService.synchronizeEvent(enregistre);
+            return rendezVousRepository.save(enregistre);
+        }
+        return enregistre;
     }
 
     // Annuler un rendez-vous
@@ -254,6 +255,9 @@ public class RendezVousService {
             );
         }
 
+        if (googleCalendarService.deleteEventIfConnected(rendezVous)) {
+            rendezVous.setGoogleCalendarEventId(null);
+        }
         rendezVous.setStatus(StatusRendezVous.CANCELLED);
 
         return rendezVousRepository.save(rendezVous);
@@ -285,33 +289,26 @@ public class RendezVousService {
                 rendezVousConfirme.getNutritionistId(),
                 LocalDate.parse(rendezVousConfirme.getDateRendezVous()),
                 rendezVousConfirme.getHeureDebut(),
-                rendezVousConfirme.getHeureFin(),
                 rendezVousConfirme.getMotif()
         );
 
         appointmentEventPublisher.publierRendezVousConfirme(event);
 
-        return rendezVousConfirme;
+        googleCalendarService.synchronizeEvent(rendezVousConfirme);
+        return rendezVousRepository.save(rendezVousConfirme);
     }
 
-    // Vérifier les heures
-    private void verifierHeures(String heureDebut, String heureFin) {
-
-        LocalTime debut;
-        LocalTime fin;
-
-        try {
-            debut = LocalTime.parse(heureDebut);
-            fin = LocalTime.parse(heureFin);
-        } catch (Exception e) {
+    private LocalTime parserHeureRendezVous(String heure) {
+        if (!StringUtils.hasText(heure)) {
             throw new BusinessException(
-                    "Format d'heure invalide. Utilisez HH:mm, par exemple 10:30"
+                    "L'heure du rendez-vous est obligatoire"
             );
         }
-
-        if (!fin.isAfter(debut)) {
+        try {
+            return LocalTime.parse(heure);
+        } catch (DateTimeParseException e) {
             throw new BusinessException(
-                    "L'heure de fin doit être supérieure à l'heure de début"
+                    "Format d'heure invalide. Utilisez HH:mm, par exemple 10:30"
             );
         }
     }
@@ -322,7 +319,6 @@ public class RendezVousService {
             String nutritionistId,
             String dateRendezVous,
             String heureDebut,
-            String heureFin,
             String idExclu) {
 
         List<RendezVous> rendezVousExistants;
@@ -341,8 +337,7 @@ public class RendezVousService {
                     );
         }
 
-        LocalTime nouveauDebut = LocalTime.parse(heureDebut);
-        LocalTime nouvelleFin = LocalTime.parse(heureFin);
+        LocalTime nouveauDebut = parserHeureRendezVous(heureDebut);
 
         for (RendezVous existant : rendezVousExistants) {
 
@@ -355,22 +350,15 @@ public class RendezVousService {
             }
 
             LocalTime debutExistant =
-                    LocalTime.parse(existant.getHeureDebut());
+                    parserHeureRendezVous(existant.getHeureDebut());
 
-            LocalTime finExistant =
-                    LocalTime.parse(existant.getHeureFin());
-
-            boolean chevauchement =
-                    nouveauDebut.isBefore(finExistant)
-                            && nouvelleFin.isAfter(debutExistant);
-
-            if (chevauchement) {
+            if (nouveauDebut.equals(debutExistant)) {
                 String professionnel = StringUtils.hasText(doctorId)
                         ? "Ce médecin"
                         : "Ce nutritionniste";
 
                 throw new BusinessException(
-                        professionnel + " possède déjà un rendez-vous à cet horaire"
+                        professionnel + " possède déjà un rendez-vous à cette heure"
                 );
             }
         }
@@ -384,13 +372,12 @@ public class RendezVousService {
     // Supprimer un rendez-vous
     public void supprimer(String id) {
 
-        if (!rendezVousRepository.existsById(id)) {
-            throw new RendezVousNotFoundException(
-                    "Rendez-vous introuvable"
-            );
-        }
-
-        rendezVousRepository.deleteById(id);
+        RendezVous rendezVous = rendezVousRepository.findById(id)
+                .orElseThrow(() -> new RendezVousNotFoundException(
+                        "Rendez-vous introuvable"
+                ));
+        googleCalendarService.deleteEventIfConnected(rendezVous);
+        rendezVousRepository.delete(rendezVous);
     }
 
     // Récupérer un rendez-vous avec sa consultation

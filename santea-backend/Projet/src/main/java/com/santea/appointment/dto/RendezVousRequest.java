@@ -23,9 +23,6 @@ public class RendezVousRequest {
     @NotBlank(message = "L'heure de début est obligatoire")
     private String heureDebut;
 
-    @NotBlank(message = "L'heure de fin est obligatoire")
-    private String heureFin;
-
     @NotBlank(message = "Le motif est obligatoire")
     private String motif;
 
@@ -70,14 +67,6 @@ public class RendezVousRequest {
 
     public void setHeureDebut(String heureDebut) {
         this.heureDebut = heureDebut;
-    }
-
-    public String getHeureFin() {
-        return heureFin;
-    }
-
-    public void setHeureFin(String heureFin) {
-        this.heureFin = heureFin;
     }
 
     public String getMotif() {

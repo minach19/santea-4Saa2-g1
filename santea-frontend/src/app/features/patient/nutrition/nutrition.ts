@@ -30,7 +30,7 @@ import {
 } from '../../../core/services/nutrition.service';
 
 import { UserService } from '../../../core/services/user.service';
-import { NutritionnisteOption } from '../../../core/models/user';
+import { ProfessionnelOption } from '../../../core/models/user';
 import { PlanNutritionnel } from '../../../core/models/plan-nutritionnel';
 
 @Component({
@@ -53,7 +53,7 @@ export class Nutrition implements OnInit, OnDestroy {
   message = '';
 
   patientId: number | null = null;
-  nutritionnistes: NutritionnisteOption[] = [];
+  nutritionnistes: ProfessionnelOption[] = [];
   chargementNutritionnistes = false;
   erreurNutritionnistes = '';
 

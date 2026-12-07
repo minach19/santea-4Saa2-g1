@@ -10,7 +10,6 @@ export interface JourneeSante {
 
   tensionSystolique?: number | null;
   tensionDiastolique?: number | null;
-  step?: number | null;
 
   sommeil?: string | null;
   activitePhysique?: string | null;
@@ -35,7 +34,6 @@ export interface JourneeSanteRequest {
 
   tensionSystolique: number | null;
   tensionDiastolique: number | null;
-  step: number | null;
 
   sommeil: string;
   activitePhysique: string;
