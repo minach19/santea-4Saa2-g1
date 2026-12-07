@@ -143,6 +143,7 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: nutrition-service
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      SPOONACULAR_API_KEY: ${SPOONACULAR_API_KEY:-}
     depends_on:
       mysql-nutrition:
         condition: service_healthy

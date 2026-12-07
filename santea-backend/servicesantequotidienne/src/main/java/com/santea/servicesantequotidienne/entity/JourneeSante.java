@@ -38,6 +38,8 @@ public class JourneeSante {
     @Column(name = "tension_diastolique")
     private Integer tensionDiastolique;
 
+    private Integer step;
+
     private String sommeil;
 
     @Column(name = "activite_physique")

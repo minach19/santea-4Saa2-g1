@@ -170,44 +170,6 @@ export class DoctorRendezVous implements OnInit {
     });
   }
 
-  supprimerRendezVous(rdv: RendezVous): void {
-
-    if (!rdv.id) {
-      this.erreurAction = 'Identifiant du rendez-vous introuvable.';
-      return;
-    }
-
-    if (!window.confirm(
-      'Voulez-vous vraiment supprimer définitivement ce rendez-vous ?'
-    )) {
-      return;
-    }
-
-    this.actionEnCours = rdv.id;
-    this.erreurAction = '';
-    this.messageSucces = '';
-
-    this.rendezVousService.delete(rdv.id).subscribe({
-
-      next: () => {
-        this.rendezVous = this.rendezVous.filter(
-          item => item.id !== rdv.id
-        );
-
-        this.messageSucces = 'Le rendez-vous a été supprimé.';
-        this.actionEnCours = null;
-        this.cdr.detectChanges();
-      },
-
-      error: (error) => {
-        console.error('Erreur suppression :', error);
-        this.erreurAction = 'Impossible de supprimer ce rendez-vous.';
-        this.actionEnCours = null;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
   getStatutLabel(status: string): string {
 
     switch (status?.toUpperCase()) {

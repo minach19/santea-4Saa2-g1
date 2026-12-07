@@ -611,11 +611,7 @@
   }
 }
 
-.time-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
+
 
 .field-error {
   color: #c0392b;
@@ -796,10 +792,6 @@
 
   .modal-title p {
     font-size: 11px;
-  }
-
-  .time-fields {
-    grid-template-columns: 1fr;
   }
 
   .modal-actions {

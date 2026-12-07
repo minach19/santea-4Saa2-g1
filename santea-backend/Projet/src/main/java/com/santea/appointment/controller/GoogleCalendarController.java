@@ -1,6 +1,7 @@
 package com.santea.appointment.controller;
 
 import com.santea.appointment.googlecalendar.GoogleCalendarService;
+import com.santea.appointment.service.RendezVousService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -24,14 +25,28 @@ import java.util.Map;
 public class GoogleCalendarController {
 
     private final GoogleCalendarService googleCalendarService;
+    private final RendezVousService rendezVousService;
     private final String frontendUrl;
 
     public GoogleCalendarController(
             GoogleCalendarService googleCalendarService,
+            RendezVousService rendezVousService,
             @Value("${app.frontend-url:http://localhost:4201}") String frontendUrl
     ) {
         this.googleCalendarService = googleCalendarService;
+        this.rendezVousService = rendezVousService;
         this.frontendUrl = frontendUrl;
+    }
+
+    @PostMapping("/synchronize")
+    public Map<String, Integer> synchronizeAppointments(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
+    ) {
+        Long patientId = googleCalendarService.patientId(jwt, authorization);
+        int synchronizedCount = rendezVousService
+                .synchroniserCalendrierGooglePatient(String.valueOf(patientId));
+        return Map.of("synchronizedCount", synchronizedCount);
     }
 
     @GetMapping("/connect")
@@ -83,6 +98,9 @@ public class GoogleCalendarController {
         } catch (ResponseStatusException exception) {
             result = "error";
             message = exception.getReason();
+        } catch (RuntimeException exception) {
+            result = "error";
+            message = "La connexion Google Calendar n'a pas pu être finalisée. Réessayez.";
         }
 
         UriComponentsBuilder redirect = UriComponentsBuilder

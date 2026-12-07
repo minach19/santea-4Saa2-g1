@@ -48,6 +48,13 @@
 - Le build Angular de développement et le contrôle TypeScript isolé de l’intercepteur passent. `npm test` reste bloqué par une erreur préexistante dans `doctor/dashboard.spec.ts` (import d’un export `Dashboard` absent).
 - Le build Angular de production échoue sur les budgets SCSS préexistants; le conteneur frontend utilise donc `ng serve` en mode développement.
 
+## Intégration Google Calendar des rendez-vous
+
+- [x] Ajouter automatiquement les rendez-vous en attente dès leur création dans SANTEA; conserver le même événement lors d'une confirmation ou modification.
+- [x] Après la connexion Google Calendar, importer les rendez-vous en attente et confirmés déjà enregistrés.
+- [x] Afficher dans SANTEA si l'ajout du nouveau rendez-vous au calendrier a réussi ou échoué.
+- [ ] Reconnecter Google Calendar pour autoriser l'accès aux événements si le compte avait été lié avant cette mise à jour.
+
 ## Utilisation locale
 
 1. Copier `.env.example` vers `.env`, puis remplacer chaque valeur `replace-with-a-local-password` par un mot de passe local.

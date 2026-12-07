@@ -12,6 +12,10 @@ export interface GoogleCalendarDisconnectResult {
   googleAccessRevoked: boolean;
 }
 
+export interface GoogleCalendarSyncResult {
+  synchronizedCount: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -32,6 +36,13 @@ export class GoogleCalendarService {
   disconnect(): Observable<GoogleCalendarDisconnectResult> {
     return this.http.post<GoogleCalendarDisconnectResult>(
       `${this.apiUrl}/disconnect`,
+      {}
+    );
+  }
+
+  synchronizeAppointments(): Observable<GoogleCalendarSyncResult> {
+    return this.http.post<GoogleCalendarSyncResult>(
+      `${this.apiUrl}/synchronize`,
       {}
     );
   }

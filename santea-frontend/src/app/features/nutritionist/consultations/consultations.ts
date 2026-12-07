@@ -51,7 +51,6 @@ export class NutritionistConsultations implements OnInit {
     patientId: '',
     dateRendezVous: '',
     heureDebut: '',
-    heureFin: '',
     motif: ''
   };
 
@@ -194,7 +193,6 @@ export class NutritionistConsultations implements OnInit {
       patientId: consultation.patientId ?? '',
       dateRendezVous: consultation.dateRendezVous ?? '',
       heureDebut: consultation.heureDebut ?? '',
-      heureFin: consultation.heureFin ?? '',
       motif: consultation.motif ?? ''
     };
   }
@@ -231,17 +229,10 @@ export class NutritionistConsultations implements OnInit {
       !this.formulaire.patientId.trim() ||
       !this.formulaire.dateRendezVous ||
       !this.formulaire.heureDebut ||
-      !this.formulaire.heureFin ||
       !this.formulaire.motif.trim()
     ) {
       this.erreurFormulaire =
         'Veuillez remplir tous les champs.';
-      return;
-    }
-
-    if (this.formulaire.heureFin <= this.formulaire.heureDebut) {
-      this.erreurFormulaire =
-        "L'heure de fin doit être après l'heure de début.";
       return;
     }
 
@@ -250,7 +241,6 @@ export class NutritionistConsultations implements OnInit {
       patientId: this.formulaire.patientId.trim(),
       dateRendezVous: this.formulaire.dateRendezVous,
       heureDebut: this.formulaire.heureDebut,
-      heureFin: this.formulaire.heureFin,
       motif: this.formulaire.motif.trim()
     };
 

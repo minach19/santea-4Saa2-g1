@@ -123,8 +123,7 @@
 
                 <div class="appointment-time">
                   <mat-icon>schedule</mat-icon>
-                  {{ consultation.heureDebut }} –
-                  {{ consultation.heureFin }}
+                  {{ consultation.heureDebut }}
                 </div>
 
               </div>
@@ -281,28 +280,14 @@
               required />
           </div>
 
-          <div class="time-fields">
-
-            <div class="form-field">
-              <label for="heureDebut">Heure de début</label>
-              <input
-                id="heureDebut"
-                type="time"
-                [(ngModel)]="formulaire.heureDebut"
-                name="heureDebut"
-                required />
-            </div>
-
-            <div class="form-field">
-              <label for="heureFin">Heure de fin</label>
-              <input
-                id="heureFin"
-                type="time"
-                [(ngModel)]="formulaire.heureFin"
-                name="heureFin"
-                required />
-            </div>
-
+          <div class="form-field">
+            <label for="heureDebut">Heure du rendez-vous</label>
+            <input
+              id="heureDebut"
+              type="time"
+              [(ngModel)]="formulaire.heureDebut"
+              name="heureDebut"
+              required />
           </div>
 
           <div class="form-section-title">

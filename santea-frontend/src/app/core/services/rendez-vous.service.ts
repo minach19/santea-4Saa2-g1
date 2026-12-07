@@ -7,6 +7,7 @@ import { API_URL } from './api-url';
 export interface RendezVous {
   id?: string;
   googleCalendarEventId?: string;
+  googleCalendarSyncFailed?: boolean;
   patientId: string;
   doctorId?: string;
   nutritionistId?: string;

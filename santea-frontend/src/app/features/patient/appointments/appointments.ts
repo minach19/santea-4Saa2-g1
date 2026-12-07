@@ -127,6 +127,7 @@ export class Appointments implements OnInit {
       error: (error) => {
         this.googleCalendarLoading = false;
         this.googleCalendarMessage =
+          error.error?.detail ||
           error.error?.message ||
           'Impossible de démarrer la connexion à Google Calendar.';
         this.googleCalendarMessageType = 'error';
@@ -153,7 +154,16 @@ export class Appointments implements OnInit {
       error: (error) => {
         this.googleCalendarLoading = false;
         this.googleCalendarMessage =
+          error.error?.detail ||
+          error.error?.erreur ||
           error.error?.message ||
+          (error.status === 401
+            ? 'Votre session SANTEA a expiré. Reconnectez-vous puis réessayez.'
+            : error.status === 403
+              ? 'Le compte Google Calendar ne peut pas être géré avec ce profil.'
+              : error.status
+                ? `La déconnexion a échoué (HTTP ${error.status}).`
+                : '') ||
           'Impossible de déconnecter Google Calendar.';
         this.googleCalendarMessageType = 'error';
         this.cdr.markForCheck();
@@ -165,6 +175,36 @@ export class Appointments implements OnInit {
     this.googleCalendarService.getStatus().subscribe({
       next: ({ connected }) => {
         this.googleCalendarConnected = connected;
+        if (connected) {
+          this.googleCalendarLoading = true;
+          this.googleCalendarService.synchronizeAppointments().subscribe({
+            next: ({ synchronizedCount }) => {
+              this.googleCalendarLoading = false;
+              if (synchronizedCount > 0) {
+                this.googleCalendarMessage =
+                  `${synchronizedCount} rendez-vous ont été synchronisés avec Google Calendar.`;
+                this.googleCalendarMessageType = 'success';
+                this.chargerRendezVous();
+              }
+              this.cdr.markForCheck();
+            },
+            error: (error) => {
+              this.googleCalendarLoading = false;
+              this.googleCalendarMessage = error.error?.detail ||
+                error.error?.erreur ||
+                error.error?.message ||
+                (error.status === 401
+                  ? 'Votre session SANTEA a expiré. Reconnectez-vous puis réessayez.'
+                  : error.status === 403
+                    ? 'SANTEA a refusé cette synchronisation. Vérifiez que vous êtes connecté avec un compte patient.'
+                    : error.status
+                      ? `La synchronisation a échoué (HTTP ${error.status}). Réessayez après actualisation.`
+                      : 'Le compte est connecté, mais la synchronisation des rendez-vous a échoué.');
+              this.googleCalendarMessageType = 'error';
+              this.cdr.markForCheck();
+            }
+          });
+        }
         this.cdr.markForCheck();
       },
       error: () => {
@@ -410,8 +450,14 @@ enregistrerRendezVous(): void {
         console.log('Rendez-vous créé :', response);
 
         this.chargement = false;
-        this.messageSucces =
-          'Votre rendez-vous a été créé avec succès.';
+        this.messageSucces = response.googleCalendarEventId
+          ? 'Votre rendez-vous a été créé et ajouté à Google Calendar.'
+          : 'Votre rendez-vous a été créé avec succès.';
+        if (response.googleCalendarSyncFailed) {
+          this.googleCalendarMessage =
+            'Le rendez-vous est créé, mais son ajout à Google Calendar a échoué. Une reconnexion permettra de réessayer.';
+          this.googleCalendarMessageType = 'error';
+        }
 
         this.fermerFormulaire();
         this.chargerRendezVous();

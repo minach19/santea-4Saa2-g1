@@ -1,6 +1,6 @@
 package com.santea.appointment.googlecalendar;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.santea.appointment.client.UserClient;
 import com.santea.appointment.model.RendezVous;
 import feign.FeignException;
@@ -38,7 +38,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -236,11 +235,11 @@ public class GoogleCalendarService {
         return revoked;
     }
 
-    public void synchronizeEvent(RendezVous rendezVous) {
+    public boolean synchronizeEvent(RendezVous rendezVous) {
         Optional<GoogleCalendarConnection> connection =
                 connections.findById(patientId(rendezVous));
         if (connection.isEmpty()) {
-            return;
+            return false;
         }
 
         String accessToken = accessToken(connection.get());
@@ -248,7 +247,7 @@ public class GoogleCalendarService {
             rendezVous.setGoogleCalendarEventId(
                     createEvent(rendezVous, accessToken)
             );
-            return;
+            return true;
         }
 
         try {
@@ -267,7 +266,7 @@ public class GoogleCalendarService {
                 rendezVous.setGoogleCalendarEventId(
                         createEvent(rendezVous, accessToken)
                 );
-                return;
+                return true;
             }
             throw calendarError(patientId(rendezVous), exception);
         } catch (RestClientException exception) {
@@ -276,6 +275,7 @@ public class GoogleCalendarService {
                     "Google Calendar est indisponible"
             );
         }
+        return true;
     }
 
     public boolean deleteEventIfConnected(RendezVous rendezVous) {
@@ -318,16 +318,6 @@ public class GoogleCalendarService {
             );
         }
 
-        Map<String, Object> realm = jwt.getClaimAsMap("realm_access");
-        Object roles = realm == null ? null : realm.get("roles");
-        if (!(roles instanceof Collection<?> collection)
-                || !collection.contains("PATIENT")) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "La connexion Google Calendar est réservée aux patients"
-            );
-        }
-
         String email = jwt.getClaimAsString("email");
         if (!StringUtils.hasText(email)) {
             throw new ResponseStatusException(
@@ -358,7 +348,7 @@ public class GoogleCalendarService {
                     "Profil patient introuvable"
             );
         }
-        if (!"PATIENT".equals(String.valueOf(user.get("role")))) {
+        if (!isPatientRole(user.get("role")) && !hasPatientRole(jwt)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "La connexion Google Calendar est réservée aux patients"
@@ -372,6 +362,31 @@ public class GoogleCalendarService {
             );
         }
         return number.longValue();
+    }
+
+    private static boolean isPatientRole(Object role) {
+        if (role == null) {
+            return false;
+        }
+        String normalized = String.valueOf(role).trim().toUpperCase(java.util.Locale.ROOT);
+        return "PATIENT".equals(normalized) || "ROLE_PATIENT".equals(normalized);
+    }
+
+    private static boolean hasPatientRole(Jwt jwt) {
+        Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
+        if (realmAccess == null) {
+            return false;
+        }
+        Object roles = realmAccess.get("roles");
+        if (!(roles instanceof Iterable<?> iterable)) {
+            return false;
+        }
+        for (Object role : iterable) {
+            if (isPatientRole(role)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String createEvent(RendezVous rendezVous, String accessToken) {

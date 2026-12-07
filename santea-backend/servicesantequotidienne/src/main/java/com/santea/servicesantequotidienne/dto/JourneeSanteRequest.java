@@ -11,6 +11,7 @@ public class JourneeSanteRequest {
     private Float taille;
     private Integer tensionSystolique;
     private Integer tensionDiastolique;
+    private Integer step;
     private String sommeil;
     private String activitePhysique;
     private Integer eauBue;

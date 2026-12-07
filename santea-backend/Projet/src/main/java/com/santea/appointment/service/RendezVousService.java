@@ -174,6 +174,14 @@ public class RendezVousService {
 
         eventPublisher.publierRendezVousCree(event);
 
+        try {
+            if (googleCalendarService.synchronizeEvent(rendezVousEnregistre)) {
+                rendezVousEnregistre = rendezVousRepository.save(rendezVousEnregistre);
+            }
+        } catch (RuntimeException exception) {
+            rendezVousEnregistre.setGoogleCalendarSyncFailed(true);
+        }
+
         return rendezVousEnregistre;
     }
 
@@ -234,11 +242,33 @@ public class RendezVousService {
         rendezVous.setMotif(request.getMotif());
 
         RendezVous enregistre = rendezVousRepository.save(rendezVous);
-        if (enregistre.getStatus() == StatusRendezVous.CONFIRMED) {
+        if (enregistre.getStatus() == StatusRendezVous.PENDING
+                || enregistre.getStatus() == StatusRendezVous.CONFIRMED) {
             googleCalendarService.synchronizeEvent(enregistre);
             return rendezVousRepository.save(enregistre);
         }
         return enregistre;
+    }
+
+    public int synchroniserCalendrierGooglePatient(String patientId) {
+        int synchronises = 0;
+        for (RendezVous rendezVous : rendezVousRepository.findByPatientId(patientId)) {
+            if ((rendezVous.getStatus() != StatusRendezVous.PENDING
+                    && rendezVous.getStatus() != StatusRendezVous.CONFIRMED)
+                    || (rendezVous.getGoogleCalendarEventId() != null
+                    && !rendezVous.getGoogleCalendarEventId().isBlank())) {
+                continue;
+            }
+            try {
+                if (googleCalendarService.synchronizeEvent(rendezVous)) {
+                    rendezVousRepository.save(rendezVous);
+                    synchronises++;
+                }
+            } catch (RuntimeException ignored) {
+                // Continue importing other appointments; a failed item can be retried later.
+            }
+        }
+        return synchronises;
     }
 
     // Annuler un rendez-vous

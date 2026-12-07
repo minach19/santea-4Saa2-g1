@@ -25,6 +25,12 @@ public interface UserRepository extends MongoRepository<User, Long> {
     // Rechercher les utilisateurs par role et statut
     List<User> findByRoleAndStatut(Role role, StatutCompte statut);
 
+    // Rechercher les utilisateurs actifs par role, triés par nom et prénom
+    List<User> findByRoleAndStatutOrderByNomAscPrenomAsc(
+            Role role,
+            StatutCompte statut
+    );
+
     // Rechercher par nom ou prenom
     List<User> findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(
             String nom,

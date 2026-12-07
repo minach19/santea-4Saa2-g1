@@ -6,6 +6,28 @@ import { Observable } from 'rxjs';
 import { API_URL } from './api-url';
 import { PlanNutritionnel } from '../models/plan-nutritionnel';
 
+export interface RecipeNutritionFacts {
+  calories: number | null;
+  proteinGrams: number | null;
+  carbohydratesGrams: number | null;
+  fatGrams: number | null;
+}
+
+export interface RecipeSearchResult {
+  id: number;
+  title: string;
+  image: string | null;
+  nutrition: RecipeNutritionFacts;
+}
+
+export interface RecipeDetails extends RecipeSearchResult {
+  readyInMinutes: number | null;
+  servings: number | null;
+  sourceUrl: string | null;
+  summary: string | null;
+  instructions: string | null;
+}
+
 export interface PlanNutritionnelRequest {
   patientId: number;
   nutritionistId: number;
@@ -24,6 +46,20 @@ export class NutritionService {
 
   private http = inject(HttpClient);
   private readonly apiUrl = `${API_URL}/plans`;
+  private readonly recipesApiUrl = `${API_URL}/recipes`;
+
+  searchRecipes(query: string): Observable<RecipeSearchResult[]> {
+    return this.http.get<RecipeSearchResult[]>(
+      `${this.recipesApiUrl}/search`,
+      { params: { query } }
+    );
+  }
+
+  getRecipeDetails(id: number): Observable<RecipeDetails> {
+    return this.http.get<RecipeDetails>(
+      `${this.recipesApiUrl}/${id}`
+    );
+  }
 
   // Récupérer les plans d'un patient
   getByPatient(patientId: number): Observable<PlanNutritionnel[]> {

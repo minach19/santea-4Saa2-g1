@@ -18,7 +18,7 @@ public class CorsConfig {
 
         // Origine de ton frontend Angular
         configuration.setAllowedOrigins(
-                List.of("http://localhost:4200")
+                List.of("http://localhost:4200", "http://localhost:4201")
         );
 
         // Méthodes HTTP autorisées

@@ -3,6 +3,7 @@ package com.santea.appointment.model;
 
 import com.santea.appointment.enums.StatusRendezVous;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "rendezvous")
@@ -19,6 +20,8 @@ public class RendezVous {
     private StatusRendezVous status;
     private String nutritionistId;
     private String googleCalendarEventId;
+    @Transient
+    private boolean googleCalendarSyncFailed;
 
     public RendezVous() {
     }
@@ -94,5 +97,13 @@ public class RendezVous {
 
     public void setGoogleCalendarEventId(String googleCalendarEventId) {
         this.googleCalendarEventId = googleCalendarEventId;
+    }
+
+    public boolean isGoogleCalendarSyncFailed() {
+        return googleCalendarSyncFailed;
+    }
+
+    public void setGoogleCalendarSyncFailed(boolean googleCalendarSyncFailed) {
+        this.googleCalendarSyncFailed = googleCalendarSyncFailed;
     }
 }
