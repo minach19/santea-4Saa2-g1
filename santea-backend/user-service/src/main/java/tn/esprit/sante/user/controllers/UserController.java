@@ -1,6 +1,7 @@
 
 package tn.esprit.sante.user.controllers;
 
+import tn.esprit.sante.user.dto.PaysResponse;
 import tn.esprit.sante.user.dto.StatistiquesUsers;
 import tn.esprit.sante.user.dto.StatutRequest;
 import tn.esprit.sante.user.dto.ProfessionnelOption;
@@ -297,6 +298,22 @@ public class UserController {
                 "permission", permission,
                 "autorise", service.aPermission(id, permission)
         );
+    }
+
+    // ==========================================
+    // API EXTERNES
+    // ==========================================
+
+    @GetMapping(value = "/{id}/avatar", produces = "image/svg+xml")
+    @Operation(summary = "Avatar automatique (API externe DiceBear)")
+    public String avatar(@PathVariable Long id) {
+        return service.avatar(id);
+    }
+
+    @GetMapping("/{id}/pays")
+    @Operation(summary = "Pays d'après le téléphone (API externe REST Countries)")
+    public PaysResponse pays(@PathVariable Long id) {
+        return service.pays(id);
     }
 
     // ==========================================

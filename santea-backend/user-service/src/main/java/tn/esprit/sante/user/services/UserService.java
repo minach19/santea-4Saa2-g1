@@ -2,6 +2,13 @@
 package tn.esprit.sante.user.services;
 
 import tn.esprit.sante.user.clients.AppointmentClient;
+import tn.esprit.sante.user.clients.AvatarClient;
+import tn.esprit.sante.user.clients.CountryClient;
+import tn.esprit.sante.user.clients.EmailVerificationClient;
+import tn.esprit.sante.user.dto.PaysResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import tn.esprit.sante.user.dto.StatistiquesUsers;
 import tn.esprit.sante.user.dto.UserRequest;
 import tn.esprit.sante.user.dto.UserVerification;
@@ -40,13 +47,25 @@ public class UserService {
     private final SequenceGeneratorService sequenceGenerator;
     private final UserEventPublisher publisher;
     private final AppointmentClient appointmentClient;
+    private final EmailVerificationClient emailVerificationClient;
+    private final AvatarClient avatarClient;
+    private final CountryClient countryClient;
+    private final ObjectMapper objectMapper;
 
     public UserService(
             UserRepository userRepository,
             SequenceGeneratorService sequenceGenerator,
             UserEventPublisher publisher,
-            AppointmentClient appointmentClient
+            AppointmentClient appointmentClient,
+            EmailVerificationClient emailVerificationClient,
+            AvatarClient avatarClient,
+            CountryClient countryClient,
+            ObjectMapper objectMapper
     ) {
+        this.emailVerificationClient = emailVerificationClient;
+        this.avatarClient = avatarClient;
+        this.countryClient = countryClient;
+        this.objectMapper = objectMapper;
         this.userRepository = userRepository;
         this.sequenceGenerator = sequenceGenerator;
         this.publisher = publisher;
@@ -63,6 +82,10 @@ public class UserService {
 
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("Email deja utilise : " + email);
+        }
+
+        if (emailJetable(email)) {
+            throw new IllegalArgumentException("Email jetable refuse : " + email);
         }
 
         User u = new User();
@@ -375,6 +398,70 @@ public class UserService {
                 tous.size() - actifs,
                 parRole
         );
+    }
+
+    // ==========================================
+    // API EXTERNES
+    // ==========================================
+
+    public String avatar(Long id) {
+        User u = parId(id);
+        try {
+            return avatarClient.initiales(u.getPrenom() + " " + u.getNom());
+        } catch (FeignException e) {
+            log.warn("DiceBear indisponible : {}", e.getMessage());
+            throw new ServiceIndisponibleException("DiceBear indisponible. Reessayer plus tard.");
+        }
+    }
+
+    public PaysResponse pays(Long id) {
+        User u = parId(id);
+        String telephone = u.getTelephone();
+        if (telephone == null || telephone.isBlank()) {
+            throw new IllegalArgumentException("Telephone vide pour l'utilisateur : " + id);
+        }
+        String numero = telephone.replaceAll("[^+0-9]", "");
+
+        String indicatif = null;
+        JsonNode trouve = null;
+        for (JsonNode pays : chargerPays()) {
+            String racine = pays.path("idd").path("root").asText();
+            for (JsonNode suffixe : pays.path("idd").path("suffixes")) {
+                String candidat = racine + suffixe.asText();
+                // on garde l'indicatif le plus long qui correspond
+                if (!candidat.isEmpty() && numero.startsWith(candidat)
+                        && (indicatif == null || candidat.length() > indicatif.length())) {
+                    indicatif = candidat;
+                    trouve = pays;
+                }
+            }
+        }
+        if (trouve == null) {
+            return new PaysResponse(id, telephone, null, "Inconnu", null);
+        }
+        String nom = trouve.path("translations").path("fra").path("common")
+                .asText(trouve.path("name").path("common").asText());
+        return new PaysResponse(id, telephone, indicatif, nom, trouve.path("flag").asText(null));
+    }
+
+    private JsonNode chargerPays() {
+        try {
+            return objectMapper.readTree(countryClient.tousLesPays());
+        } catch (FeignException | JsonProcessingException e) {
+            log.warn("Source des pays indisponible : {}", e.getMessage());
+            throw new ServiceIndisponibleException("Service des pays indisponible. Reessayer plus tard.");
+        }
+    }
+
+    /** Si Kickbox ne repond pas, on accepte l'email pour ne pas bloquer les inscriptions. */
+    private boolean emailJetable(String email) {
+        try {
+            String domaine = email.substring(email.lastIndexOf('@') + 1);
+            return Boolean.TRUE.equals(emailVerificationClient.verifier(domaine).get("disposable"));
+        } catch (FeignException e) {
+            log.warn("Kickbox indisponible : {}", e.getMessage());
+            return false;
+        }
     }
 
     // ==========================================

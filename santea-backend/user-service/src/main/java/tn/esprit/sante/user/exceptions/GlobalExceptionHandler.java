@@ -48,7 +48,8 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<Map<String, Object>> body(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of(
+        // JSON force : sinon les erreurs de /avatar (image/svg+xml) ne peuvent pas etre ecrites
+        return ResponseEntity.status(status).contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(Map.of(
                 "status", status.value(),
                 "erreur", message == null ? status.getReasonPhrase() : message,
                 "date", LocalDateTime.now().toString()));
