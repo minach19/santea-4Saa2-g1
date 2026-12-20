@@ -1,0 +1,58 @@
+<section class="card adaptation" aria-labelledby="titre-adaptation">
+  <div class="entete">
+    <div>
+      <p class="eyebrow">Communication avec Nutrition</p>
+      <h2 id="titre-adaptation">Adaptation au régime</h2>
+    </div>
+    @if (adaptation(); as a) {
+      <span class="email" [class.ok]="a.emailEnvoye">
+        {{ a.emailEnvoye ? 'Email envoyé au nutritionniste' : 'Email non envoyé' }}
+      </span>
+    }
+  </div>
+
+  @if (chargement()) {
+    <p class="discret">Chargement…</p>
+  } @else if (erreur(); as e) {
+    <p class="discret">{{ e }}</p>
+  } @else if (adaptation(); as a) {
+    <dl>
+      <div class="large">
+        <dt>Plan nutritionnel</dt>
+        <dd>
+          {{ a.titrePlan || 'Plan n° ' + a.planNutritionnelId }}
+          <span class="objectif">— objectif : {{ a.objectifNutritionnel || 'non précisé' }}</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Objectif retenu</dt>
+        <dd>{{ categories[a.categorie] }}</dd>
+      </div>
+      <div>
+        <dt>Intensité conseillée</dt>
+        <dd>{{ intensites[a.intensiteConseillee] }}</dd>
+      </div>
+      <div>
+        <dt>Séances par semaine</dt>
+        <dd>{{ a.seancesParSemaine }}</dd>
+      </div>
+      <div>
+        <dt>Apport du plan</dt>
+        <dd>{{ a.caloriesJournalieres ? a.caloriesJournalieres + ' kcal / jour' : 'non précisé' }}</dd>
+      </div>
+      <div class="large">
+        <dt>Consigne</dt>
+        <dd class="consigne">{{ a.recommandation }}</dd>
+      </div>
+    </dl>
+    <p class="discret">
+      Mise à jour le {{ a.dateAdaptation | date: 'dd/MM/yyyy à HH:mm' }} ({{ origines[a.origine] }}).
+      Les séances planifiées ne sont pas modifiées.
+    </p>
+  } @else {
+    <p class="discret">
+      Le patient n'a pas encore de plan nutritionnel pris en compte. Dès que le nutritionniste en crée
+      ou en modifie un, ce programme est adapté automatiquement et le nutritionniste reçoit un email.
+    </p>
+  }
+</section>

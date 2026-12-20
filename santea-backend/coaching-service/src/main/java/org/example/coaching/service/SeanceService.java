@@ -1,0 +1,96 @@
+package org.example.coaching.service;
+
+import lombok.RequiredArgsConstructor;
+import org.example.coaching.dto.SeanceRequest;
+import org.example.coaching.dto.SeanceResponse;
+import org.example.coaching.dto.SeanceStatutRequest;
+import org.example.coaching.entity.ProgrammeSportif;
+import org.example.coaching.entity.Seance;
+import org.example.coaching.exception.ProgrammeNotFoundException;
+import org.example.coaching.exception.RegleMetierException;
+import org.example.coaching.exception.SeanceNotFoundException;
+import org.example.coaching.mapper.SeanceMapper;
+import org.example.coaching.repository.ProgrammeRepository;
+import org.example.coaching.repository.SeanceRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Operations metier sur les seances. Une seance appartient toujours a un programme existant
+ * et doit etre prevue dans la periode de ce programme.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class SeanceService {
+
+    private final SeanceRepository seanceRepository;
+    private final ProgrammeRepository programmeRepository;
+
+    /** Cree une seance dans le programme indique ; 404 si ce programme n'existe pas. */
+    public SeanceResponse creer(Long programmeId, SeanceRequest request) {
+        ProgrammeSportif programme = programmeRepository.findById(programmeId)
+                .orElseThrow(() -> new ProgrammeNotFoundException(programmeId));
+        verifierPeriode(programme, request);
+        Seance seance = SeanceMapper.toEntity(request);
+        programme.addSeance(seance);
+        return SeanceMapper.toResponse(seanceRepository.save(seance));
+    }
+
+    @Transactional(readOnly = true)
+    public List<SeanceResponse> listerToutes() {
+        return seanceRepository.findAll().stream()
+                .map(SeanceMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public SeanceResponse trouverParId(Long id) {
+        return SeanceMapper.toResponse(chercher(id));
+    }
+
+    /** Modifie la seance ; le programme de rattachement ne change pas. */
+    public SeanceResponse modifier(Long id, SeanceRequest request) {
+        Seance seance = chercher(id);
+        verifierPeriode(seance.getProgramme(), request);
+        SeanceMapper.updateEntity(seance, request);
+        return SeanceMapper.toResponse(seanceRepository.save(seance));
+    }
+
+    /** Change uniquement le statut (PLANIFIEE, REALISEE, ANNULEE). */
+    public SeanceResponse modifierStatut(Long id, SeanceStatutRequest request) {
+        Seance seance = chercher(id);
+        seance.setStatut(request.statut());
+        return SeanceMapper.toResponse(seanceRepository.save(seance));
+    }
+
+    /** Supprime la seance en la retirant aussi de la liste de son programme. */
+    public void supprimer(Long id) {
+        Seance seance = chercher(id);
+        seance.getProgramme().removeSeance(seance);
+        seanceRepository.delete(seance);
+    }
+
+    private Seance chercher(Long id) {
+        return seanceRepository.findById(id)
+                .orElseThrow(() -> new SeanceNotFoundException(id));
+    }
+
+    /** 400 si la seance est prevue avant le debut ou apres la fin du programme. */
+    private void verifierPeriode(ProgrammeSportif programme, SeanceRequest request) {
+        LocalDate jour = request.datePrevue().toLocalDate();
+        if (!estDansLaPeriode(jour, programme.getDateDebut(), programme.getDateFin())) {
+            throw new RegleMetierException("datePrevue (" + jour + ") doit etre comprise dans la periode du programme : du "
+                    + programme.getDateDebut()
+                    + (programme.getDateFin() != null ? " au " + programme.getDateFin() : " (sans date de fin)"));
+        }
+    }
+
+    /** Vrai si jour est dans [debut, fin] ; fin absente = periode ouverte. */
+    static boolean estDansLaPeriode(LocalDate jour, LocalDate debut, LocalDate fin) {
+        return !jour.isBefore(debut) && (fin == null || !jour.isAfter(fin));
+    }
+}

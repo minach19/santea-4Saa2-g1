@@ -1,0 +1,9 @@
+/* Tests de l'espace Coach seuls : ng test --ts-config=src/app/features/coach/tsconfig.spec.json --include="src/app/features/coach/**" */
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../../../out-tsc/spec-coach",
+    "types": ["vitest/globals"]
+  },
+  "include": ["../../../**/*.d.ts", "./**/*.spec.ts"]
+}
