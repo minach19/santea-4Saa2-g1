@@ -17,6 +17,7 @@ public record SeanceResponse(
         LocalDateTime datePrevue,
         Integer duree,
         IntensiteSeance intensite,
-        StatutSeance statut
+        StatutSeance statut,
+        Integer rpe
 ) {
 }

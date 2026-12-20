@@ -12,6 +12,8 @@ import org.example.coaching.controller.ObjectifSportifController;
 import org.example.coaching.controller.PlanNutritionnelController;
 import org.example.coaching.controller.ProgrammeController;
 import org.example.coaching.controller.SeanceController;
+import org.example.coaching.controller.SuiviProgrammeController;
+import org.example.coaching.dto.GenerationSeancesResponse;
 import org.example.coaching.dto.ProgrammeResponse;
 import org.example.coaching.dto.SeanceResponse;
 import org.example.coaching.entity.IntensiteSeance;
@@ -21,6 +23,7 @@ import org.example.coaching.entity.StatutSeance;
 import org.example.coaching.service.PlanNutritionnelService;
 import org.example.coaching.service.ProgrammeService;
 import org.example.coaching.service.SeanceService;
+import org.example.coaching.service.SuiviProgrammeService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,7 +71,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * signature, expiration (exp, nbf) et emetteur (iss). Aucune base, aucun Keycloak.
  */
 @WebMvcTest(controllers = {ProgrammeController.class, SeanceController.class, PlanNutritionnelController.class,
-        ObjectifSportifController.class})
+        ObjectifSportifController.class, SuiviProgrammeController.class})
 @Import({SecurityConfig.class, SecurityConfigTest.DecodeurDeTest.class})
 class SecurityConfigTest {
 
@@ -94,11 +97,13 @@ class SecurityConfigTest {
     private SeanceService seances;
     @MockitoBean
     private PlanNutritionnelService plans;
+    @MockitoBean
+    private SuiviProgrammeService suivi;
 
     private static final ProgrammeResponse PROGRAMME = new ProgrammeResponse(66L, 7L, 4L, "TEST", null, "x",
             NiveauProgramme.DEBUTANT, LocalDate.of(2026, 12, 1), null, 4, StatutProgramme.EN_PREPARATION);
     private static final SeanceResponse SEANCE = new SeanceResponse(5L, 66L, "TEST", null,
-            LocalDateTime.of(2026, 12, 15, 18, 30), 45, IntensiteSeance.MODEREE, StatutSeance.PLANIFIEE);
+            LocalDateTime.of(2026, 12, 15, 18, 30), 45, IntensiteSeance.MODEREE, StatutSeance.PLANIFIEE, null);
     private static final String CORPS_PROGRAMME = """
             {"patientId":7,"coachId":4,"titre":"TEST","objectifSportif":"x","niveau":"DEBUTANT",
              "dateDebut":"2026-12-01","dureeSemaines":4}""";
@@ -122,6 +127,8 @@ class SecurityConfigTest {
         given(seances.modifier(anyLong(), any())).willReturn(SEANCE);
         given(seances.modifierStatut(anyLong(), any())).willReturn(SEANCE);
         given(seances.listerToutes()).willReturn(List.of(SEANCE));
+        given(suivi.genererSeances(anyLong())).willReturn(new GenerationSeancesResponse(66L, 1, 0, 3,
+                IntensiteSeance.MODEREE, "test", List.of(SEANCE)));
     }
 
     // ---------- jetons ----------
@@ -165,7 +172,11 @@ class SecurityConfigTest {
                 get("/api/coaching/seances/5"),
                 put("/api/coaching/seances/5").contentType(MediaType.APPLICATION_JSON).content(CORPS_SEANCE),
                 patch("/api/coaching/seances/5/statut").contentType(MediaType.APPLICATION_JSON).content("{\"statut\":\"REALISEE\"}"),
-                delete("/api/coaching/seances/5"));
+                delete("/api/coaching/seances/5"),
+                post("/api/coaching/programmes/66/generer-seances"),
+                get("/api/coaching/programmes/66/statistiques"),
+                get("/api/coaching/programmes/66/charge"),
+                get("/api/coaching/programmes/66/ajustements"));
     }
 
     // ---------- 401 ----------
@@ -177,7 +188,7 @@ class SecurityConfigTest {
             assertThat(res.getResponse().getStatus()).as(r.toString()).isEqualTo(401);
             assertThat(res.getResponse().getHeader(HttpHeaders.WWW_AUTHENTICATE)).isEqualTo("Bearer");
         }
-        verifyNoInteractions(programmes, seances, plans);
+        verifyNoInteractions(programmes, seances, plans, suivi);
     }
 
     @Test
@@ -226,7 +237,7 @@ class SecurityConfigTest {
         }
         MvcResult res = appel(get("/api/coaching/programmes"), jeton);
         assertThat(res.getResponse().getContentAsString()).contains("\"status\":403", "Acces refuse").doesNotContain(role);
-        verifyNoInteractions(programmes, seances, plans);
+        verifyNoInteractions(programmes, seances, plans, suivi);
     }
 
     @Test
@@ -244,7 +255,7 @@ class SecurityConfigTest {
     @ValueSource(strings = {"COACH", "ADMIN"})
     void coachEtAdminAutorisesSurToutLeCrud(String role) throws Exception {
         String jeton = jetonRoles("offline_access", role, "uma_authorization");
-        int[] attendus = {200, 200, 200, 200, 201, 200, 204, 200, 201, 200, 200, 200, 200, 204};
+        int[] attendus = {200, 200, 200, 200, 201, 200, 204, 200, 201, 200, 200, 200, 200, 204, 201, 200, 200, 200};
         List<MockHttpServletRequestBuilder> routes = toutesLesRoutes();
         for (int i = 0; i < routes.size(); i++) {
             assertThat(appel(routes.get(i), jeton).getResponse().getStatus()).as(role + " " + routes.get(i)).isEqualTo(attendus[i]);

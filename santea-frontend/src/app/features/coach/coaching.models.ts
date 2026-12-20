@@ -78,11 +78,14 @@ export interface SeanceResponse {
   duree: number;
   intensite: IntensiteSeance;
   statut: StatutSeance;
+  /** Effort ressenti (RPE 1 à 10), noté quand la séance est réalisée. */
+  rpe?: number | null;
 }
 
-/** Corps de PATCH /seances/{id}/statut. */
+/** Corps de PATCH /seances/{id}/statut. `rpe` (1 à 10) seulement pour une séance REALISEE. */
 export interface SeanceStatutRequest {
   statut: StatutSeance;
+  rpe?: number | null;
 }
 
 export const CATEGORIES_REGIME = ['PERTE_DE_POIDS', 'PRISE_DE_MASSE', 'SANTE_METABOLIQUE', 'EQUILIBRE'] as const;
@@ -107,3 +110,77 @@ export interface AdaptationRegimeResponse {
   emailEnvoye: boolean;
 }
 
+
+// ---------- Fonctions métier avancées ----------
+
+/** Résultat de POST /programmes/{id}/generer-seances. */
+export interface GenerationSeancesResponse {
+  programmeId: number;
+  seancesCreees: number;
+  joursDejaOccupes: number;
+  seancesParSemaine: number;
+  intensite: IntensiteSeance;
+  source: string;
+  seances: SeanceResponse[];
+}
+
+export const ETATS_PROGRESSION = [
+  'NON_COMMENCE',
+  'SANS_SEANCE',
+  'EN_AVANCE',
+  'DANS_LES_TEMPS',
+  'EN_RETARD',
+] as const;
+export type EtatProgression = (typeof ETATS_PROGRESSION)[number];
+
+/** GET /programmes/{id}/statistiques. Les pourcentages sont des entiers de 0 à 100. */
+export interface StatistiquesProgrammeResponse {
+  programmeId: number;
+  totalSeances: number;
+  realisees: number;
+  manquees: number;
+  annulees: number;
+  aVenir: number;
+  tauxRealisation: number | null;
+  minutesRealisees: number;
+  minutesPrevues: number;
+  avancementTemps: number;
+  avancementReel: number;
+  etat: EtatProgression;
+  message: string;
+  rpeMoyen: number | null;
+}
+
+export type AlerteCharge = 'NORMALE' | 'SURENTRAINEMENT' | 'BAISSE_ACTIVITE';
+
+export interface SemaineCharge {
+  numero: number;
+  debut: DateIso;
+  fin: DateIso;
+  chargePrevue: number;
+  chargeRealisee: number;
+  /** Évolution en % par rapport à la semaine précédente ; null sans base de comparaison. */
+  variation: number | null;
+  alerte: AlerteCharge | null;
+  enCours: boolean;
+}
+
+/** GET /programmes/{id}/charge. Charge = durée (min) × intensité (faible 1, modérée 2, élevée 3). */
+export interface ChargeEntrainementResponse {
+  programmeId: number;
+  semaines: SemaineCharge[];
+  alerte: AlerteCharge | null;
+  semaineAlerte: number | null;
+  message: string;
+}
+
+/** GET /programmes/{id}/ajustements : ajustements automatiques selon l'effort ressenti. */
+export interface AjustementIntensiteResponse {
+  id: number;
+  dateAjustement: DateHeureIso;
+  sens: 'BAISSE' | 'HAUSSE';
+  rpePrecedent: number;
+  rpeDernier: number;
+  seancesModifiees: number;
+  motif: string;
+}

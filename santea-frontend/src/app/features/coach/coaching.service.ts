@@ -6,12 +6,16 @@ import { API_URL } from '../../core/services/api-url';
 import { versCoachingError } from './coaching-error';
 import {
   AdaptationRegimeResponse,
+  AjustementIntensiteResponse,
+  ChargeEntrainementResponse,
+  GenerationSeancesResponse,
   ProgrammeDetailResponse,
   ProgrammeRequest,
   ProgrammeResponse,
   SeanceRequest,
   SeanceResponse,
   SeanceStatutRequest,
+  StatistiquesProgrammeResponse,
   StatutSeance,
 } from './coaching.models';
 
@@ -68,6 +72,40 @@ export class CoachingService {
     );
   }
 
+  // ---------- Fonctions métier avancées ----------
+
+  /** Génère les séances du programme d'après l'adaptation au régime (ou le niveau). */
+  genererSeances(programmeId: number): Observable<GenerationSeancesResponse> {
+    return this.gerer(
+      this.http.post<GenerationSeancesResponse>(
+        `${this.programmesUrl}/${programmeId}/generer-seances`,
+        null,
+      ),
+    );
+  }
+
+  statistiques(programmeId: number): Observable<StatistiquesProgrammeResponse> {
+    return this.gerer(
+      this.http.get<StatistiquesProgrammeResponse>(
+        `${this.programmesUrl}/${programmeId}/statistiques`,
+      ),
+    );
+  }
+
+  charge(programmeId: number): Observable<ChargeEntrainementResponse> {
+    return this.gerer(
+      this.http.get<ChargeEntrainementResponse>(`${this.programmesUrl}/${programmeId}/charge`),
+    );
+  }
+
+  ajustements(programmeId: number): Observable<AjustementIntensiteResponse[]> {
+    return this.gerer(
+      this.http.get<AjustementIntensiteResponse[]>(
+        `${this.programmesUrl}/${programmeId}/ajustements`,
+      ),
+    );
+  }
+
   // ---------- Séances ----------
 
   listerSeances(): Observable<SeanceResponse[]> {
@@ -88,8 +126,13 @@ export class CoachingService {
     return this.gerer(this.http.put<SeanceResponse>(`${this.seancesUrl}/${id}`, seance));
   }
 
-  modifierStatutSeance(id: number, statut: StatutSeance): Observable<SeanceResponse> {
-    const corps: SeanceStatutRequest = { statut };
+  /** `rpe` (effort ressenti 1 à 10) seulement quand la séance passe en REALISEE. */
+  modifierStatutSeance(
+    id: number,
+    statut: StatutSeance,
+    rpe?: number | null,
+  ): Observable<SeanceResponse> {
+    const corps: SeanceStatutRequest = rpe == null ? { statut } : { statut, rpe };
     return this.gerer(this.http.patch<SeanceResponse>(`${this.seancesUrl}/${id}/statut`, corps));
   }
 

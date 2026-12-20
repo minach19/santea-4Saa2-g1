@@ -89,3 +89,19 @@ h3 {
     gap: 10px;
   }
 }
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rpe {
+  background: #e6f4ec;
+  color: #23633f;
+}
+
+.rpe-eleve {
+  background: #fdeaea;
+  color: #a12f2f;
+}

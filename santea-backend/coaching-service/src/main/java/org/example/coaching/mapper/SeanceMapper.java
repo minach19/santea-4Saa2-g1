@@ -30,6 +30,9 @@ public final class SeanceMapper {
         seance.setIntensite(request.intensite());
         if (request.statut() != null) {
             seance.setStatut(request.statut());
+            if (request.statut() != StatutSeance.REALISEE) {
+                seance.setRpe(null);
+            }
         }
     }
 
@@ -42,7 +45,8 @@ public final class SeanceMapper {
                 seance.getDatePrevue(),
                 seance.getDuree(),
                 seance.getIntensite(),
-                seance.getStatut()
+                seance.getStatut(),
+                seance.getRpe()
         );
     }
 }

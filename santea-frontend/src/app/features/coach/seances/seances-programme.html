@@ -4,15 +4,27 @@
       <p class="eyebrow">Suivi du programme</p>
       <h2 id="titre-seances">Séances ({{ seances().length }})</h2>
     </div>
-    <button
-      type="button"
-      id="ajouter-seance"
-      class="bouton bouton-principal"
-      [disabled]="edition() === 'nouvelle' || enregistrement()"
-      (click)="edition.set('nouvelle')"
-    >
-      Ajouter une séance
-    </button>
+    <div class="boutons">
+      <button
+        type="button"
+        id="generer-planning"
+        class="bouton"
+        [disabled]="!generationPossible() || generation()"
+        [attr.title]="generationPossible() ? null : 'Programme terminé ou annulé'"
+        (click)="confirmationGeneration.set(true)"
+      >
+        Générer le planning
+      </button>
+      <button
+        type="button"
+        id="ajouter-seance"
+        class="bouton bouton-principal"
+        [disabled]="edition() === 'nouvelle' || enregistrement()"
+        (click)="edition.set('nouvelle')"
+      >
+        Ajouter une séance
+      </button>
+    </div>
   </div>
 
   @if (edition() === 'nouvelle') {
@@ -30,7 +42,7 @@
     @if (edition() !== 'nouvelle') {
       <div class="card etat">
         <h2>Aucune séance pour le moment</h2>
-        <p>Ajoutez une première séance à ce programme.</p>
+        <p>Ajoutez une première séance, ou générez le planning automatiquement.</p>
       </div>
     }
   } @else {
@@ -59,6 +71,11 @@
                 <div class="badges">
                   <span class="badge">{{ seance.duree }} min</span>
                   <span class="badge">Intensité {{ intensites[seance.intensite] }}</span>
+                  @if (seance.rpe) {
+                    <span class="badge rpe" [class.rpe-eleve]="seance.rpe >= 8">
+                      Ressenti {{ seance.rpe }}/10
+                    </span>
+                  }
                 </div>
               </div>
               <div class="cote">
@@ -117,5 +134,27 @@
     [enCours]="suppression()"
     (confirmer)="confirmerSuppression()"
     (annuler)="aSupprimer.set(null)"
+  />
+}
+
+@if (evaluation(); as ev) {
+  <app-evaluation-seance
+    [titre]="ev.seance.titre"
+    [enCours]="statutsEnCours().has(ev.seance.id)"
+    (valider)="validerEvaluation($event)"
+    (annuler)="annulerEvaluation()"
+  />
+}
+
+@if (confirmationGeneration()) {
+  <app-confirm-dialog
+    titre="Générer le planning automatiquement ?"
+    message="Coaching crée les séances d'aujourd'hui (ou du début du programme) jusqu'à sa fin, d'après l'adaptation au régime du patient, ou d'après le niveau s'il n'a pas de plan nutritionnel. Les jours qui ont déjà une séance ne sont pas modifiés, et le dimanche reste un jour de repos."
+    action="Générer"
+    actionEnCours="Génération…"
+    [danger]="false"
+    [enCours]="generation()"
+    (confirmer)="genererPlanning()"
+    (annuler)="confirmationGeneration.set(false)"
   />
 }

@@ -55,6 +55,13 @@ public class Seance {
     @Column(nullable = false, length = 20)
     private StatutSeance statut = StatutSeance.PLANIFIEE;
 
+    /**
+     * Effort ressenti par le patient (echelle RPE de 1 a 10), note quand la seance est realisee.
+     * Null tant que la seance n'est pas realisee ou si le ressenti n'a pas ete note.
+     */
+    @Column
+    private Integer rpe;
+
     /** Cote proprietaire de la relation : colonne programme_id (cle etrangere). */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "programme_id", nullable = false)

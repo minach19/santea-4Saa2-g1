@@ -6,6 +6,7 @@ import org.example.coaching.dto.SeanceResponse;
 import org.example.coaching.dto.SeanceStatutRequest;
 import org.example.coaching.entity.ProgrammeSportif;
 import org.example.coaching.entity.Seance;
+import org.example.coaching.entity.StatutSeance;
 import org.example.coaching.exception.ProgrammeNotFoundException;
 import org.example.coaching.exception.RegleMetierException;
 import org.example.coaching.exception.SeanceNotFoundException;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -29,6 +31,7 @@ public class SeanceService {
 
     private final SeanceRepository seanceRepository;
     private final ProgrammeRepository programmeRepository;
+    private final AjustementRpeService ajustementRpeService;
 
     /** Cree une seance dans le programme indique ; 404 si ce programme n'existe pas. */
     public SeanceResponse creer(Long programmeId, SeanceRequest request) {
@@ -60,11 +63,23 @@ public class SeanceService {
         return SeanceMapper.toResponse(seanceRepository.save(seance));
     }
 
-    /** Change uniquement le statut (PLANIFIEE, REALISEE, ANNULEE). */
+    /**
+     * Change le statut (PLANIFIEE, REALISEE, ANNULEE). Pour une seance REALISEE, l'effort ressenti (RPE 1-10)
+     * peut etre note : il peut declencher l'ajustement de l'intensite des seances a venir.
+     * 400 si un RPE est donne pour une seance qui n'est pas realisee.
+     */
     public SeanceResponse modifierStatut(Long id, SeanceStatutRequest request) {
         Seance seance = chercher(id);
+        if (request.rpe() != null && request.statut() != StatutSeance.REALISEE) {
+            throw new RegleMetierException("rpe (effort ressenti) ne peut etre note que pour une seance REALISEE");
+        }
         seance.setStatut(request.statut());
-        return SeanceMapper.toResponse(seanceRepository.save(seance));
+        seance.setRpe(request.statut() == StatutSeance.REALISEE ? request.rpe() : null);
+        Seance enregistree = seanceRepository.save(seance);
+        if (enregistree.getRpe() != null) {
+            ajustementRpeService.apresEvaluation(enregistree, LocalDateTime.now());
+        }
+        return SeanceMapper.toResponse(enregistree);
     }
 
     /** Supprime la seance en la retirant aussi de la liste de son programme. */

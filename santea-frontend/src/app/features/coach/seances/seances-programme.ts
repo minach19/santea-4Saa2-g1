@@ -24,12 +24,13 @@ import { ConfirmDialog } from '../shared/confirm-dialog';
 import { dateFr, heureFr } from '../shared/dates';
 import { focusApresRendu } from '../shared/focus';
 import { NotificationService } from '../shared/notification.service';
+import { EvaluationSeance } from './evaluation-seance';
 import { SeanceFormulaire } from './seance-formulaire';
 
 /** Séances d'un programme, dans la page détail : liste, formulaire, statut et suppression. */
 @Component({
   selector: 'app-seances-programme',
-  imports: [ConfirmDialog, SeanceFormulaire],
+  imports: [ConfirmDialog, EvaluationSeance, SeanceFormulaire],
   templateUrl: './seances-programme.html',
   styleUrl: './seances-programme.css',
 })
@@ -62,6 +63,14 @@ export class SeancesProgramme {
   readonly statutsEnCours = signal<ReadonlySet<number>>(new Set());
   readonly aSupprimer = signal<SeanceResponse | null>(null);
   readonly suppression = signal(false);
+  /** Séance qui passe en « Réalisée » : fenêtre de l'effort ressenti (RPE). */
+  readonly evaluation = signal<{ seance: SeanceResponse; liste: HTMLSelectElement } | null>(null);
+  /** Génération automatique du planning. */
+  readonly confirmationGeneration = signal(false);
+  readonly generation = signal(false);
+  readonly generationPossible = computed(
+    () => this.programme().statut !== 'TERMINE' && this.programme().statut !== 'ANNULE',
+  );
 
   surEnregistrement(seance: SeanceResponse, creation: boolean): void {
     const action = creation ? 'ajoutée' : 'modifiée';
@@ -91,13 +100,73 @@ export class SeancesProgramme {
   changerStatut(seance: SeanceResponse, liste: HTMLSelectElement): void {
     const statut = liste.value as StatutSeance;
     if (statut === seance.statut || this.statutsEnCours().has(seance.id)) return;
+    if (statut === 'REALISEE') {
+      // L'effort ressenti est demandé avant l'enregistrement.
+      this.evaluation.set({ seance, liste });
+      return;
+    }
+    this.envoyerStatut(seance, statut, liste, null);
+  }
+
+  /** Fenêtre RPE : note choisie (ou null pour « Sans noter »). */
+  validerEvaluation(rpe: number | null): void {
+    const evaluation = this.evaluation();
+    if (evaluation === null) return;
+    this.envoyerStatut(evaluation.seance, 'REALISEE', evaluation.liste, rpe);
+  }
+
+  annulerEvaluation(): void {
+    const evaluation = this.evaluation();
+    if (evaluation === null || this.statutsEnCours().has(evaluation.seance.id)) return;
+    evaluation.liste.value = evaluation.seance.statut;
+    this.evaluation.set(null);
+  }
+
+  genererPlanning(): void {
+    if (this.generation()) return;
+    this.generation.set(true);
+    this.coaching.genererSeances(this.programme().id).subscribe({
+      next: (r) => {
+        if (this.destroyRef.destroyed) return;
+        this.generation.set(false);
+        this.confirmationGeneration.set(false);
+        if (r.seancesCreees === 0) {
+          this.notifications.succes(
+            'Aucune séance ajoutée : tous les jours prévus ont déjà une séance.',
+          );
+        } else {
+          this.notifications.succes(
+            `${r.seancesCreees} séance${r.seancesCreees > 1 ? 's' : ''} générée${r.seancesCreees > 1 ? 's' : ''} : ` +
+              `${r.seancesParSemaine} par semaine, intensité ${LIBELLES_INTENSITE[r.intensite]}, d'après ${r.source}.` +
+              (r.joursDejaOccupes > 0 ? ` ${r.joursDejaOccupes} jour(s) déjà occupé(s) conservé(s).` : ''),
+          );
+        }
+        this.actualiser.emit();
+      },
+      error: (e: unknown) => {
+        if (this.destroyRef.destroyed) return;
+        this.generation.set(false);
+        this.confirmationGeneration.set(false);
+        this.notifications.erreur(versCoachingError(e).message);
+      },
+    });
+  }
+
+  private envoyerStatut(
+    seance: SeanceResponse,
+    statut: StatutSeance,
+    liste: HTMLSelectElement,
+    rpe: number | null,
+  ): void {
     this.marquerStatut(seance.id, true);
-    this.coaching.modifierStatutSeance(seance.id, statut).subscribe({
+    this.coaching.modifierStatutSeance(seance.id, statut, rpe).subscribe({
       next: () => {
         if (this.destroyRef.destroyed) return; // page quittée entre-temps
         this.marquerStatut(seance.id, false);
+        this.evaluation.set(null);
         this.notifications.succes(
-          `Séance « ${seance.titre} » : statut « ${LIBELLES_STATUT_SEANCE[statut]} » enregistré.`,
+          `Séance « ${seance.titre} » : statut « ${LIBELLES_STATUT_SEANCE[statut]} » enregistré` +
+            (rpe === null ? '.' : `, effort ressenti ${rpe}/10.`),
         );
         this.actualiser.emit();
       },
@@ -105,6 +174,7 @@ export class SeancesProgramme {
         if (this.destroyRef.destroyed) return;
         const erreur = versCoachingError(e);
         this.marquerStatut(seance.id, false);
+        this.evaluation.set(null);
         liste.value = seance.statut; // le changement n'a pas eu lieu
         this.notifications.erreur(erreur.message);
         if (erreur.type === 'introuvable') this.actualiser.emit();

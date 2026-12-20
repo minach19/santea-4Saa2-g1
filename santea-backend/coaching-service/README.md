@@ -107,9 +107,10 @@ Le frontend collectif ajoute le jeton automatiquement (intercepteur Angular).
 .\mvnw.cmd test "-Dtest=!CoachingApplicationTests"
 ```
 
-126 tests sans base de données ni broker : sécurité (vrais jetons signés : 401, 403, CRUD autorisé), RabbitMQ
+176 tests sans base de données ni broker : sécurité (vrais jetons signés : 401, 403, CRUD autorisé), RabbitMQ
 (contrat JSON, publication, réception, DLQ, pannes), service des programmes, calcul de la durée, règle
-d'adaptation au régime, email au nutritionniste et service d'adaptation.
+d'adaptation au régime, email au nutritionniste, service d'adaptation, génération du planning, statistiques,
+charge d'entraînement et ajustement selon le ressenti (RPE).
 Le test `contextLoads` (`CoachingApplicationTests`) démarre toute l'application : il a besoin de MySQL et de
 `COACHING_DB_PASSWORD` ; à lancer seulement sur une base de test.
 Pour compiler sans base : `.\mvnw.cmd -DskipTests package`.
@@ -126,13 +127,17 @@ Via la Gateway sur `http://localhost:8089`, ou directement sur `http://localhost
 | GET | `/api/coaching/programmes/{id}/details` | Consulter avec ses séances |
 | GET | `/api/coaching/programmes/{id}/plans-nutritionnels` | Plans nutritionnels du patient (lus dans Nutrition) |
 | GET | `/api/coaching/programmes/{id}/adaptation-regime` | Adaptation au régime (200, ou 204 si aucune) |
+| POST | `/api/coaching/programmes/{id}/generer-seances` | Générer le planning (201, ou 200 si rien à ajouter) |
+| GET | `/api/coaching/programmes/{id}/statistiques` | Progression du programme |
+| GET | `/api/coaching/programmes/{id}/charge` | Charge d'entraînement par semaine et alerte |
+| GET | `/api/coaching/programmes/{id}/ajustements` | Ajustements automatiques selon le ressenti |
 | PUT | `/api/coaching/programmes/{id}` | Modifier |
 | DELETE | `/api/coaching/programmes/{id}` | Supprimer, avec ses séances |
 | POST | `/api/coaching/programmes/{id}/seances` | Ajouter une séance |
 | GET | `/api/coaching/seances` | Lister les séances |
 | GET | `/api/coaching/seances/{id}` | Consulter une séance |
 | PUT | `/api/coaching/seances/{id}` | Modifier une séance |
-| PATCH | `/api/coaching/seances/{id}/statut` | Changer le statut |
+| PATCH | `/api/coaching/seances/{id}/statut` | Changer le statut (`{"statut":"REALISEE","rpe":8}`) |
 | DELETE | `/api/coaching/seances/{id}` | Supprimer une séance |
 
 | Champ | Valeurs |
@@ -210,6 +215,15 @@ Règle (`RegleAdaptation`), d'après l'objectif nutritionnel :
 L'adaptation est enregistrée dans la table `adaptation_regime` (une par programme) et affichée dans le détail du
 programme de l'espace coach. Les séances déjà planifiées ne sont pas modifiées. Sans Nutrition, User ou serveur
 mail, le CRUD continue de fonctionner : l'événement va en DLQ ou l'email est simplement marqué « non envoyé ».
+
+## Fonctions métier avancées
+
+| Fonction | Règles |
+|---|---|
+| **Génération automatique des séances** (`PlanificateurSeances`) | D'aujourd'hui (ou du début) à la fin du programme ; rythme et intensité de l'adaptation au régime, sinon du niveau (débutant 3 × faible, intermédiaire 4 × modérée, avancé 5 × élevée) ; au plus 6 par semaine, dimanche au repos ; durée 30/45/60 min selon l'intensité ; jamais deux séances élevées deux jours de suite ; un jour qui a déjà une séance n'est pas touché ; refusée pour un programme terminé ou annulé. |
+| **Statistiques de progression** (`CalculSuivi`) | Réalisées, manquées (planifiées dont la date est passée), à venir, annulées ; taux de réalisation ; minutes ; avancement dans le temps comparé à l'avancement réel → `EN_RETARD` / `EN_AVANCE` au-delà de 15 points d'écart ; ressenti moyen. |
+| **Charge d'entraînement** (`CalculSuivi`) | Charge d'une séance = durée × intensité (1, 2, 3), par semaine du programme ; alerte `SURENTRAINEMENT` si la charge prévue augmente de plus de 20 % d'une semaine à l'autre, `BAISSE_ACTIVITE` si elle baisse de plus de 40 % (semaine commencée et complète). |
+| **Ajustement selon le ressenti (RPE)** (`RegleAjustementRpe`, `AjustementRpeService`) | Quand une séance passe en `REALISEE`, le coach note l'effort ressenti de 1 à 10. Deux RPE ≥ 8 d'affilée : intensité des séances planifiées à venir baissée d'un niveau ; deux RPE ≤ 4 : augmentée d'un niveau, sans dépasser l'intensité conseillée par l'adaptation au régime. Chaque ajustement est enregistré (table `ajustement_intensite`) ; le suivant ne regarde que les séances évaluées après lui. |
 
 ## Intégration dans le dépôt d'équipe
 

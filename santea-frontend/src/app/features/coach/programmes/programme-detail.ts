@@ -15,10 +15,19 @@ import { NotificationService } from '../shared/notification.service';
 import { SeancesProgramme } from '../seances/seances-programme';
 import { adresseProgrammeInvalide } from './adresse-invalide';
 import { AdaptationRegime } from './adaptation-regime';
+import { SuiviProgramme } from './suivi-programme';
 
 @Component({
   selector: 'app-programme-detail',
-  imports: [AdaptationRegime, ConfirmDialog, DatePipe, ErreurChargement, RouterLink, SeancesProgramme],
+  imports: [
+    AdaptationRegime,
+    ConfirmDialog,
+    DatePipe,
+    ErreurChargement,
+    RouterLink,
+    SeancesProgramme,
+    SuiviProgramme,
+  ],
   templateUrl: './programme-detail.html',
   styleUrl: './programme-detail.css',
 })

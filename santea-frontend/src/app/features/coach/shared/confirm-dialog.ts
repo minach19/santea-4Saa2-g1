@@ -32,11 +32,13 @@ import {
         </button>
         <button
           type="button"
-          class="bouton bouton-danger-plein"
+          class="bouton"
+          [class.bouton-danger-plein]="danger()"
+          [class.bouton-principal]="!danger()"
           [disabled]="enCours()"
           (click)="confirmer.emit()"
         >
-          {{ enCours() ? 'Suppression…' : 'Supprimer' }}
+          {{ enCours() ? actionEnCours() : action() }}
         </button>
       </div>
     </dialog>
@@ -70,6 +72,10 @@ export class ConfirmDialog implements AfterViewInit, OnDestroy {
   readonly titre = input.required<string>();
   readonly message = input.required<string>();
   readonly enCours = input(false);
+  /** Bouton de confirmation : « Supprimer » (rouge) par défaut. */
+  readonly action = input('Supprimer');
+  readonly actionEnCours = input('Suppression…');
+  readonly danger = input(true);
   readonly confirmer = output<void>();
   readonly annuler = output<void>();
 
