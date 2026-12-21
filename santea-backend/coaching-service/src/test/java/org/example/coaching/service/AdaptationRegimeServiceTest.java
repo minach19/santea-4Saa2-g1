@@ -154,4 +154,40 @@ class AdaptationRegimeServiceTest {
         service.adapterProgramme(70L, 7L, AdaptationRegimeService.Origine.PROGRAMME_MODIFIE);
         verifyNoInteractions(adaptations, email);
     }
+
+    // ---------- premier appel a Nutrition apres le demarrage : nouvelles tentatives ----------
+
+    private static FeignException delaiDepasse() {
+        Request requete = Request.create(Request.HttpMethod.GET, "/api/plans/patient/7", new HashMap<>(),
+                null, StandardCharsets.UTF_8, null);
+        return new FeignException.ServiceUnavailable("Read timed out", requete, null, null);
+    }
+
+    @Test
+    void nutritionLenteAuPremierAppelLeProgrammeEstQuandMemeAdapte() {
+        service.attentesMs = new long[]{0, 0, 0};
+        ProgrammeSportif p = programme(70L, StatutProgramme.EN_COURS);
+        given(nutrition.plansDuPatient(7L, null))
+                .willThrow(delaiDepasse())
+                .willReturn(List.of(plan(11L, "ACTIF", LocalDate.of(2026, 12, 1))));
+        given(programmes.findById(70L)).willReturn(Optional.of(p));
+        given(adaptations.findByProgrammeId(70L)).willReturn(Optional.empty());
+
+        service.adapterAvecNouvellesTentatives(70L, 7L, AdaptationRegimeService.Origine.PROGRAMME_CREE);
+
+        verify(nutrition, times(2)).plansDuPatient(7L, null);
+        verify(adaptations).save(any());
+        verify(email).envoyer(any(), any(), anyList(), eq("nouveau programme sportif"));
+    }
+
+    @Test
+    void nutritionToujoursInjoignableAbandonApresTroisEssaisSansErreur() {
+        service.attentesMs = new long[]{0, 0, 0};
+        given(nutrition.plansDuPatient(7L, null)).willThrow(delaiDepasse());
+
+        service.adapterAvecNouvellesTentatives(70L, 7L, AdaptationRegimeService.Origine.PROGRAMME_CREE);
+
+        verify(nutrition, times(3)).plansDuPatient(7L, null);
+        verifyNoInteractions(adaptations, email);
+    }
 }

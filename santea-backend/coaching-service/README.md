@@ -107,7 +107,7 @@ Le frontend collectif ajoute le jeton automatiquement (intercepteur Angular).
 .\mvnw.cmd test "-Dtest=!CoachingApplicationTests"
 ```
 
-176 tests sans base de données ni broker : sécurité (vrais jetons signés : 401, 403, CRUD autorisé), RabbitMQ
+178 tests sans base de données ni broker : sécurité (vrais jetons signés : 401, 403, CRUD autorisé), RabbitMQ
 (contrat JSON, publication, réception, DLQ, pannes), service des programmes, calcul de la durée, règle
 d'adaptation au régime, email au nutritionniste, service d'adaptation, génération du planning, statistiques,
 charge d'entraînement et ajustement selon le ressenti (RPE).

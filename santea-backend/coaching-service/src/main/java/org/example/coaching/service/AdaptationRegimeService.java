@@ -139,14 +139,38 @@ public class AdaptationRegimeService {
     }
 
     private void enArrierePlan(Long programmeId, Long patientId, Origine origine) {
-        arrierePlan.execute(() -> {
+        arrierePlan.execute(() -> adapterAvecNouvellesTentatives(programmeId, patientId, origine));
+    }
+
+    /**
+     * Attente avant chaque tentative (ms). Le premier appel a Nutrition apres le demarrage de Coaching
+     * peut depasser les delais OpenFeign (resolution Eureka, premiere connexion) : il est retente.
+     */
+    long[] attentesMs = {0, 2_000, 5_000};
+
+    /** Adapte le programme ; si Nutrition ne repond pas, retente avant d'abandonner (le programme reste enregistre). */
+    void adapterAvecNouvellesTentatives(Long programmeId, Long patientId, Origine origine) {
+        for (int essai = 1; essai <= attentesMs.length; essai++) {
             try {
+                if (attentesMs[essai - 1] > 0) {
+                    Thread.sleep(attentesMs[essai - 1]);
+                }
                 adapterProgramme(programmeId, patientId, origine);
+                return;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (NutritionServiceIndisponibleException e) {
+                log.warn("Nutrition ne repond pas pour le programme {} (essai {}/{}) : {}", programmeId, essai,
+                        attentesMs.length, e.getMessage());
             } catch (RuntimeException e) {
-                // Le programme est deja enregistre : l'adaptation sera refaite au prochain plan ou changement
+                // Erreur non passagere : l'adaptation sera refaite au prochain plan ou changement
                 log.warn("Adaptation du programme {} au regime impossible : {}", programmeId, e.getMessage());
+                return;
             }
-        });
+        }
+        log.warn("Adaptation du programme {} abandonnee apres {} essais : elle sera refaite au prochain plan ou "
+                + "changement du programme", programmeId, attentesMs.length);
     }
 
     /** Adapte un programme au plan actuel du patient (le plus recent ACTIF, sinon le plus recent en brouillon). */
