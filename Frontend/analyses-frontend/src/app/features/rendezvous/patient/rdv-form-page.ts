@@ -19,7 +19,6 @@ import { RdvFormComponent } from '../ui/rdv-form';
       <a class="pt-crumb" routerLink="/patient/rendez-vous"><app-icon name="arrow-left" size="sm" /> Mes rendez-vous</a>
       <header class="pt-page-head rise">
         <h1>{{ id() ? 'Reporter le rendez-vous' : 'Réserver un rendez-vous' }}</h1>
-        <p class="pt-lead">{{ id() ? 'Choisissez un nouvel horaire.' : 'Quelques étapes suffisent.' }}</p>
       </header>
 
       @if (id() && state() === 'loading') {

@@ -1,7 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MesPatientsComponent } from './mes-patients';
 import { AppointmentApi } from '../../core/api/appointment.api';
 import { ResultatAnalyse } from '../../core/api/models';
 import { RendezVous } from '../../core/api/rdv.models';
@@ -45,7 +46,7 @@ type TabId = 'chronologie' | 'profil' | 'analyses' | 'rendez-vous' | 'sante';
   imports: [
     DatePipe, DecimalPipe, RouterLink, SparklineComponent, EmptyStateComponent, ErrorStateComponent, IconComponent,
     PageHeaderComponent, StatCardComponent, TabsComponent, TimelineComponent, RdvStatusComponent, SanteHistoryComponent,
-    SanteTrendsComponent,
+    SanteTrendsComponent, MesPatientsComponent,
   ],
   templateUrl: './dossier.html',
 })
@@ -136,9 +137,12 @@ export class DossierPage {
     effect(() => {
       const p = this.patient.data();
       if (!p || p.role !== 'PATIENT') return;
-      this.results.load(this.resultatApi.list({ userId: p.id }));
-      this.rdvs.load(this.appointmentApi.byPatient(p.id));
-      this.sante.ensureLoaded(p.id);
+      // untracked : ces appels lisent/écrivent des signaux (ex. statut du store santé) qui ne doivent pas relancer l'effet.
+      untracked(() => {
+        this.results.load(this.resultatApi.list({ userId: p.id }));
+        this.rdvs.load(this.appointmentApi.byPatient(p.id));
+        this.sante.ensureLoaded(p.id);
+      });
     });
     effect(() => {
       this.dir.ensure((this.rdvs.data() ?? []).map((r) => r.doctorId));

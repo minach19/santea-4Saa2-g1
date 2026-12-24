@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { catchError, of, switchMap, throwError } from 'rxjs';
 import { AppointmentApi } from '../../../core/api/appointment.api';
+import { RdvNutritionApi } from '../../../core/api/rdv-nutrition.api';
 import { Consultation, ConsultationRequest, RendezVous } from '../../../core/api/rdv.models';
 import { ApiError, isApiError } from '../../../core/http/api-error';
 import { ToastService } from '../../../core/ui/toast.service';
 import { IconComponent } from '../../../shared/ui/icon';
 
 /**
- * Saisie du compte rendu d'une consultation par le médecin. À la création, appointment-service
+ * Saisie du compte rendu d'une consultation par le médecin ou le nutritionniste. À la création, le service
  * exige un rendez-vous « Confirmé » et le passe en « Terminé ». La date est enregistrée en texte AAAA-MM-JJ.
  */
 @Component({
@@ -15,12 +17,12 @@ import { IconComponent } from '../../../shared/ui/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, IconComponent],
   template: `
-    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="card-head"><h2>{{ consultation() ? 'Modifier la consultation' : 'Rédiger la consultation' }}</h2></div>
+    <form [class.card]="!nutrition()" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (!nutrition()) { <div class="card-head"><h2>{{ consultation() ? 'Modifier la consultation' : 'Rédiger la consultation' }}</h2></div> }
       <div class="field">
-        <label for="c-diag">Diagnostic</label>
+        <label for="c-diag">{{ nutrition() ? 'Bilan nutritionnel' : 'Diagnostic' }}</label>
         <textarea id="c-diag" class="textarea" formControlName="diagnostic" rows="3" [class.invalid]="invalid('diagnostic')"></textarea>
-        @if (invalid('diagnostic')) { <span class="err"><app-icon name="alert" size="sm" /> Le diagnostic est obligatoire.</span> }
+        @if (invalid('diagnostic')) { <span class="err"><app-icon name="alert" size="sm" /> Ce champ est obligatoire.</span> }
       </div>
       <div class="field"><label for="c-obs">Observations</label><textarea id="c-obs" class="textarea" formControlName="observations" rows="2"></textarea></div>
       <div class="field"><label for="c-rec">Recommandations</label><textarea id="c-rec" class="textarea" formControlName="recommandations" rows="2"></textarea></div>
@@ -45,10 +47,13 @@ import { IconComponent } from '../../../shared/ui/icon';
 })
 export class ConsultationFormComponent {
   private readonly fb = inject(FormBuilder).nonNullable;
-  private readonly api = inject(AppointmentApi);
+  private readonly medical = inject(AppointmentApi);
+  private readonly nutritionApi = inject(RdvNutritionApi);
   private readonly toast = inject(ToastService);
 
-  readonly rdv = input.required<RendezVous>();
+  readonly rdv = input.required<Pick<RendezVous, 'id' | 'dateRendezVous'>>();
+  /** Consultation de nutrition (service de l'équipe) au lieu d'une consultation médicale. */
+  readonly nutrition = input(false);
   /** Consultation existante (modification). */
   readonly consultation = input<Consultation | null>(null);
   readonly saved = output<Consultation>();
@@ -95,7 +100,16 @@ export class ConsultationFormComponent {
     const existing = this.consultation();
     this.saving.set(true);
     this.error.set(null);
-    (existing ? this.api.updateConsultation(existing.id, body) : this.api.createConsultation(body)).subscribe({
+    const api = this.nutrition() ? this.nutritionApi : this.medical;
+    // Le service de nutrition enregistre le compte rendu avant de prévenir RabbitMQ : sur une erreur 5xx, on relit avant d'annoncer un échec.
+    const creation = api.createConsultation(body).pipe(
+      catchError((e: unknown) =>
+        this.nutrition() && isApiError(e) && (e.status >= 500 || e.status === 0)
+          ? this.nutritionApi.details(body.rendezVousId).pipe(switchMap((d) => (d.consultation ? of(d.consultation) : throwError(() => e))), catchError(() => throwError(() => e)))
+          : throwError(() => e),
+      ),
+    );
+    (existing ? api.updateConsultation(existing.id, body) : creation).subscribe({
       next: (c) => {
         this.saving.set(false);
         this.toast.success(existing ? 'Consultation modifiée.' : 'Consultation enregistrée : le rendez-vous est terminé.');

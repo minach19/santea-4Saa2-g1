@@ -2,7 +2,7 @@
   <header class="pt-page-head rise">
     <h1>Mes rendez-vous</h1>
     <p class="pt-lead">Retrouvez vos rendez-vous à venir, passés ou annulés.</p>
-    <div><a class="btn btn-primary" routerLink="/patient/rendez-vous/nouveau"><app-icon name="plus" size="sm" /> Réserver un rendez-vous</a></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-primary" routerLink="/patient/rendez-vous/nouveau"><app-icon name="plus" size="sm" /> Réserver un rendez-vous</a> <a class="btn btn-ghost" routerLink="/patient/rendez-vous/consultations"><app-icon name="clipboard" size="sm" /> Mes consultations</a></div>
   </header>
 
   @switch (state()) {

@@ -15,7 +15,9 @@ import { IconComponent } from './icon';
     </div>
   `,
   styles: `
-    :host { display: block; }
+    /* Même hauteur pour toutes les cartes d'une rangée, avec ou sans précision en dessous. */
+    :host { display: block; height: 100%; }
+    .kpi { height: 100%; align-content: start; }
     .kpi-icon { color: var(--acc); background: color-mix(in srgb, var(--acc) 16%, transparent); }
     .kpi::after { background: radial-gradient(circle, color-mix(in srgb, var(--acc) 22%, transparent), transparent 70%); }
     .hint { color: var(--muted); font-size: .85rem; }

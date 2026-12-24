@@ -1,11 +1,13 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SuiviApi } from '../../../core/api/suivi.api';
 import { formatDateFr } from '../../../core/util/dates';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
 import { IconComponent } from '../../../shared/ui/icon';
 import { PageHeaderComponent } from '../../../shared/ui/page-header';
+import { SectionState } from '../../dossier/data/section-state';
 import { NutritionData } from '../data/nutrition-data';
 import { ActivityLevel } from '../data/nutrition-utils';
 
@@ -33,6 +35,12 @@ function normalize(s: string): string {
           <label for="np-q">Rechercher</label>
           <input #q id="np-q" class="input" type="search" placeholder="Nom, prénom ou numéro" [value]="query()" (input)="query.set(q.value)" />
         </div>
+        @if (mine.status() === 'ready') {
+          <div class="seg" role="group" aria-label="Patients affichés">
+            <button type="button" [attr.aria-pressed]="onlyMine()" (click)="choice.set('mine')">Mes patients <span class="num">{{ mineIds().size }}</span></button>
+            <button type="button" [attr.aria-pressed]="!onlyMine()" (click)="choice.set('all')">Tous <span class="num">{{ data.patients().length }}</span></button>
+          </div>
+        }
       </form>
 
       @switch (data.status()) {
@@ -40,7 +48,7 @@ function normalize(s: string): string {
         @case ('ready') {
           @if (rows().length === 0) {
             <app-empty-state art="search" [title]="query() ? 'Aucun patient ne correspond' : 'Aucun patient'"
-              [message]="query() ? 'Modifiez la recherche.' : 'Les patients apparaîtront ici.'" />
+              [message]="query() ? 'Modifiez la recherche.' : onlyMine() ? 'L’administration vous associe vos patients.' : 'Les patients apparaîtront ici.'" />
           } @else {
             <div class="table-wrap">
               <table class="table num">
@@ -84,6 +92,9 @@ function normalize(s: string): string {
     </div>
   `,
   styles: `
+    .seg { display: flex; gap: 4px; height: 42px; padding: 3px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+    .seg button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .seg button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); }
     .who { display: flex; align-items: center; gap: var(--s1); text-decoration: none; color: inherit; }
     .who small { display: block; }
     .block { display: block; }
@@ -92,6 +103,12 @@ function normalize(s: string): string {
 })
 export class NutritionPatientsPage {
   protected readonly data = inject(NutritionData);
+  private readonly suivi = inject(SuiviApi);
+  /** Patients attitrés du nutritionniste connecté ; si ce service manque, la liste complète reste affichée. */
+  protected readonly mine = new SectionState<{ id: number }[]>();
+  protected readonly mineIds = computed(() => new Set((this.mine.data() ?? []).map((p) => p.id)));
+  protected readonly choice = signal<'mine' | 'all' | null>(null);
+  protected readonly onlyMine = computed(() => this.mine.status() === 'ready' && (this.choice() ?? (this.mineIds().size ? 'mine' : 'all')) === 'mine');
   protected readonly query = signal('');
   protected readonly fmt = formatDateFr;
   protected readonly level = (a: ActivityLevel) => ACTIVITY[a];
@@ -99,11 +116,12 @@ export class NutritionPatientsPage {
   protected readonly rows = computed(() => {
     const q = normalize(this.query().trim());
     return this.data.rows().filter(
-      (r) => !q || normalize(`${r.patient.prenom} ${r.patient.nom} ${r.patient.id}`).includes(q),
+      (r) => (!this.onlyMine() || this.mineIds().has(r.patient.id)) && (!q || normalize(`${r.patient.prenom} ${r.patient.nom} ${r.patient.id}`).includes(q)),
     );
   });
 
   constructor() {
     this.data.load();
+    this.mine.load(this.suivi.mesPatients());
   }
 }

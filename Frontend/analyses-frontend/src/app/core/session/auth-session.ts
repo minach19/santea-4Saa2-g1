@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, isDevMode } from '@angular/core';
 import { Router } from '@angular/router';
 import Keycloak from 'keycloak-js';
 import { firstValueFrom } from 'rxjs';
 import { UserProfile } from '../api/models';
 import { Role } from '../api/user.models';
-import { KEYCLOAK_CONFIG } from './auth.config';
+import { DEV_ORIGIN, KEYCLOAK_CONFIG } from './auth.config';
 import { roleOf } from './role-of';
 
 /** Utilisateur connecté (profil de user-service + rôle lu dans le jeton). */
@@ -26,6 +26,9 @@ export type SessionState = 'anonymous' | 'ready' | 'no-profile';
 
 /** Rafraîchit le jeton s'il expire dans moins de ce nombre de secondes. */
 const MIN_VALIDITY_S = 30;
+
+/** Délai maximal de la vérification silencieuse : sans lui, un refus de Keycloak laisse une page blanche. */
+const INIT_TIMEOUT_MS = 10_000;
 
 /**
  * Session réelle via Keycloak (code d'autorisation + PKCE, keycloak-js). Les pages de connexion et d'inscription sont celles
@@ -50,16 +53,23 @@ export class AuthSession {
 
   /** Au démarrage de l'application : reprend la session Keycloak éventuelle (vérification silencieuse). */
   async init(): Promise<void> {
+    if (await this.leaveWrongDevOrigin()) return new Promise<never>(() => undefined);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const authenticated = await this.keycloak.init({
-        onLoad: 'check-sso',
-        silentCheckSsoRedirectUri: `${location.origin}/silent-check-sso.html`,
-        pkceMethod: 'S256',
-        checkLoginIframe: false,
-      });
+      const authenticated = await Promise.race([
+        this.keycloak.init({
+          onLoad: 'check-sso',
+          silentCheckSsoRedirectUri: `${location.origin}/silent-check-sso.html`,
+          pkceMethod: 'S256',
+          checkLoginIframe: false,
+        }),
+        new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('Keycloak ne répond pas')), INIT_TIMEOUT_MS))),
+      ]);
       if (authenticated) await this.openSession();
     } catch {
       this._unavailable.set(true);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -118,6 +128,18 @@ export class AuthSession {
   }
 
   // ---------------- interne ----------------
+
+  /** En développement, « ng serve » prend un autre port si 4200 est occupé, mais Keycloak y refuse la connexion : on rejoint le site déjà lancé. */
+  private async leaveWrongDevOrigin(): Promise<boolean> {
+    if (!isDevMode() || location.origin === DEV_ORIGIN || !['localhost', '127.0.0.1'].includes(location.hostname)) return false;
+    try {
+      await fetch(DEV_ORIGIN, { mode: 'no-cors', signal: AbortSignal.timeout(3000) });
+    } catch {
+      return false;
+    }
+    location.replace(DEV_ORIGIN + location.pathname + location.search + location.hash);
+    return true;
+  }
 
   private async openSession(): Promise<void> {
     const role = roleOf(this.keycloak.tokenParsed?.realm_access?.roles ?? []);

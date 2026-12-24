@@ -122,7 +122,7 @@ export class UsersListPage {
   protected toggleStatus(u: User): void {
     const next = u.statut === 'ACTIF' ? 'SUSPENDU' : 'ACTIF';
     this.busyId.set(u.id);
-    this.api.setStatus(u.id, next).subscribe({
+    this.api.setStatus(u, next).subscribe({
       next: (updated) => {
         this.busyId.set(null);
         this.users.update((l) => l.map((x) => (x.id === updated.id ? updated : x)));

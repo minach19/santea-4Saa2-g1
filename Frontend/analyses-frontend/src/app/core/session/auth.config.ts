@@ -8,3 +8,6 @@ export const KEYCLOAK_CONFIG = {
   realm: 'santea',
   clientId: 'santea-frontend',
 } as const;
+
+/** Seule adresse de développement acceptée par Keycloak. */
+export const DEV_ORIGIN = 'http://localhost:4200';

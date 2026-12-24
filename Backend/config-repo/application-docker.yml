@@ -1,0 +1,21 @@
+# Profil "docker" (compose.yaml) : valeurs communes a tous les services, qui remplacent celles de {service}.properties.
+# Dans Docker, chaque conteneur est joint par son nom. Les mots de passe viennent du fichier .env, jamais d'ici.
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka
+  instance:
+    prefer-ip-address: false
+    hostname: ${HOSTNAME}
+spring:
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Le jeton est emis pour le navigateur (localhost:8180) ; ses cles se lisent par le reseau Docker.
+          jwk-set-uri: http://keycloak:8180/realms/santea/protocol/openid-connect/certs

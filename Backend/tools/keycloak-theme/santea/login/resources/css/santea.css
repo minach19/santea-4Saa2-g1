@@ -996,3 +996,25 @@ button[type='submit'].pf-v5-c-button:disabled {
     align-self: flex-start;
   }
 }
+
+/* Panneau de gauche : mêmes proportions que la page de connexion du site, avec l'ADN 3D (js/adn.js). */
+.helix { position: relative; flex: 1; min-height: 0; }
+.helix .scene-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; animation: helix-in .5s ease-out; }
+@keyframes helix-in { from { opacity: 0; } }
+
+@media (min-width: 900px) {
+  .auth { grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr); }
+  /* l'inscription est plus haute que l'écran : le panneau reste en place */
+  .side { position: sticky; top: 0; height: 100vh; height: 100dvh; padding: 40px; gap: 24px; }
+  .helix { margin: 0 -40px; }
+  .wordmark { font-size: 1.1rem; letter-spacing: .06em; }
+  .msg { gap: 16px; }
+  .msg p { font-size: 1.05rem; }
+  .msg ul { margin-top: 8px; }
+  .msg li { font-size: 1rem; }
+  .pf-v5-c-login__main { width: min(480px, 100%); border-radius: 24px; }
+}
+
+@media (max-width: 899px), (max-height: 560px) {
+  .helix { display: none; }
+}

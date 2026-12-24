@@ -2,7 +2,8 @@ server:
   port: ${SERVER_PORT:8085}
 spring:
   application:
-    name: nutrition-service
+    # « nutrition-service » est le nom Eureka du service des plans (nutrition-plans-service), appele par coaching-service
+    name: nutrition-annuaire-service
   mvc:
     problemdetails:
       enabled: true

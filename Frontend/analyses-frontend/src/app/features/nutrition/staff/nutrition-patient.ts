@@ -5,7 +5,6 @@ import { User } from '../../../core/api/user.models';
 import { ApiError, isApiError } from '../../../core/http/api-error';
 import { formatDateFr } from '../../../core/util/dates';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
-import { IconComponent } from '../../../shared/ui/icon';
 import { PageHeaderComponent } from '../../../shared/ui/page-header';
 import { StatCardComponent } from '../../../shared/ui/stat-card';
 import { TabItem, TabsComponent } from '../../../shared/ui/tabs';
@@ -18,7 +17,7 @@ import { NutritionTrendsComponent } from '../ui/nutrition-trends';
   selector: 'app-nutrition-patient',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DecimalPipe, ErrorStateComponent, IconComponent, PageHeaderComponent, StatCardComponent, TabsComponent, NutritionJournalComponent,
+    DecimalPipe, ErrorStateComponent, PageHeaderComponent, StatCardComponent, TabsComponent, NutritionJournalComponent,
     NutritionTrendsComponent,
   ],
   template: `
@@ -53,10 +52,6 @@ import { NutritionTrendsComponent } from '../ui/nutrition-trends';
                   @if (tab() === 'courbes') { <app-nutrition-trends [journees]="store.journees()" /> } @else { <app-nutrition-journal [journees]="store.journees()" /> }
                 </div>
 
-                <p class="banner info" role="status" style="margin-top:var(--s3)">
-                  <app-icon name="info" size="sm" />
-                  <span>Les plans alimentaires et les consultations de nutrition ne sont pas encore disponibles côté serveur : seules les données saisies par le patient sont affichées.</span>
-                </p>
               }
             }
           }

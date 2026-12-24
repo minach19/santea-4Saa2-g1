@@ -158,6 +158,7 @@
       <img src="${url.resourcesPath}/img/logo.svg" alt="" width="36" height="36">
       <span class="wordmark">SANTÉA</span>
     </a>
+    <div class="helix" aria-hidden="true"></div>
     <div class="msg">
       <h2>${msg("sideTitle")}</h2>
       <p>${msg("sideText")}</p>

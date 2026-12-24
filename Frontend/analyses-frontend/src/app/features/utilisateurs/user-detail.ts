@@ -11,13 +11,16 @@ import { roleLabel, statutClass, statutLabel } from '../../core/util/labels';
 import { ErrorStateComponent } from '../../shared/ui/error-state';
 import { IconComponent } from '../../shared/ui/icon';
 import { PageHeaderComponent } from '../../shared/ui/page-header';
+import { UserAvatarComponent } from '../../shared/ui/user-avatar';
+import { UserCountryComponent } from '../../shared/ui/user-country';
 import { ROLE_TONE, writeErrorMessage } from './user-labels';
+import { UserSuiviComponent } from './user-suivi';
 
 /** Fiche d'un utilisateur (administration). GET /api/users/{id} est ouvert ; suspendre, modifier et supprimer demandent le rôle ADMIN. */
 @Component({
   selector: 'app-user-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, ErrorStateComponent, IconComponent, PageHeaderComponent],
+  imports: [DatePipe, RouterLink, ErrorStateComponent, IconComponent, PageHeaderComponent, UserAvatarComponent, UserCountryComponent, UserSuiviComponent],
   templateUrl: './user-detail.html',
 })
 export class UserDetailPage {
@@ -67,7 +70,7 @@ export class UserDetailPage {
     if (!u) return;
     const next = u.statut === 'ACTIF' ? 'SUSPENDU' : 'ACTIF';
     this.busy.set(true);
-    this.api.setStatus(u.id, next).subscribe({
+    this.api.setStatus(u, next).subscribe({
       next: (updated) => {
         this.busy.set(false);
         this.user.set(updated);

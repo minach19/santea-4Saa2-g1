@@ -35,8 +35,8 @@ const C = 2 * Math.PI * R;
     </div>
   `,
   styles: `
-    .wrap { display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: center; }
-    svg { width: 100%; height: auto; transform: none; }
+    .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 20px; align-items: center; }
+    svg { width: 100%; max-width: 180px; height: auto; margin: 0 auto; transform: none; }
     .track { fill: none; stroke: var(--surface-2); stroke-width: 18; }
     .seg { fill: none; stroke-width: 18; transform: rotate(-90deg); transform-origin: 80px 80px; transition: opacity .2s; animation: grow .9s var(--ease) both; animation-delay: var(--d); cursor: default; }
     .seg.dim, li.dim { opacity: .35; }

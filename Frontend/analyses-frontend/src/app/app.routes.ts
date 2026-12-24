@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { guestGuard, roleGuard } from './core/session/role.guard';
 import { staffRdvRoutes } from './features/rendezvous/rdv.routes';
+import { COACHING_ROUTES } from './features/coaching/coaching.routes';
 import { dossierRoutes } from './features/dossier/dossier.routes';
 import { staffSanteRoutes } from './features/sante/sante.routes';
 import { UTILISATEURS_ROUTES } from './features/utilisateurs/utilisateurs.routes';
@@ -46,6 +47,7 @@ export const routes: Routes = [
         data: { area: 'admin' },
         canActivateChild: [roleGuard('ADMIN')],
         children: [
+          { path: 'profil', title: 'Mon profil' + SUFFIX, loadComponent: () => import('./features/compte/mon-profil').then((m) => m.MonProfilPage) },
           {
             path: '',
             pathMatch: 'full',
@@ -86,6 +88,19 @@ export const routes: Routes = [
             loadComponent: () => import('./features/nutrition/admin/nutrition-admin').then((m) => m.NutritionAdminPage),
           },
           {
+            path: 'nutrition/plans',
+            title: 'Plans nutritionnels' + SUFFIX,
+            data: { mode: 'admin' },
+            loadComponent: () => import('./features/nutrition/plans/plans-page').then((m) => m.PlansPage),
+          },
+          {
+            path: 'nutrition/rendez-vous',
+            title: 'Rendez-vous nutrition' + SUFFIX,
+            data: { mode: 'admin' },
+            loadComponent: () => import('./features/rendezvous/nutrition/rdv-nutrition-page').then((m) => m.RdvNutritionPage),
+          },
+          ...COACHING_ROUTES,
+          {
             path: 'coaching',
             title: 'Coachs sportifs' + SUFFIX,
             data: {
@@ -98,7 +113,6 @@ export const routes: Routes = [
               singular: 'coach',
               plural: 'coachs',
               adminLinks: true,
-              note: 'Le service de coaching n’expose pour l’instant que l’annuaire des coachs : aucun programme sportif ni séance n’est disponible.',
             },
             loadComponent: () => import('./features/professionnels/professionnels-page').then((m) => m.ProfessionnelsPage),
           },
@@ -107,6 +121,12 @@ export const routes: Routes = [
             title: 'Pharmacie' + SUFFIX,
             data: { areaLabel: 'Administration', adminLinks: true },
             loadComponent: () => import('./features/pharmacie/pharmacie-page').then((m) => m.PharmaciePage),
+          },
+          {
+            path: 'pharmacie/produits',
+            title: 'Produits et stocks' + SUFFIX,
+            data: { areaLabel: 'Administration' },
+            loadComponent: () => import('./features/pharmacie/produits-page').then((m) => m.ProduitsPage),
           },
           ...UTILISATEURS_ROUTES,
           ...dossierRoutes('admin'),
@@ -133,6 +153,7 @@ export const routes: Routes = [
         data: { area: 'medecin' },
         canActivateChild: [roleGuard('MEDECIN')],
         children: [
+          { path: 'profil', title: 'Mon profil' + SUFFIX, loadComponent: () => import('./features/compte/mon-profil').then((m) => m.MonProfilPage) },
           {
             path: '',
             pathMatch: 'full',
@@ -161,6 +182,7 @@ export const routes: Routes = [
         data: { area: 'nutritionniste' },
         canActivateChild: [roleGuard('NUTRITIONNISTE')],
         children: [
+          { path: 'profil', title: 'Mon profil' + SUFFIX, loadComponent: () => import('./features/compte/mon-profil').then((m) => m.MonProfilPage) },
           {
             path: '',
             pathMatch: 'full',
@@ -171,6 +193,18 @@ export const routes: Routes = [
             path: 'patients',
             title: 'Patients' + SUFFIX,
             loadComponent: () => import('./features/nutrition/staff/nutrition-patients').then((m) => m.NutritionPatientsPage),
+          },
+          {
+            path: 'rendez-vous',
+            title: 'Mes consultations' + SUFFIX,
+            data: { mode: 'nutritionniste' },
+            loadComponent: () => import('./features/rendezvous/nutrition/rdv-nutrition-page').then((m) => m.RdvNutritionPage),
+          },
+          {
+            path: 'plans',
+            title: 'Plans nutritionnels' + SUFFIX,
+            data: { mode: 'nutritionniste' },
+            loadComponent: () => import('./features/nutrition/plans/plans-page').then((m) => m.PlansPage),
           },
           {
             path: 'patients/:id',
@@ -195,9 +229,37 @@ export const routes: Routes = [
         data: { area: 'coach' },
         canActivateChild: [roleGuard('COACH')],
         children: [
+          { path: 'profil', title: 'Mon profil' + SUFFIX, loadComponent: () => import('./features/compte/mon-profil').then((m) => m.MonProfilPage) },
           {
             path: '',
             pathMatch: 'full',
+            title: 'Tableau de bord' + SUFFIX,
+            loadComponent: () => import('./features/coaching/coach-dashboard').then((m) => m.CoachDashboardPage),
+          },
+          ...COACHING_ROUTES,
+          {
+            path: 'nutrition/plans',
+            title: 'Plans nutritionnels' + SUFFIX,
+            data: { mode: 'coach' },
+            loadComponent: () => import('./features/nutrition/plans/plans-page').then((m) => m.PlansPage),
+          },
+          {
+            path: 'nutrition',
+            title: 'Nutritionnistes' + SUFFIX,
+            data: {
+              heading: 'Nutritionnistes',
+              subtitle: 'Les nutritionnistes de la plateforme, à contacter pour vos patients.',
+              role: 'NUTRITIONNISTE',
+              areaLabel: 'Coach',
+              icon: 'leaf',
+              accent: 'var(--mod-nutrition)',
+              singular: 'nutritionniste',
+              plural: 'nutritionnistes',
+            },
+            loadComponent: () => import('./features/professionnels/professionnels-page').then((m) => m.ProfessionnelsPage),
+          },
+          {
+            path: 'annuaire',
             title: 'Coachs sportifs' + SUFFIX,
             data: {
               heading: 'Coachs sportifs',
@@ -208,7 +270,6 @@ export const routes: Routes = [
               accent: 'var(--mod-coach)',
               singular: 'coach',
               plural: 'coachs',
-              note: 'Le service de coaching n’expose pour l’instant que l’annuaire des coachs : aucun programme sportif ni séance n’est disponible.',
             },
             loadComponent: () => import('./features/professionnels/professionnels-page').then((m) => m.ProfessionnelsPage),
           },
@@ -230,12 +291,19 @@ export const routes: Routes = [
         data: { area: 'pharmacien' },
         canActivateChild: [roleGuard('PHARMACIEN')],
         children: [
+          { path: 'profil', title: 'Mon profil' + SUFFIX, loadComponent: () => import('./features/compte/mon-profil').then((m) => m.MonProfilPage) },
           {
             path: '',
             pathMatch: 'full',
             title: 'Pharmacie' + SUFFIX,
             data: { areaLabel: 'Pharmacien' },
             loadComponent: () => import('./features/pharmacie/pharmacie-page').then((m) => m.PharmaciePage),
+          },
+          {
+            path: 'produits',
+            title: 'Produits et stocks' + SUFFIX,
+            data: { areaLabel: 'Pharmacien', canEdit: true },
+            loadComponent: () => import('./features/pharmacie/produits-page').then((m) => m.ProduitsPage),
           },
           {
             path: '**',

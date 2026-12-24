@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+form {
+  display: grid;
+  gap: 18px;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  align-items: start;
+  gap: 18px 16px;
+}
+
+.large {
+  grid-column: 1 / -1;
+}

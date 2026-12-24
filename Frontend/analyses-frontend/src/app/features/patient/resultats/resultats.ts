@@ -5,6 +5,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
 import { IconComponent } from '../../../shared/ui/icon';
 import { ResultatAnalyse } from '../../../core/api/models';
+import { BilanCardComponent } from '../bilan/bilan-card';
 import { PatientData } from '../data/patient-data';
 import { monthLabel } from '../data/series';
 import { ResultCardComponent } from '../ui/result-card';
@@ -15,7 +16,7 @@ interface MonthGroup { key: string; label: string; items: ResultatAnalyse[] }
 @Component({
   selector: 'app-patient-resultats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EmptyStateComponent, ErrorStateComponent, IconComponent, ResultCardComponent],
+  imports: [BilanCardComponent, EmptyStateComponent, ErrorStateComponent, IconComponent, ResultCardComponent],
   templateUrl: './resultats.html',
 })
 export class ResultatsPage {

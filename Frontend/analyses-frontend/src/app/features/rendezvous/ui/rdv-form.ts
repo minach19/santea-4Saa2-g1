@@ -26,6 +26,12 @@ const KINDS: Readonly<Record<Kind, { label: string; role: Role }>> = {
   patient: { label: 'Patient', role: 'PATIENT' },
   doctor: { label: 'Médecin', role: 'MEDECIN' },
 };
+const STEP_HELP: Readonly<Record<StepKey, { title: string; text: string }>> = {
+  participants: { title: 'Avec qui ?', text: 'Seuls les comptes actifs sont proposés.' },
+  horaire: { title: 'Quand ?', text: 'Choisissez une date à partir de demain, puis l’horaire.' },
+  motif: { title: 'Pour quelle raison ?', text: 'Quelques mots suffisent pour préparer le rendez-vous.' },
+  recap: { title: 'Tout est correct ?', text: 'Vérifiez les informations avant de confirmer.' },
+};
 export const DURATIONS = [15, 30, 45, 60] as const;
 
 /**
@@ -39,22 +45,32 @@ export const DURATIONS = [15, 30, 45, 60] as const;
   templateUrl: './rdv-form.html',
   styles: `
     :host { --acc: var(--mod-rdv); display: block; }
-    .panel { display: grid; gap: var(--s3); padding: var(--s3); }
+    .panel { display: grid; gap: var(--s3); padding: clamp(20px, 3vw, 32px); }
+    form { display: grid; gap: var(--s2); min-height: 190px; align-content: start; }
+    form .field { margin: 0; }
+    .lead h2 { font-size: 1.3rem; }
+    .lead p { margin: 4px 0 0; }
     .who { display: grid; gap: var(--s1); }
     .row { display: flex; gap: var(--s1); align-items: flex-end; }
     .row .field { flex: 1; margin: 0; }
     .found { display: flex; align-items: center; gap: var(--s2); padding: var(--s2); border-radius: var(--radius); background: var(--tint); }
+    .found > div { flex: 1; }
+    .found p { margin: 0; }
+    .found app-icon { color: var(--success-text); }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; }
+    .chip:disabled { opacity: .5; }
+    .chip:hover:not(:disabled) { border-color: var(--acc); }
+    .chip { min-height: 40px; padding: 0 16px; font-size: .92rem; color: var(--text); border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; }
     .chip[aria-pressed='true'] { background: var(--info-bg); color: var(--info-text); border-color: transparent; }
     .busy { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
     .busy li { padding: 2px 10px; border-radius: 999px; background: var(--surface-2); font-size: .85rem; }
     .grid3 { display: grid; gap: var(--s2); grid-template-columns: repeat(3, minmax(0, 1fr)); }
     @media (max-width: 640px) { .grid3 { grid-template-columns: 1fr; } .row { flex-direction: column; align-items: stretch; } }
-    dl { display: grid; gap: var(--s1); grid-template-columns: max-content 1fr; margin: 0; }
+    dl { display: grid; gap: 12px var(--s3); grid-template-columns: max-content 1fr; margin: 0; padding: var(--s3); border-radius: var(--radius); background: var(--surface-2); }
     dt { color: var(--muted); }
     dd { margin: 0; font-weight: 600; }
-    .actions { display: flex; justify-content: space-between; gap: var(--s1); flex-wrap: wrap; }
+    .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: var(--s3); border-top: 1px solid var(--border); }
+    .left { display: flex; gap: 12px; }
   `,
 })
 export class RdvFormComponent {
@@ -87,6 +103,7 @@ export class RdvFormComponent {
   protected readonly checking = signal<Kind | null>(null);
   protected readonly checkError = signal<Record<Kind, string | null>>({ patient: null, doctor: null });
   protected readonly doctorRdv = signal<RendezVous[]>([]);
+  private readonly requested = new Set<Kind>();
   protected readonly saving = signal(false);
   protected readonly error = signal<ApiError | null>(null);
 
@@ -99,6 +116,7 @@ export class RdvFormComponent {
   protected readonly stepKeys = computed<StepKey[]>(() => [...(this.kinds().length ? (['participants'] as const) : []), 'horaire', 'motif', 'recap']);
   protected readonly stepLabels = computed(() => this.stepKeys().map((k) => STEP_LABEL[k]));
   protected readonly step = computed(() => this.stepKeys()[Math.min(this.stepIndex(), this.stepKeys().length - 1)]);
+  protected readonly stepHelp = computed(() => STEP_HELP[this.step()]);
   protected readonly isLast = computed(() => this.stepIndex() === this.stepKeys().length - 1);
 
   protected readonly editing = computed(() => this.rdv() !== null);
@@ -128,6 +146,12 @@ export class RdvFormComponent {
       default: return true;
     }
   });
+  protected readonly duration = computed(() => {
+    const { debut, fin } = this.value();
+    return debut && fin ? toMinutes(fin) - toMinutes(debut) : null;
+  });
+  /** Comptes proposés par rôle ; null tant que la liste n'est pas disponible (on saisit alors le numéro). */
+  protected readonly choices = signal<Record<Kind, User[] | null>>({ patient: null, doctor: null });
   protected readonly summary = computed(() => {
     const v = this.value();
     return { date: v.date ? formatDateFr(v.date) : '', debut: v.debut, fin: v.fin, motif: v.motif };
@@ -144,12 +168,27 @@ export class RdvFormComponent {
       if (/^\d+$/.test(id)) this.api.byDoctor(Number(id)).subscribe({ next: (l) => this.doctorRdv.set(l), error: () => this.doctorRdv.set([]) });
       else this.doctorRdv.set([]);
     });
+    effect(() => {
+      for (const { kind, role } of this.kinds()) {
+        if (this.requested.has(kind)) continue;
+        this.requested.add(kind);
+        this.users.list(role).subscribe({
+          next: (l) => this.choices.update((c) => ({ ...c, [kind]: l.filter((u) => u.statut === 'ACTIF') })),
+          error: () => undefined,
+        });
+      }
+    });
     // Noms des participants imposés
     effect(() => {
       for (const [kind, id] of [['patient', this.patientId()], ['doctor', this.doctorId()]] as const) {
         if (id && /^\d+$/.test(id)) this.users.getFull(Number(id)).subscribe({ next: (u) => this.verified.update((v) => ({ ...v, [kind]: u })), error: () => undefined });
       }
     });
+  }
+
+  protected choose(kind: Kind, id: string): void {
+    (kind === 'patient' ? this.form.controls.patientId : this.form.controls.doctorId).setValue(id);
+    this.verified.update((v) => ({ ...v, [kind]: this.choices()[kind]?.find((u) => String(u.id) === id) ?? null }));
   }
 
   protected verify(kind: Kind): void {

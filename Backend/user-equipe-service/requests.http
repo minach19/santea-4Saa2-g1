@@ -1,0 +1,58 @@
+### Direct (port 8086) ou via la Gateway (http://localhost:8080)
+@base = http://localhost:8086
+
+### Lister tous les utilisateurs
+GET {{base}}/api/users
+
+### Lister par role
+GET {{base}}/api/users?role=MEDECIN
+
+### Un utilisateur
+GET {{base}}/api/users/1
+
+### Rechercher par nom / prenom
+GET {{base}}/api/users/recherche?q=ben
+
+### Creer (publie user.created)
+POST {{base}}/api/users
+Content-Type: application/json
+
+{
+  "nom": "Haddad",
+  "prenom": "Nour",
+  "email": "nour.haddad@santea.tn",
+  "telephone": "+216 22 888 888",
+  "dateNaissance": "1998-06-15",
+  "role": "PATIENT"
+}
+
+### Modifier
+PUT {{base}}/api/users/8
+Content-Type: application/json
+
+{
+  "nom": "Haddad",
+  "prenom": "Nour",
+  "email": "nour.haddad@santea.tn",
+  "telephone": "+216 22 999 999",
+  "dateNaissance": "1998-06-15",
+  "role": "PATIENT"
+}
+
+### Suspendre (publie user.status.changed)
+PATCH {{base}}/api/users/7/statut
+Content-Type: application/json
+
+{ "statut": "SUSPENDU" }
+
+### Verification (utilise par les autres services)
+GET {{base}}/api/users/1/verification?role=PATIENT
+
+### Statistiques (admin)
+GET {{base}}/api/users/statistiques
+
+### Supprimer un coach (pas d'appel Appointment)
+DELETE {{base}}/api/users/4
+
+### Supprimer un patient -> appelle Appointment (503 si Appointment est eteint)
+DELETE {{base}}/api/users/1

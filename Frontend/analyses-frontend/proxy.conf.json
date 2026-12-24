@@ -1,4 +1,48 @@
 {
+  "^/api/users/[^/]+/(avatar|pays)$": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "^/api/users/(me/patients|[0-9]+/(medecin|nutritionniste)/[0-9]+)$": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/users-equipe": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/consultations-nutrition": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/rendezvous-nutrition": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/rendezvous/google-calendar": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/healix": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/google-health": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/produits": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/stocks": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/miku": {
+    "target": "http://127.0.0.1:8096",
+    "secure": false
+  },
   "/api/users": {
     "target": "http://localhost:8086",
     "secure": false
@@ -8,6 +52,14 @@
     "secure": false
   },
   "/api/resultats-analyses": {
+    "target": "http://localhost:8087",
+    "secure": false
+  },
+  "/api/bilans": {
+    "target": "http://localhost:8087",
+    "secure": false
+  },
+  "/api/notifications": {
     "target": "http://localhost:8087",
     "secure": false
   },
@@ -40,6 +92,22 @@
     "secure": false
   },
   "/api/v1/pharmacies": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/coaching": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/plans": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/repas": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/api/recipes": {
     "target": "http://localhost:8080",
     "secure": false
   },

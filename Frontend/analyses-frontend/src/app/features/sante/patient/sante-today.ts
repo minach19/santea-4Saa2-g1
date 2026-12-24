@@ -16,7 +16,6 @@ import { SanteFormComponent } from '../ui/sante-form';
     <div class="pt-page" style="--acc: var(--mod-sante)">
       <header class="pt-page-head rise">
         <h1>Ma journée</h1>
-        <p class="pt-lead">Notez en quelques secondes vos mesures et vos symptômes du jour.</p>
       </header>
 
       @switch (store.status()) {

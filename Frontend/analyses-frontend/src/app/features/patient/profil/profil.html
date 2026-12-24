@@ -18,7 +18,7 @@
     @default {
       @if (user(); as u) {
         <section class="pt-card pt-soft" aria-label="Identité" style="display:flex;align-items:center;gap:16px">
-          <span class="avatar lg" aria-hidden="true">{{ initials() }}</span>
+          <app-user-avatar [userId]="u.id" [initials]="initials()" />
           <div>
             <h2>{{ u.prenom }} {{ u.nom }}</h2>
             <p class="muted">Patient n° {{ u.id }}</p>
@@ -29,7 +29,7 @@
             <div><dt>Nom</dt><dd>{{ u.nom }}</dd></div>
             <div><dt>Prénom</dt><dd>{{ u.prenom }}</dd></div>
             <div><dt>Adresse e-mail</dt><dd>{{ u.email }}</dd></div>
-            <div><dt>Téléphone</dt><dd>{{ u.telephone || '—' }}</dd></div>
+            <div><dt>Téléphone</dt><dd>{{ u.telephone || '—' }} <app-user-country [userId]="u.id" /></dd></div>
             <div><dt>Date de naissance</dt><dd>{{ birth() }}</dd></div>
           </dl>
         </section>

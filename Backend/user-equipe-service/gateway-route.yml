@@ -1,0 +1,9 @@
+# A AJOUTER dans application.yml de la API GATEWAY (Spring Cloud Gateway)
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: user
+          uri: lb://user          # trouve via Eureka
+          predicates:
+            - Path=/api/users/**

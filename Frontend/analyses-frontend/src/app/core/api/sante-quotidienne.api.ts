@@ -28,5 +28,8 @@ export class SanteQuotidienneApi {
   addSymptomeToJournee(body: SymptomeQuotidienRequest): Observable<SymptomeQuotidien> {
     return this.http.post<SymptomeQuotidien>(this.quotidiens, body);
   }
+  updateSymptomeQuotidien(id: number, body: SymptomeQuotidienRequest): Observable<SymptomeQuotidien> {
+    return this.http.put<SymptomeQuotidien>(`${this.quotidiens}/${id}`, body);
+  }
   deleteSymptomeQuotidien(id: number): Observable<void> { return this.http.delete<void>(`${this.quotidiens}/${id}`); }
 }

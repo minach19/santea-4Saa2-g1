@@ -6,13 +6,15 @@ import { ApiError, isApiError } from '../../../core/http/api-error';
 import { AuthSession } from '../../../core/session/auth-session';
 import { formatDateFr, initials } from '../../../core/util/dates';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
+import { UserAvatarComponent } from '../../../shared/ui/user-avatar';
+import { UserCountryComponent } from '../../../shared/ui/user-country';
 import { PatientData } from '../data/patient-data';
 
 /** Informations personnelles du patient (lecture seule ; ni rôle ni permissions). */
 @Component({
   selector: 'app-patient-profil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ErrorStateComponent],
+  imports: [ErrorStateComponent, UserAvatarComponent, UserCountryComponent],
   templateUrl: './profil.html',
 })
 export class ProfilPage {

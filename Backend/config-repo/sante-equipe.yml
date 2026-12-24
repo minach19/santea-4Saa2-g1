@@ -1,0 +1,46 @@
+# Configuration de sante-equipe, distribuee par config-server (http://localhost:8888/sante-equipe/default).
+# Ces valeurs remplacent celles du service. Mots de passe et cles : jamais ici, ils restent dans le service ou dans des variables d'environnement.
+
+server:
+  port: 8094
+
+spring:
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/santea?sslmode=disable}
+    username: ${DB_USERNAME:postgres}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/santea}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/santea/protocol/openid-connect/certs}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        default_schema: equipe
+        hbm2ddl:
+          create_namespaces: true
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  google-health:
+    enabled: ${GOOGLE_HEALTH_ENABLED:false}
+    client-id: ${GOOGLE_HEALTH_CLIENT_ID:}
+    redirect-uri: ${GOOGLE_HEALTH_REDIRECT_URI:http://localhost:8080/api/google-health/callback}
+    daily-goal: ${GOOGLE_HEALTH_DAILY_GOAL:10000}
+    api-base-url: https://health.googleapis.com/v4
+  rabbitmq:
+    imc-queue: santea.imc.calculation
+    consultation-completed-queue: consultation.completed.queue

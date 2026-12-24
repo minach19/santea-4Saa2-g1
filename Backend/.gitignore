@@ -11,4 +11,5 @@ node_modules/
 tools/.env.local
 .env
 .env.*
+!.env.example
 demo-accounts.txt

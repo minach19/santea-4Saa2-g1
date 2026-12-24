@@ -32,6 +32,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return probleme(HttpStatus.NOT_FOUND, ex.getMessage(), req);
     }
 
+    @ExceptionHandler(NonAuthentifieException.class)
+    public ResponseEntity<ProblemDetail> nonAuthentifie(NonAuthentifieException ex, HttpServletRequest req) {
+        return probleme(HttpStatus.UNAUTHORIZED, ex.getMessage(), req);
+    }
+
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ProblemDetail> conflict(ConflictException ex, HttpServletRequest req) {
         return probleme(HttpStatus.CONFLICT, ex.getMessage(), req);

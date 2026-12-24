@@ -52,6 +52,42 @@ export const PATIENT_ROUTES: Routes = [
         title: 'Ma nutrition' + SUFFIX,
         loadComponent: () => import('../nutrition/patient/ma-nutrition').then((m) => m.MaNutritionPage),
       },
+      {
+        path: 'nutrition/plans',
+        title: 'Mon programme nutritionnel' + SUFFIX,
+        data: { mode: 'patient' },
+        loadComponent: () => import('../nutrition/plans/plans-page').then((m) => m.PlansPage),
+      },
+      {
+        path: 'nutrition/recettes',
+        title: 'Recettes' + SUFFIX,
+        loadComponent: () => import('../nutrition/plans/recettes-page').then((m) => m.RecettesPage),
+      },
+      {
+        path: 'pharmacie',
+        title: 'Médicaments' + SUFFIX,
+        data: { areaLabel: 'Accueil' },
+        loadComponent: () => import('../pharmacie/produits-page').then((m) => m.ProduitsPage),
+      },
+      {
+        path: 'rendez-vous/nutrition',
+        title: 'Mes rendez-vous nutrition' + SUFFIX,
+        data: { mode: 'patient' },
+        loadComponent: () => import('../rendezvous/nutrition/rdv-nutrition-page').then((m) => m.RdvNutritionPage),
+      },
+      {
+        path: 'sante/symptomes',
+        title: 'Analyse de symptômes' + SUFFIX,
+        loadComponent: () => import('../sante/patient/healix-page').then((m) => m.HealixPage),
+      },
+      {
+        path: 'sante/activite',
+        title: 'Mon activité' + SUFFIX,
+        loadComponent: () => import('../sante/patient/google-health-page').then((m) => m.GoogleHealthPage),
+      },
+      // Adresses de retour de Google fixées dans les services de l'équipe (les paramètres sont conservés).
+      { path: 'appointments', pathMatch: 'full', redirectTo: 'rendez-vous/nutrition' },
+      { path: 'health-tracking', pathMatch: 'full', redirectTo: 'sante/activite' },
       ...PATIENT_RDV_ROUTES,
       ...PATIENT_SANTE_ROUTES,
       {

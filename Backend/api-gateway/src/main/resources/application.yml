@@ -1,11 +1,66 @@
 server:
   port: ${SERVER_PORT:8080}
 spring:
+  # Configuration centralisee : config-repo/api-gateway, distribuee par config-server. "optional:" : sans lui, le service garde les valeurs locales.
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
   application:
     name: api-gateway
   cloud:
     gateway:
       routes:
+        # Services de l'equipe lances a cote des notres (tools/start-equipe.ps1) : leurs chemins passent avant les routes generales.
+        # Suivi d'un patient : son medecin et son nutritionniste (service utilisateur de l'equipe)
+        - id: user-equipe-suivi
+          uri: lb://user-equipe
+          predicates:
+            - Path=/api/users/me/patients,/api/users/{id}/medecin/{proId},/api/users/{id}/nutritionniste/{proId}
+        # Creation avec controle des e-mails jetables. La liste, ouverte sans jeton dans ce service, n'est pas exposee.
+        - id: user-equipe-creation
+          uri: lb://user-equipe
+          predicates:
+            - Path=/api/users-equipe
+            - Method=POST
+          filters:
+            - SetPath=/api/users
+        # Fiche d'un patient : user-service ne connait pas ces deux liens et les effacerait en enregistrant
+        - id: user-equipe-fiche
+          uri: lb://user-equipe
+          predicates:
+            - Path=/api/users-equipe/{id},/api/users-equipe/{id}/statut
+            - Method=GET,PUT,PATCH
+          filters:
+            - RewritePath=/api/users-equipe/(?<reste>.*), /api/users/$\{reste}
+        # Comptes rendus des consultations de nutrition (lecture par /api/rendezvous-nutrition/{id}/details)
+        - id: appointment-equipe-consultations
+          uri: lb://appointment-equipe
+          predicates:
+            - Path=/api/consultations-nutrition,/api/consultations-nutrition/{id}
+            - Method=POST,PUT
+          filters:
+            - RewritePath=/api/consultations-nutrition(?<reste>/?.*), /api/consultations$\{reste}
+        - id: user-equipe
+          uri: lb://user-equipe
+          predicates:
+            - Path=/api/users/{id}/avatar,/api/users/{id}/pays
+        - id: appointment-equipe-google
+          uri: lb://appointment-equipe
+          predicates:
+            - Path=/api/rendezvous/google-calendar/**
+        - id: appointment-equipe-nutrition
+          uri: lb://appointment-equipe
+          predicates:
+            - Path=/api/rendezvous-nutrition,/api/rendezvous-nutrition/**
+          filters:
+            - RewritePath=/api/rendezvous-nutrition(?<reste>/?.*), /api/rendezvous$\{reste}
+        - id: sante-equipe
+          uri: lb://sante-equipe
+          predicates:
+            - Path=/api/healix/**,/api/google-health/**
+        - id: pharmacy-stock-service
+          uri: lb://pharmacy-stock-service
+          predicates:
+            - Path=/api/produits/**,/api/stocks/**
         - id: user
           uri: lb://user
           predicates:
@@ -13,7 +68,7 @@ spring:
         - id: analyse-service
           uri: lb://analyse-service
           predicates:
-            - Path=/api/analyses/**,/api/resultats-analyses/**
+            - Path=/api/analyses/**,/api/resultats-analyses/**,/api/notifications/**,/api/bilans/**
         - id: appointment
           uri: lb://appointment
           predicates:
@@ -30,8 +85,16 @@ spring:
           uri: lb://coach-service
           predicates:
             - Path=/api/v1/sports-coaches/**
-        - id: nutrition-service
+        - id: coaching-service
+          uri: lb://coaching-service
+          predicates:
+            - Path=/api/coaching/**
+        - id: nutrition-plans
           uri: lb://nutrition-service
+          predicates:
+            - Path=/api/plans/**,/api/repas/**,/api/recipes/**
+        - id: nutrition-annuaire-service
+          uri: lb://nutrition-annuaire-service
           predicates:
             - Path=/api/v1/nutritionnistes/**
 eureka:

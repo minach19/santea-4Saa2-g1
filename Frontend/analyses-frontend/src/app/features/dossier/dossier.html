@@ -18,7 +18,9 @@
     </ul>
   }
 
-  @if (patientId() === null) {
+  @if (patientId() === null && !isAdmin()) {
+    <app-mes-patients />
+  } @else if (patientId() === null) {
     <app-empty-state art="search" title="Choisissez un patient" message="Saisissez son numéro, ou une partie de son nom, pour ouvrir son dossier." />
   } @else {
     @switch (patient.status()) {

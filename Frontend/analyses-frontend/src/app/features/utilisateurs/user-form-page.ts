@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { map, startWith } from 'rxjs';
 import { UserApi } from '../../core/api/user.api';
 import { ROLES, Role, User, UserRequest } from '../../core/api/user.models';
 import { ApiError, isApiError } from '../../core/http/api-error';
@@ -18,6 +20,20 @@ import { writeErrorMessage } from './user-labels';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ErrorStateComponent, IconComponent, PageHeaderComponent],
   templateUrl: './user-form-page.html',
+  styles: `
+    .user-form { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s3); align-items: start; }
+    .cols-2 { gap: 18px; }
+    .field { margin: 0; }
+    .badge-card { position: sticky; top: 92px; display: grid; justify-items: center; gap: 10px; padding: 0 22px 22px; overflow: hidden; text-align: center; }
+    .cover { display: grid; place-items: start end; justify-self: stretch; height: 96px; margin: 0 -22px; padding: 16px; background: linear-gradient(135deg, #0B2A3C, var(--mod-users)); color: rgba(255, 255, 255, .75); }
+    .face { display: grid; place-items: center; width: 84px; height: 84px; margin-top: -52px; border: 4px solid var(--surface); border-radius: 50%; background: linear-gradient(135deg, var(--mod-users), var(--primary)); color: #fff; font-size: 1.6rem; font-weight: 800; }
+    .badge-card strong { max-width: 100%; font-size: 1.15rem; overflow-wrap: anywhere; }
+    .badge-card ul { display: grid; gap: 8px; justify-self: stretch; margin: 6px 0 8px; padding: 14px 0 0; border-top: 1px solid var(--border); list-style: none; color: var(--muted); font-size: .88rem; text-align: left; }
+    .badge-card li { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+    .badge-card .btn { justify-self: stretch; }
+    .banner { margin: 0; text-align: left; }
+    @media (max-width: 1100px) { .user-form { grid-template-columns: 1fr; } .badge-card { position: static; } }
+  `,
 })
 export class UserFormPage {
   /** Paramètre de route :id (absent pour une création). */
@@ -47,6 +63,19 @@ export class UserFormPage {
     role: ['PATIENT' as Role, Validators.required],
     specialite: [''],
   });
+
+  protected readonly roleIcons: Readonly<Record<Role, string>> = {
+    ADMIN: 'shield',
+    MEDECIN: 'activity',
+    PATIENT: 'user',
+    NUTRITIONNISTE: 'leaf',
+    COACH: 'dumbbell',
+    PHARMACIEN: 'pill',
+  };
+  protected readonly preview = toSignal(this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });
+  protected readonly initials = computed(() => (this.preview().prenom.trim().charAt(0) + this.preview().nom.trim().charAt(0)).toUpperCase() || '?');
+  /** Réservée aux professionnels ; une valeur déjà enregistrée reste visible. */
+  protected readonly showSpecialite = computed(() => !['PATIENT', 'ADMIN'].includes(this.preview().role) || !!this.preview().specialite);
 
   constructor() {
     effect(() => {

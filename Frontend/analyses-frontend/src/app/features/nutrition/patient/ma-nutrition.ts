@@ -78,10 +78,6 @@ import { NutritionTrendsComponent } from '../ui/nutrition-trends';
         }
       </section>
 
-      <p class="banner info" role="status" style="margin-top:var(--s3)">
-        <app-icon name="info" size="sm" />
-        <span>Les plans alimentaires proposés par un nutritionniste ne sont pas encore disponibles : seules vos propres saisies sont affichées.</span>
-      </p>
     </div>
   `,
   styles: `

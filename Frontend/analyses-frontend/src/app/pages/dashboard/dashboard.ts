@@ -15,13 +15,12 @@ import { CountUpComponent } from '../../shared/ui/count-up';
 import { EmptyStateComponent } from '../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../shared/ui/error-state';
 import { IconComponent } from '../../shared/ui/icon';
-import { PulseLineComponent } from '../../shared/ui/pulse-line';
 
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, DatePipe, DecimalPipe, IconComponent, PulseLineComponent, CountUpComponent, LineChartComponent,
+    RouterLink, DatePipe, DecimalPipe, IconComponent, CountUpComponent, LineChartComponent,
     DonutChartComponent, EmptyStateComponent, ErrorStateComponent,
   ],
   templateUrl: './dashboard.html',

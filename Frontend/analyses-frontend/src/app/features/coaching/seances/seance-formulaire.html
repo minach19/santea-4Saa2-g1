@@ -1,0 +1,132 @@
+<div class="card-heading">
+  <div>
+    <p class="eyebrow">{{ seance() ? 'Modification' : 'Nouvelle séance' }}</p>
+    <h2>{{ seance() ? 'Modifier la séance' : 'Ajouter une séance' }}</h2>
+  </div>
+</div>
+@if (erreurEnvoi(); as e) {
+  <div class="notice notice-error" role="alert" tabindex="-1">
+    <div>
+      <strong>{{ e.titre }}</strong> {{ e.message }}
+    </div>
+  </div>
+}
+<form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+  <div class="grille">
+    <div class="champ large">
+      <label for="seance-titre">Titre <b aria-hidden="true">*</b></label>
+      <input
+        type="text"
+        placeholder="Ex. Footing léger"
+        id="seance-titre"
+        formControlName="titre"
+        [attr.aria-invalid]="messageChamp('titre') ? true : null"
+        [attr.aria-describedby]="messageChamp('titre') ? 'seance-titre-erreur' : null"
+        aria-required="true"
+      />
+      @if (messageChamp('titre'); as message) {
+        <span class="erreur" id="seance-titre-erreur">{{ message }}</span>
+      }
+    </div>
+    <div class="champ large">
+      <label for="seance-description">Description</label>
+      <textarea
+        rows="3"
+        id="seance-description"
+        formControlName="description"
+        [attr.aria-invalid]="messageChamp('description') ? true : null"
+        [attr.aria-describedby]="
+          messageChamp('description') ? 'seance-description-erreur' : 'seance-description-aide'
+        "
+      ></textarea>
+      <span class="aide" id="seance-description-aide">1000 caractères au maximum.</span>
+      @if (messageChamp('description'); as message) {
+        <span class="erreur" id="seance-description-erreur">{{ message }}</span>
+      }
+    </div>
+    <div class="champ">
+      <label for="seance-datePrevue">Date et heure <b aria-hidden="true">*</b></label>
+      <input
+        type="datetime-local"
+        [min]="dateMin()"
+        [attr.max]="dateMax()"
+        id="seance-datePrevue"
+        formControlName="datePrevue"
+        [attr.aria-invalid]="messageChamp('datePrevue') ? true : null"
+        [attr.aria-describedby]="
+          messageChamp('datePrevue') ? 'seance-datePrevue-erreur' : 'seance-datePrevue-aide'
+        "
+        aria-required="true"
+      />
+      <span class="aide" id="seance-datePrevue-aide">Période du programme : {{ periode() }}.</span>
+      @if (messageChamp('datePrevue'); as message) {
+        <span class="erreur" id="seance-datePrevue-erreur">{{ message }}</span>
+      }
+    </div>
+    <div class="champ">
+      <label for="seance-duree">Durée en minutes <b aria-hidden="true">*</b></label>
+      <input
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="Ex. 45"
+        id="seance-duree"
+        formControlName="duree"
+        [attr.aria-invalid]="messageChamp('duree') ? true : null"
+        [attr.aria-describedby]="messageChamp('duree') ? 'seance-duree-erreur' : null"
+        aria-required="true"
+      />
+      @if (messageChamp('duree'); as message) {
+        <span class="erreur" id="seance-duree-erreur">{{ message }}</span>
+      }
+    </div>
+    <div class="champ">
+      <label for="seance-intensite">Intensité <b aria-hidden="true">*</b></label>
+      <select
+        id="seance-intensite"
+        formControlName="intensite"
+        [attr.aria-invalid]="messageChamp('intensite') ? true : null"
+        [attr.aria-describedby]="messageChamp('intensite') ? 'seance-intensite-erreur' : null"
+        aria-required="true"
+      >
+        <option value="">Choisir une intensité</option>
+        @for (o of intensites; track o.valeur) {
+          <option [value]="o.valeur">{{ o.libelle }}</option>
+        }
+      </select>
+      @if (messageChamp('intensite'); as message) {
+        <span class="erreur" id="seance-intensite-erreur">{{ message }}</span>
+      }
+    </div>
+    <div class="champ">
+      <label for="seance-statut">Statut</label>
+      <select
+        id="seance-statut"
+        formControlName="statut"
+        [attr.aria-invalid]="messageChamp('statut') ? true : null"
+        [attr.aria-describedby]="messageChamp('statut') ? 'seance-statut-erreur' : null"
+      >
+        @for (o of statuts; track o.valeur) {
+          <option [value]="o.valeur">{{ o.libelle }}</option>
+        }
+      </select>
+      @if (messageChamp('statut'); as message) {
+        <span class="erreur" id="seance-statut-erreur">{{ message }}</span>
+      }
+    </div>
+  </div>
+  <div class="actions">
+    <button type="submit" class="bouton bouton-principal" [disabled]="enregistrement()">
+      {{
+        enregistrement()
+          ? 'Enregistrement…'
+          : seance()
+            ? 'Enregistrer les modifications'
+            : 'Ajouter la séance'
+      }}
+    </button>
+    <button type="button" class="bouton" [disabled]="enregistrement()" (click)="annuler.emit()">
+      Annuler
+    </button>
+  </div>
+</form>

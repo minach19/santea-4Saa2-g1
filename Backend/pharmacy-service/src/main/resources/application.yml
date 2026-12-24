@@ -1,6 +1,9 @@
 server:
   port: ${SERVER_PORT:8083}
 spring:
+  # Configuration centralisee : config-repo/pharmacy-service, distribuee par config-server. "optional:" : sans lui, le service garde les valeurs locales.
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
   application:
     name: pharmacy-service
   mvc:

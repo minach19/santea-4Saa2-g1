@@ -2,6 +2,7 @@
   <app-page-header [title]="isAdmin() ? 'Rendez-vous' : 'Mon agenda'"
     [subtitle]="isAdmin() ? 'Tous les rendez-vous de la plateforme.' : 'Vos rendez-vous avec les patients.'"
     [crumbs]="[{ label: isAdmin() ? 'Administration' : 'Médecin' }, { label: 'Rendez-vous' }]">
+    @if (!isAdmin()) { <a class="btn btn-ghost" [routerLink]="[base(), 'consultations']"><app-icon name="clipboard" size="sm" /> Consultations</a> }
     <a class="btn btn-primary" [routerLink]="[base(), 'nouveau']"><app-icon name="plus" size="sm" /> Nouveau rendez-vous</a>
   </app-page-header>
 

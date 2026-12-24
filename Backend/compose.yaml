@@ -1,0 +1,283 @@
+# SANTEA complet dans Docker : bases, RabbitMQ, Keycloak, config-server, services et site.
+#   1. copier .env.example vers .env et remplacer les valeurs
+#   2. arreter les services lances depuis IntelliJ (memes ports)
+#   3. docker compose up -d --build        puis http://localhost:4200
+# La configuration des services vient de config-repo (profil "docker"), distribuee par config-server.
+name: santea
+
+x-java-health: &java-health
+  interval: 5s
+  timeout: 3s
+  retries: 40
+
+x-service: &service
+  restart: on-failure
+  depends_on: &service-depends
+    config-server: { condition: service_healthy }
+    eureka-server: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+x-env: &env
+  SPRING_PROFILES_ACTIVE: docker
+  CONFIG_SERVER_URL: http://config-server:8888
+  JAVA_TOOL_OPTIONS: -Xmx384m
+  RABBITMQ_USER: ${RABBITMQ_USER:?a definir dans .env}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?a definir dans .env}
+
+x-mongo-env: &mongo-env
+  MONGO_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?a definir dans .env}
+  MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?a definir dans .env}
+
+services:
+  # ---------- Bases de donnees et messages ----------
+  mongodb:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes: [mongodb_data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?a definir dans .env}
+      MARIADB_DATABASE: analyses_db
+    volumes: [mariadb_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: santea
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?a definir dans .env}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d santea"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  # ---------- Connexion ----------
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--http-port=8180", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?a definir dans .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?a definir dans .env}
+      KC_HOSTNAME: http://localhost:8180
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?a definir dans .env}
+    ports: ["127.0.0.1:8180:8180"]
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./docker/keycloak/santea-realm.json:/opt/keycloak/data/import/santea-realm.json:ro
+      - ./tools/keycloak-theme/santea:/opt/keycloak/themes/santea:ro
+
+  # ---------- Annuaire et configuration centralisee ----------
+  eureka-server:
+    build: { context: ./eureka-server, dockerfile: ../docker/service.Dockerfile }
+    hostname: eureka-server
+    restart: on-failure
+    ports: ["127.0.0.1:8761:8761"]
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8761"]
+
+  config-server:
+    build: { context: ./config-server, dockerfile: ../docker/service.Dockerfile }
+    hostname: config-server
+    restart: on-failure
+    environment:
+      SPRING_PROFILES_ACTIVE: native
+      SERVER_ADDRESS: 0.0.0.0
+      CONFIG_REPO: file:/config-repo/
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    ports: ["127.0.0.1:8888:8888"]
+    volumes: [./config-repo:/config-repo:ro]
+    depends_on:
+      eureka-server: { condition: service_healthy }
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8888"]
+
+  # ---------- Services ----------
+  api-gateway:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { SERVICE: api-gateway } }
+    hostname: api-gateway
+    environment:
+      <<: *env
+    ports: ["127.0.0.1:8080:8080"]
+
+  user-service:
+    <<: *service
+    build: { context: ./user-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: user-service
+    environment:
+      <<: [*env, *mongo-env]
+    ports: ["127.0.0.1:8086:8086"]
+    depends_on:
+      <<: *service-depends
+      mongodb: { condition: service_healthy }
+      keycloak: { condition: service_started }
+
+  analyse-service:
+    <<: *service
+    build: ./analyse-service
+    hostname: analyse-service
+    environment:
+      <<: *env
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    volumes:
+      - ${SANTEA_DIR:-./docker/santea-vide}:/home/santea/.santea:ro
+    ports: ["127.0.0.1:8087:8087"]
+    depends_on:
+      <<: *service-depends
+      mariadb: { condition: service_healthy }
+
+  appointment-service:
+    <<: *service
+    build: { context: ./appointment-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: appointment-service
+    environment:
+      <<: [*env, *mongo-env]
+    depends_on:
+      <<: *service-depends
+      mongodb: { condition: service_healthy }
+
+  sante-quotidienne-service:
+    <<: *service
+    build: { context: ./sante-quotidienne-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: sante-quotidienne-service
+    environment:
+      <<: *env
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      <<: *service-depends
+      postgres: { condition: service_healthy }
+
+  pharmacy-service:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { SERVICE: pharmacy-service } }
+    hostname: pharmacy-service
+    environment:
+      <<: *env
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      <<: *service-depends
+      postgres: { condition: service_healthy }
+
+  coaching-service:
+    <<: *service
+    build: { context: ./coaching-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: coaching-service
+    environment:
+      <<: *env
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    depends_on:
+      <<: *service-depends
+      mariadb: { condition: service_healthy }
+      keycloak: { condition: service_started }
+
+  nutrition-plans-service:
+    <<: *service
+    build: { context: ./nutrition-plans-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: nutrition-plans-service
+    environment:
+      <<: *env
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      SPOONACULAR_API_KEY: ${SPOONACULAR_API_KEY:-}
+    depends_on:
+      <<: *service-depends
+      mariadb: { condition: service_healthy }
+
+  pharmacy-stock-service:
+    <<: *service
+    build: { context: ./pharmacy-stock-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: pharmacy-stock-service
+    environment:
+      <<: [*env, *mongo-env]
+      SPRING_APPLICATION_NAME: pharmacy-stock-service
+    depends_on:
+      <<: *service-depends
+      mongodb: { condition: service_healthy }
+
+  appointment-equipe-service:
+    <<: *service
+    build: { context: ./appointment-equipe-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: appointment-equipe-service
+    environment:
+      <<: [*env, *mongo-env]
+      SPRING_APPLICATION_NAME: appointment-equipe
+      GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
+      GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
+      GOOGLE_CALENDAR_ENCRYPTION_KEY: ${GOOGLE_CALENDAR_ENCRYPTION_KEY:-}
+    depends_on:
+      <<: *service-depends
+      mongodb: { condition: service_healthy }
+      keycloak: { condition: service_started }
+
+  sante-equipe-service:
+    <<: *service
+    build: { context: ./sante-equipe-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: sante-equipe-service
+    environment:
+      <<: *env
+      SPRING_APPLICATION_NAME: sante-equipe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GOOGLE_HEALTH_ENABLED: ${GOOGLE_HEALTH_ENABLED:-false}
+      GOOGLE_HEALTH_CLIENT_ID: ${GOOGLE_HEALTH_CLIENT_ID:-}
+      GOOGLE_HEALTH_CLIENT_SECRET: ${GOOGLE_HEALTH_CLIENT_SECRET:-}
+      GOOGLE_HEALTH_ENCRYPTION_KEY: ${GOOGLE_HEALTH_ENCRYPTION_KEY:-}
+    depends_on:
+      <<: *service-depends
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_started }
+
+  user-equipe-service:
+    <<: *service
+    build: { context: ./user-equipe-service, dockerfile: ../docker/service.Dockerfile }
+    hostname: user-equipe-service
+    environment:
+      <<: [*env, *mongo-env]
+      SPRING_APPLICATION_NAME: user-equipe
+    depends_on:
+      <<: *service-depends
+      mongodb: { condition: service_healthy }
+      keycloak: { condition: service_started }
+
+  # ---------- Site ----------
+  frontend:
+    build: ../Frontend/analyses-frontend
+    ports: ["127.0.0.1:4200:4200"]
+    depends_on: [api-gateway]
+
+volumes:
+  mongodb_data:
+  mariadb_data:
+  postgres_data:
+  rabbitmq_data:
+  keycloak_data:

@@ -11,6 +11,7 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import tn.esprit.sante.analyse.dto.UserDto;
+import tn.esprit.sante.analyse.exceptions.NonAuthentifieException;
 import tn.esprit.sante.analyse.exceptions.ResourceNotFoundException;
 import tn.esprit.sante.analyse.exceptions.ServiceIndisponibleException;
 
@@ -41,6 +42,20 @@ public class UserClient {
             throw new ResourceNotFoundException("Utilisateur " + userId + " introuvable");
         } catch (RestClientException | IllegalStateException e) {
             // IllegalStateException : le LoadBalancer ne trouve aucune instance "user" UP dans Eureka
+            log.error("Appel a user-service impossible : {}", e.getMessage());
+            throw new ServiceIndisponibleException("Service utilisateur indisponible, reessayez plus tard");
+        }
+    }
+
+    /** Utilisateur du jeton entrant ; user-service verifie la signature et l'expiration. */
+    public UserDto moi() {
+        String jeton = jetonEntrant();
+        if (jeton == null) throw new NonAuthentifieException("Connexion requise");
+        try {
+            return restClient.get().uri("/api/users/me").header(HttpHeaders.AUTHORIZATION, jeton).retrieve().body(UserDto.class);
+        } catch (HttpClientErrorException e) {
+            throw new NonAuthentifieException("Session expiree ou compte sans profil");
+        } catch (RestClientException | IllegalStateException e) {
             log.error("Appel a user-service impossible : {}", e.getMessage());
             throw new ServiceIndisponibleException("Service utilisateur indisponible, reessayez plus tard");
         }

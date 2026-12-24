@@ -13,7 +13,7 @@ spring:
     username: postgres
 
     # ⚠️ REMPLACE "postgres" par TON mot de passe PostgreSQL
-    password: 14627566
+    password: "${DB_PASSWORD:}" # mot de passe PostgreSQL : variable DB_PASSWORD
 
 
 
@@ -23,7 +23,7 @@ spring:
     hibernate:
       # "validate" vérifie que les tables Java correspondent aux tables SQL.
       # (Si tu as bien créé tes tables en SQL, ça marchera. Si tu veux qu'il les crée tout seul, mets "update").
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:

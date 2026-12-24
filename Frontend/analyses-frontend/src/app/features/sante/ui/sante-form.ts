@@ -28,13 +28,28 @@ const num = (): FormControl<number | null> => new FormControl<number | null>(nul
     @media (max-width: 720px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
     fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s2); }
     legend { font-weight: 650; font-size: 1.05rem; margin-bottom: var(--s1); padding: 0; }
+    .day { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s2); }
+    .day .field { flex: 0 1 260px; margin: 0; }
+    .day .badge { margin-bottom: 10px; }
+    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .tile { margin: 0; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 18px; background: var(--surface); transition: border-color .2s, box-shadow .2s; }
+    .tile:focus-within { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+    .tile label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .tile label app-icon { color: var(--acc); }
+    .big { display: flex; align-items: baseline; gap: 8px; }
+    .big .input { flex: 1; min-width: 0; height: 44px; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: 1.75rem; font-weight: 750; letter-spacing: -.02em; }
+    .big small { color: var(--muted); font-weight: 600; }
+    .grid2 .field { margin: 0; }
+    .grid2 { gap: var(--s3); margin-bottom: var(--s3); }
+    .save { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+    @media (max-width: 720px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .sym { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--s2); padding: 0; list-style: none; }
     .sym li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; background: var(--success-bg); color: var(--success-text); font-weight: 600; }
     .sym button { border: 0; background: transparent; color: inherit; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
     .sym button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
-    .add { display: grid; gap: var(--s1); grid-template-columns: 2fr 1.4fr auto; align-items: end; }
+    .add { display: grid; gap: var(--s1); grid-template-columns: 2fr 1.4fr auto; grid-auto-flow: column; grid-auto-columns: auto; align-items: end; }
     .add .field { margin: 0; }
-    @media (max-width: 720px) { .add { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .add { grid-template-columns: 1fr; grid-auto-flow: row; } }
   `,
 })
 export class SanteFormComponent {
@@ -57,6 +72,7 @@ export class SanteFormComponent {
   protected readonly saving = signal(false);
   protected readonly error = signal<ApiError | null>(null);
   protected readonly busySymptom = signal(false);
+  protected readonly editingSymptom = signal<SymptomeQuotidien | null>(null);
 
   protected readonly form = this.fb.group({
     date: ['', Validators.required],
@@ -77,12 +93,27 @@ export class SanteFormComponent {
     intensite: [''],
   });
 
+  /** Réponses rapides : elles remplissent le champ libre, qui reste modifiable. */
+  protected readonly quick = {
+    humeur: [{ label: 'Bonne', icon: 'smile' }, { label: 'Moyenne', icon: 'meh' }, { label: 'Mauvaise', icon: 'frown' }],
+    stress: [{ label: 'Faible', icon: '' }, { label: 'Modéré', icon: '' }, { label: 'Élevé', icon: '' }],
+    sommeil: [{ label: '6 h', icon: '' }, { label: '7 h', icon: '' }, { label: '8 h', icon: '' }],
+    activite: [{ label: 'Repos', icon: '' }, { label: 'Marche 30 min', icon: '' }, { label: 'Sport 1 h', icon: '' }],
+  };
+
+  protected pick(field: 'humeur' | 'stress' | 'sommeil' | 'activitePhysique', value: string): void {
+    const c = this.form.controls[field];
+    c.setValue(c.value === value ? '' : value);
+    c.markAsDirty();
+  }
+
   constructor() {
     effect(() => {
       const j = this.journee();
       const date = this.date();
       untracked(() => {
         this.error.set(null);
+        this.editSymptom(null);
         this.form.reset({
           date,
           poids: j?.poids ?? null,
@@ -140,26 +171,34 @@ export class SanteFormComponent {
     });
   }
 
+  /** Reprend un symptôme déjà saisi dans le formulaire ; null revient à l'ajout. */
+  protected editSymptom(sq: SymptomeQuotidien | null): void {
+    this.editingSymptom.set(sq);
+    this.symptomForm.reset({ symptomeId: sq?.symptome.id ?? 0, intensite: sq?.intensite ?? '' });
+  }
+
   protected addSymptom(): void {
     const j = this.journee();
     if (!j || this.symptomForm.invalid) return;
     const v = this.symptomForm.getRawValue();
     this.busySymptom.set(true);
-    this.api.addSymptomeToJournee({
+    const current = this.editingSymptom();
+    const body = {
       userId: this.userId(),
       journeeSanteId: j.id,
       symptomeId: Number(v.symptomeId),
       intensite: textOrNull(v.intensite),
       date: j.date,
-    }).subscribe({
+    };
+    (current ? this.api.updateSymptomeQuotidien(current.id, body) : this.api.addSymptomeToJournee(body)).subscribe({
       next: () => {
         this.busySymptom.set(false);
-        this.symptomForm.reset({ symptomeId: 0, intensite: '' });
+        this.editSymptom(null);
         this.store.reload();
       },
       error: (e: unknown) => {
         this.busySymptom.set(false);
-        this.toast.error(isApiError(e) ? e.detail : 'Ajout impossible.');
+        this.toast.error(isApiError(e) ? e.detail : current ? 'Modification impossible.' : 'Ajout impossible.');
       },
     });
   }

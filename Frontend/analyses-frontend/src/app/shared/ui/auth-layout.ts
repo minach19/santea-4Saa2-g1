@@ -3,16 +3,18 @@ import { ThemeService } from '../../core/ui/theme.service';
 import { IconComponent } from './icon';
 import { LogoComponent } from './logo';
 import { PulseLineComponent } from './pulse-line';
+import { Scene3dComponent } from './scene3d/scene-3d';
 
 /** Mise en page des pages publiques (connexion, inscription) : panneau apaisant à gauche, formulaire (contenu projeté) à droite. */
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, LogoComponent, PulseLineComponent],
+  imports: [IconComponent, LogoComponent, PulseLineComponent, Scene3dComponent],
   template: `
     <div class="auth">
       <aside class="side">
         <span class="brand"><app-logo /></span>
+        <app-scene-3d class="helix" shape="connexion" />
         <div class="msg">
           <h2>Votre santé, au calme et en un seul endroit.</h2>
           <p>Analyses, rendez-vous et suivi quotidien réunis dans un espace simple et sécurisé.</p>
@@ -41,7 +43,7 @@ import { PulseLineComponent } from './pulse-line';
     :host { display: block; }
     .auth { min-height: 100dvh; display: grid; grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr); background: var(--bg); }
     .side {
-      position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s4); padding: var(--s5);
+      display: flex; flex-direction: column; justify-content: space-between; gap: var(--s3); padding: var(--s5); height: 100dvh; position: sticky; top: 0;
       color: #E6F2F5; overflow: hidden;
       background:
         radial-gradient(120% 70% at 0% 0%, rgba(15, 157, 143, .45), transparent 60%),
@@ -55,6 +57,7 @@ import { PulseLineComponent } from './pulse-line';
     ul { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: 10px; }
     li { display: flex; align-items: center; gap: 10px; color: #CFE3EA; }
     li app-icon { color: #67E8F9; }
+    .helix { flex: 1; min-height: 0; margin: 0 calc(var(--s5) * -1); }
     .pulse { display: block; height: 56px; color: #67E8F9; opacity: .9; }
     .panel { display: grid; grid-template-rows: auto 1fr auto; align-items: center; padding: var(--s3) var(--s4); gap: var(--s2); min-width: 0; }
     .top { display: flex; align-items: center; justify-content: flex-end; }
@@ -62,8 +65,8 @@ import { PulseLineComponent } from './pulse-line';
     .legal { text-align: center; color: var(--muted); font-size: .85rem; margin: 0; }
     @media (max-width: 900px) {
       .auth { grid-template-columns: 1fr; }
-      .side { padding: var(--s3); flex-direction: row; align-items: center; gap: var(--s2); }
-      .msg, .pulse { display: none; }
+      .side { position: static; height: auto; padding: var(--s3); flex-direction: row; align-items: center; gap: var(--s2); }
+      .msg, .pulse, .helix { display: none; }
       .panel { padding: var(--s2); }
       .card { padding: var(--s3); }
     }

@@ -39,7 +39,7 @@ import { NutritionData } from '../data/nutrition-data';
 
       <p class="banner info" role="status" style="margin-top:var(--s3)">
         <app-icon name="info" size="sm" />
-        <span>Le service de nutrition n’expose pour l’instant que l’annuaire des nutritionnistes : ni plans alimentaires, ni consultations, ni affectation des patients ne sont disponibles.</span>
+        <span>Les plans nutritionnels se gèrent dans l’espace du nutritionniste et dans celui du patient. Cette page présente l’annuaire et l’activité.</span>
       </p>
     </div>
   `,

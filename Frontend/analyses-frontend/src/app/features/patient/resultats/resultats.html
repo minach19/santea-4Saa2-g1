@@ -18,6 +18,8 @@
         <app-empty-state art="flask" title="Aucun résultat pour le moment"
           message="Vos résultats d’analyses apparaîtront ici dès qu’ils seront disponibles." />
       } @else {
+        <app-bilan-card />
+
         <form novalidate class="pt-card pt-filters" role="search" aria-label="Filtrer mes résultats" (submit)="$event.preventDefault()">
           <div class="field">
             <label for="f-q">Rechercher</label>

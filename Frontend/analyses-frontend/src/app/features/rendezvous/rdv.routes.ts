@@ -6,6 +6,12 @@ const SUFFIX = ' · SANTÉA Rendez-vous';
 export function staffRdvRoutes(base: string, scope: 'all' | 'doctor'): Routes {
   const data = { base, scope };
   return [
+    ...(scope === 'doctor' ? [{
+      path: 'rendez-vous/consultations',
+      title: 'Consultations' + SUFFIX,
+      data: { mode: 'medecin' },
+      loadComponent: () => import('./consultations/consultations-page').then((m) => m.ConsultationsPage),
+    }] : []),
     {
       path: 'rendez-vous',
       title: 'Rendez-vous' + SUFFIX,
@@ -35,6 +41,12 @@ export function staffRdvRoutes(base: string, scope: 'all' | 'doctor'): Routes {
 
 /** Routes du module Rendez-vous côté patient (sous /patient, déjà protégé par la garde de zone). */
 export const PATIENT_RDV_ROUTES: Routes = [
+  {
+    path: 'rendez-vous/consultations',
+    title: 'Mes consultations' + SUFFIX,
+    data: { mode: 'patient' },
+    loadComponent: () => import('./consultations/consultations-page').then((m) => m.ConsultationsPage),
+  },
   {
     path: 'rendez-vous',
     title: 'Mes rendez-vous' + SUFFIX,

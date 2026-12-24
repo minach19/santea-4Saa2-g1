@@ -1,0 +1,143 @@
+{
+  "^/api/users/[^/]+/(avatar|pays)$": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "^/api/users/(me/patients|[0-9]+/(medecin|nutritionniste)/[0-9]+)$": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/users-equipe": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/consultations-nutrition": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/rendezvous-nutrition": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/rendezvous/google-calendar": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/healix": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/google-health": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/produits": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/stocks": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/miku": {
+    "target": "http://host.docker.internal:8096",
+    "secure": false
+  },
+  "/api/users": {
+    "target": "http://user-service:8086",
+    "secure": false
+  },
+  "/api/analyses": {
+    "target": "http://analyse-service:8087",
+    "secure": false
+  },
+  "/api/resultats-analyses": {
+    "target": "http://analyse-service:8087",
+    "secure": false
+  },
+  "/api/bilans": {
+    "target": "http://analyse-service:8087",
+    "secure": false
+  },
+  "/api/notifications": {
+    "target": "http://analyse-service:8087",
+    "secure": false
+  },
+  "/api/rendezvous": {
+    "target": "http://appointment-service:8088",
+    "secure": false
+  },
+  "/api/consultations": {
+    "target": "http://appointment-service:8088",
+    "secure": false
+  },
+  "/api/journees": {
+    "target": "http://sante-quotidienne-service:8089",
+    "secure": false
+  },
+  "/api/symptomes": {
+    "target": "http://sante-quotidienne-service:8089",
+    "secure": false
+  },
+  "/api/symptomes-quotidiens": {
+    "target": "http://sante-quotidienne-service:8089",
+    "secure": false
+  },
+  "/api/v1/nutritionnistes": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/v1/sports-coaches": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/v1/pharmacies": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/coaching": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/plans": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/repas": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/recipes": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/eureka": {
+    "target": "http://eureka-server:8761",
+    "secure": false
+  },
+  "/actuator": {
+    "target": "http://analyse-service:8087",
+    "secure": false
+  },
+  "/svc/user": {
+    "target": "http://user-service:8086",
+    "secure": false,
+    "pathRewrite": {
+      "^/svc/user": ""
+    }
+  },
+  "/svc/analyse": {
+    "target": "http://analyse-service:8087",
+    "secure": false,
+    "pathRewrite": {
+      "^/svc/analyse": ""
+    }
+  },
+  "/svc/appointment": {
+    "target": "http://appointment-service:8088",
+    "secure": false,
+    "pathRewrite": {
+      "^/svc/appointment": ""
+    }
+  }
+}

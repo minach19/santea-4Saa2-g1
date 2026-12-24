@@ -17,12 +17,12 @@
 
         <div class="grid cols-main">
           <section class="card" aria-label="Informations">
-            <div class="card-head"><div style="display:flex;align-items:center;gap:var(--s2)"><span class="avatar lg" aria-hidden="true">{{ u.prenom.charAt(0) }}{{ u.nom.charAt(0) }}</span><h2>Informations</h2></div></div>
+            <div class="card-head"><div style="display:flex;align-items:center;gap:var(--s2)"><app-user-avatar [userId]="u.id" [initials]="u.prenom.charAt(0) + u.nom.charAt(0)" /><h2>Informations</h2></div></div>
             <dl class="facts">
               <div><dt>Nom</dt><dd>{{ u.nom }}</dd></div>
               <div><dt>Prénom</dt><dd>{{ u.prenom }}</dd></div>
               <div><dt>E-mail</dt><dd>{{ u.email }}</dd></div>
-              <div><dt>Téléphone</dt><dd>{{ u.telephone || '—' }}</dd></div>
+              <div><dt>Téléphone</dt><dd>{{ u.telephone || '—' }} <app-user-country [userId]="u.id" /></dd></div>
               <div><dt>Date de naissance</dt><dd class="num">{{ u.dateNaissance ? formatDate(u.dateNaissance) : '—' }}</dd></div>
               <div><dt>Spécialité</dt><dd>{{ u.specialite || '—' }}</dd></div>
               <div><dt>Compte créé le</dt><dd class="num">{{ u.dateCreation ? (u.dateCreation | date: 'dd/MM/yyyy') : '—' }}</dd></div>
@@ -49,6 +49,7 @@
             </div>
           </section>
         </div>
+        @if (isPatient()) { <app-user-suivi [patientId]="u.id" /> }
       }
     }
   }

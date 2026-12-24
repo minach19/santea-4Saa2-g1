@@ -1,0 +1,138 @@
+@if (suivi(); as s) {
+  <div class="suivi">
+    <!-- 1. Progression -->
+    <section class="card" aria-labelledby="titre-progression">
+      <div class="entete">
+        <div>
+          <p class="eyebrow">Statistiques</p>
+          <h2 id="titre-progression">Progression du programme</h2>
+        </div>
+        @if (s.statistiques; as st) {
+          <span class="etat etat-{{ st.etat }}">{{ etats[st.etat] }}</span>
+        }
+      </div>
+      @if (s.statistiques; as st) {
+        <div class="barres">
+          <div class="ligne">
+            <span>Période écoulée</span>
+            <div class="piste" role="img" [attr.aria-label]="'Période écoulée : ' + st.avancementTemps + ' %'">
+              <div class="rempli temps" [style.width.%]="st.avancementTemps"></div>
+            </div>
+            <strong>{{ st.avancementTemps }} %</strong>
+          </div>
+          <div class="ligne">
+            <span>Séances réalisées</span>
+            <div class="piste" role="img" [attr.aria-label]="'Séances réalisées : ' + st.avancementReel + ' %'">
+              <div class="rempli reel" [style.width.%]="st.avancementReel"></div>
+            </div>
+            <strong>{{ st.avancementReel }} %</strong>
+          </div>
+        </div>
+        <p class="message">{{ st.message }}</p>
+        <dl class="chiffres">
+          <div><dt>Réalisées</dt><dd>{{ st.realisees }}</dd></div>
+          <div><dt>Manquées</dt><dd>{{ st.manquees }}</dd></div>
+          <div><dt>À venir</dt><dd>{{ st.aVenir }}</dd></div>
+          <div><dt>Annulées</dt><dd>{{ st.annulees }}</dd></div>
+          <div>
+            <dt>Taux de réalisation</dt>
+            <dd>{{ st.tauxRealisation === null ? '—' : st.tauxRealisation + ' %' }}</dd>
+          </div>
+          <div><dt>Minutes réalisées</dt><dd>{{ st.minutesRealisees }} / {{ st.minutesPrevues }}</dd></div>
+          <div>
+            <dt>Ressenti moyen</dt>
+            <dd>{{ st.rpeMoyen === null ? '—' : st.rpeMoyen + ' / 10' }}</dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="discret">Statistiques indisponibles.</p>
+      }
+    </section>
+
+    <!-- 2. Charge d'entraînement -->
+    <section class="card" aria-labelledby="titre-charge">
+      <div class="entete">
+        <div>
+          <p class="eyebrow">Prévention</p>
+          <h2 id="titre-charge">Charge d'entraînement</h2>
+        </div>
+      </div>
+      @if (s.charge; as c) {
+        <p
+          class="alerte"
+          [class.danger]="c.alerte === 'SURENTRAINEMENT'"
+          [class.attention]="c.alerte === 'BAISSE_ACTIVITE'"
+          role="status"
+        >
+          {{ c.message }}
+        </p>
+        @if (c.semaines.length > 0) {
+          <ol class="graphique">
+            @for (sem of c.semaines; track sem.numero) {
+              <li
+                [class.en-cours]="sem.enCours"
+                [attr.aria-label]="
+                  'Semaine ' + sem.numero + ' : charge prévue ' + sem.chargePrevue + ', réalisée ' + sem.chargeRealisee
+                "
+              >
+                <span class="variation" [class.danger]="sem.alerte === 'SURENTRAINEMENT'" [class.attention]="sem.alerte === 'BAISSE_ACTIVITE'">
+                  {{ sem.variation === null ? '' : (sem.variation > 0 ? '+' : '') + sem.variation + ' %' }}
+                </span>
+                <div class="colonne">
+                  <div
+                    class="prevue"
+                    [class.danger]="sem.alerte === 'SURENTRAINEMENT'"
+                    [style.height.%]="hauteur(sem.chargePrevue)"
+                  >
+                    <div class="realisee" [style.height.%]="sem.chargePrevue ? (sem.chargeRealisee * 100) / sem.chargePrevue : 0"></div>
+                  </div>
+                </div>
+                <span class="valeur">{{ sem.chargePrevue }}</span>
+                <span class="semaine">S{{ sem.numero }}</span>
+              </li>
+            }
+          </ol>
+          <p class="discret">
+            Charge = durée (min) × intensité (faible 1, modérée 2, élevée 3). Partie foncée : charge
+            réalisée. Alerte au-delà de +20 % d'une semaine à l'autre.
+          </p>
+        }
+      } @else {
+        <p class="discret">Charge d'entraînement indisponible.</p>
+      }
+    </section>
+
+    <!-- 3. Ajustements selon le ressenti -->
+    <section class="card large" aria-labelledby="titre-ajustements">
+      <div class="entete">
+        <div>
+          <p class="eyebrow">Ressenti du patient (RPE)</p>
+          <h2 id="titre-ajustements">Ajustements automatiques</h2>
+        </div>
+      </div>
+      @if (s.ajustements; as liste) {
+        @if (liste.length === 0) {
+          <p class="discret">
+            Aucun ajustement pour le moment. Quand une séance est marquée « Réalisée », notez l'effort
+            ressenti (1 à 10) : deux efforts de 8 ou plus d'affilée baissent l'intensité des séances à
+            venir, deux efforts de 4 ou moins l'augmentent.
+          </p>
+        } @else {
+          <ul class="ajustements">
+            @for (a of liste; track a.id) {
+              <li>
+                <span class="sens sens-{{ a.sens }}">{{ a.sens === 'BAISSE' ? '↓ Baisse' : '↑ Hausse' }}</span>
+                <div>
+                  <p>{{ a.motif }}</p>
+                  <small>{{ a.dateAjustement | date: 'dd/MM/yyyy à HH:mm' }}</small>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <p class="discret">Ajustements indisponibles.</p>
+      }
+    </section>
+  </div>
+}

@@ -16,7 +16,7 @@ foreach ($name in $Services) {
   if (-not $jar) { throw "jar introuvable pour $name : lancer build-team-services.ps1" }
   foreach ($key in $shared.Keys) { Set-Item -Path "Env:$key" -Value $shared[$key] }
   if ($perService.ContainsKey($name)) { foreach ($key in $perService[$name].Keys) { Set-Item -Path "Env:$key" -Value $perService[$name][$key] } }
-  Start-Process -FilePath $Java -ArgumentList '-jar', $jar.FullName -WindowStyle Hidden -RedirectStandardOutput (Join-Path $Logs "$name.out") -RedirectStandardError (Join-Path $Logs "$name.err")
+  Start-Process -FilePath $Java -ArgumentList '-jar', $jar.FullName -WorkingDirectory $root -WindowStyle Hidden -RedirectStandardOutput (Join-Path $Logs "$name.out") -RedirectStandardError (Join-Path $Logs "$name.err")
   if ($perService.ContainsKey($name)) { foreach ($key in $perService[$name].Keys) { Remove-Item -Path "Env:$key" } }
   "$name lance"
 }

@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ResultatAnalyse } from '../../../core/api/models';
 import { ResultatApi } from '../../../core/api/resultat.api';
 import { ApiError, isApiError } from '../../../core/http/api-error';
+import { PushService } from '../../../core/push/push.service';
 import { AuthSession } from '../../../core/session/auth-session';
 import { buildSeries, byDateAsc } from './series';
 
@@ -12,6 +13,7 @@ type Status = 'loading' | 'ready' | 'error';
 export class PatientData {
   private readonly api = inject(ResultatApi);
   private readonly session = inject(AuthSession);
+  private readonly push = inject(PushService);
 
   readonly status = signal<Status>('loading');
   readonly error = signal<ApiError | null>(null);
@@ -37,6 +39,7 @@ export class PatientData {
   /** Déconnexion : efface les résultats en mémoire puis la session démo. */
   async endSession(): Promise<void> {
     this.reset();
+    await this.push.forget();
     await this.session.logout();
   }
 

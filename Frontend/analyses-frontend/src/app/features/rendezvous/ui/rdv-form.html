@@ -1,29 +1,45 @@
 <div class="card panel">
   <app-stepper [steps]="stepLabels()" [current]="stepIndex()" />
 
+  <div class="lead">
+    <h2>{{ stepHelp().title }}</h2>
+    <p class="muted">{{ stepHelp().text }}</p>
+  </div>
+
   <form [formGroup]="form" (submit)="$event.preventDefault()" novalidate>
     @switch (step()) {
       @case ('participants') {
         @for (k of kinds(); track k.kind) {
           <div class="who">
-            <div class="row">
+            @if (choices()[k.kind]; as list) {
               <div class="field">
-                <label [for]="'w-' + k.kind">N° du {{ k.label.toLowerCase() }}</label>
-                <input class="input" [id]="'w-' + k.kind" [formControlName]="k.kind === 'patient' ? 'patientId' : 'doctorId'"
-                       inputmode="numeric" autocomplete="off" placeholder="Par exemple : 2" />
+                <label [for]="'w-' + k.kind">{{ k.label }}</label>
+                <select class="select" [id]="'w-' + k.kind" (change)="choose(k.kind, $any($event.target).value)">
+                  <option value="" [selected]="!verified()[k.kind]">Sélectionnez un {{ k.label.toLowerCase() }}</option>
+                  @for (u of list; track u.id) { <option [value]="u.id" [selected]="verified()[k.kind]?.id === u.id">{{ u.prenom }} {{ u.nom }}{{ u.specialite ? ' · ' + u.specialite : '' }}</option> }
+                </select>
               </div>
-              <button type="button" class="btn btn-ghost" (click)="verify(k.kind)" [disabled]="checking() === k.kind">
-                {{ checking() === k.kind ? 'Vérification…' : 'Vérifier' }}
-              </button>
-            </div>
+            } @else {
+              <div class="row">
+                <div class="field">
+                  <label [for]="'w-' + k.kind">N° du {{ k.label.toLowerCase() }}</label>
+                  <input class="input" [id]="'w-' + k.kind" [formControlName]="k.kind === 'patient' ? 'patientId' : 'doctorId'"
+                         inputmode="numeric" autocomplete="off" placeholder="Par exemple : 2" />
+                </div>
+                <button type="button" class="btn btn-ghost" (click)="verify(k.kind)" [disabled]="checking() === k.kind">
+                  {{ checking() === k.kind ? 'Vérification…' : 'Vérifier' }}
+                </button>
+              </div>
+            }
             @if (checkError()[k.kind]; as m) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ m }}</span></p> }
             @if (verified()[k.kind]; as u) {
               <div class="found" role="status">
                 <span class="avatar" aria-hidden="true">{{ u.prenom.charAt(0) }}{{ u.nom.charAt(0) }}</span>
                 <div>
                   <strong>{{ u.prenom }} {{ u.nom }}</strong>
-                  <p class="muted">{{ k.label }} n° {{ u.id }}@if (u.specialite) { · {{ u.specialite }} }</p>
+                  <p class="muted">{{ k.label }}@if (u.specialite) { · {{ u.specialite }} }</p>
                 </div>
+                <app-icon name="check" />
               </div>
             }
           </div>
@@ -35,7 +51,6 @@
           <div class="field">
             <label for="rdv-date">Date</label>
             <input id="rdv-date" class="input" type="date" formControlName="date" [min]="minDate" />
-            <span class="hint">À partir de demain.</span>
           </div>
           <div class="field">
             <label for="rdv-debut">Heure de début</label>
@@ -49,8 +64,9 @@
         <div class="field">
           <span class="label" id="dur-l">Durée rapide</span>
           <div class="chips" role="group" aria-labelledby="dur-l">
-            @for (d of durations; track d) { <button type="button" class="chip" (click)="setDuration(d)">{{ d }} min</button> }
+            @for (d of durations; track d) { <button type="button" class="chip" [disabled]="!form.controls.debut.value" [attr.aria-pressed]="duration() === d" (click)="setDuration(d)">{{ d }} min</button> }
           </div>
+          @if (!form.controls.debut.value) { <span class="hint">Choisissez l’heure de début : la fin se calcule toute seule.</span> }
         </div>
         @if (effectiveDoctor() && form.controls.date.value) {
           <div class="field">
@@ -89,7 +105,7 @@
   </form>
 
   <div class="actions">
-    <div>
+    <div class="left">
       @if (stepIndex() > 0) { <button type="button" class="btn btn-ghost" (click)="back()">Retour</button> }
       <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Annuler</button>
     </div>

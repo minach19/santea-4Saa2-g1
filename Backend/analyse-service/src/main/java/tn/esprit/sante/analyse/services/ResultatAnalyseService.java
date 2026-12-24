@@ -1,6 +1,7 @@
 package tn.esprit.sante.analyse.services;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.sante.analyse.clients.UserClient;
 import tn.esprit.sante.analyse.dto.ResultatAnalyseRequest;
 import tn.esprit.sante.analyse.dto.ResultatAnalyseResponse;
@@ -9,6 +10,9 @@ import tn.esprit.sante.analyse.dto.UserDto;
 import tn.esprit.sante.analyse.entities.Analyse;
 import tn.esprit.sante.analyse.entities.ResultatAnalyse;
 import tn.esprit.sante.analyse.exceptions.ResourceNotFoundException;
+import tn.esprit.sante.analyse.messaging.ResultatEvent;
+import tn.esprit.sante.analyse.messaging.ResultatEventProducer;
+import tn.esprit.sante.analyse.repositories.NotificationRepository;
 import tn.esprit.sante.analyse.repositories.ResultatAnalyseRepository;
 
 import java.util.List;
@@ -19,12 +23,17 @@ public class ResultatAnalyseService {
     private final ResultatAnalyseRepository repository;
     private final AnalyseService analyseService;
     private final UserClient userClient;
+    private final ResultatEventProducer producer;
+    private final NotificationRepository notifications;
 
     public ResultatAnalyseService(ResultatAnalyseRepository repository, AnalyseService analyseService,
-                                  UserClient userClient) {
+                                  UserClient userClient, ResultatEventProducer producer,
+                                  NotificationRepository notifications) {
         this.repository = repository;
         this.analyseService = analyseService;
         this.userClient = userClient;
+        this.producer = producer;
+        this.notifications = notifications;
     }
 
     public List<ResultatAnalyseResponse> lister(Long userId, Long analyseId) {
@@ -58,7 +67,7 @@ public class ResultatAnalyseService {
         r.setCommentaire(req.commentaire());
         r.setUserId(req.userId());
         r.setAnalyse(analyse);
-        return ResultatAnalyseResponse.de(repository.save(r));
+        return enregistrer(r, ResultatEvent.Type.CREE);
     }
 
     /** userId et analyse ne changent jamais apres la creation. */
@@ -67,11 +76,21 @@ public class ResultatAnalyseService {
         r.setValeur(req.valeur());
         r.setDateResultat(req.dateResultat());
         r.setCommentaire(req.commentaire());
-        return ResultatAnalyseResponse.de(repository.save(r));
+        return enregistrer(r, ResultatEvent.Type.MODIFIE);
     }
 
+    @Transactional
     public void supprimer(Long id) {
-        repository.delete(trouver(id));
+        ResultatAnalyse r = trouver(id);
+        notifications.supprimerParResultat(id);
+        repository.delete(r);
+    }
+
+    /** Enregistre, puis previent le patient de facon asynchrone (RabbitMQ) sans faire attendre la reponse. */
+    private ResultatAnalyseResponse enregistrer(ResultatAnalyse r, ResultatEvent.Type type) {
+        ResultatAnalyse enregistre = repository.save(r);
+        producer.publier(ResultatEvent.de(type, enregistre));
+        return ResultatAnalyseResponse.de(enregistre);
     }
 
     private ResultatAnalyse trouver(Long id) {
