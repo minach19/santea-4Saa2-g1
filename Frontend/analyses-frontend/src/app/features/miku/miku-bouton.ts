@@ -28,7 +28,7 @@ interface ModuleMiku {
 
 /**
  * Bouton flottant de Miku. Son visage et ses réponses viennent d'un service privé (/api/miku), qui ne les livre qu'à un
- * patient connecté : ce dépôt ne contient que ce bouton. Sans ce service, un simple message l'indique.
+ * patient connecté : il se trouve dans le dossier Miku. Sans ce service, un simple message l'indique.
  * Les appels passent par fetch et non par HttpClient : un refus de Miku ne doit jamais fermer la session du patient.
  */
 @Component({

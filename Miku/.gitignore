@@ -1,0 +1,5 @@
+.env
+logs/
+ARRET
+node_modules/
+!dist/
