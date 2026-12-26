@@ -59,6 +59,7 @@
               [attr.aria-label]="theme.theme() === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'">
         <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
       </button>
+      @if (area() === 'pharmacien') { <app-notifications-bell /> }
       <app-profile-menu [area]="area()" (signOut)="signOut()" />
     </header>
     <main #mainEl id="main" [appRelief]="current()?.id" tabindex="-1" [style.--acc]="current()?.accent" [style.--mod-icon]="moduleIcon()">

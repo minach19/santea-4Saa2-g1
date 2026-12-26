@@ -11,8 +11,11 @@ import org.example.coaching.exception.ProgrammeNotFoundException;
 import org.example.coaching.exception.RegleMetierException;
 import org.example.coaching.exception.SeanceNotFoundException;
 import org.example.coaching.mapper.SeanceMapper;
+import org.example.coaching.messaging.SeanceDeplacee;
+import org.example.coaching.messaging.SeancesAjoutees;
 import org.example.coaching.repository.ProgrammeRepository;
 import org.example.coaching.repository.SeanceRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,7 @@ public class SeanceService {
     private final SeanceRepository seanceRepository;
     private final ProgrammeRepository programmeRepository;
     private final AjustementRpeService ajustementRpeService;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** Cree une seance dans le programme indique ; 404 si ce programme n'existe pas. */
     public SeanceResponse creer(Long programmeId, SeanceRequest request) {
@@ -40,7 +44,11 @@ public class SeanceService {
         verifierPeriode(programme, request);
         Seance seance = SeanceMapper.toEntity(request);
         programme.addSeance(seance);
-        return SeanceMapper.toResponse(seanceRepository.save(seance));
+        Seance enregistree = seanceRepository.save(seance);
+        if (estAVenir(enregistree)) {
+            eventPublisher.publishEvent(new SeancesAjoutees(programme.getPatientId(), 1, enregistree.getDatePrevue()));
+        }
+        return SeanceMapper.toResponse(enregistree);
     }
 
     @Transactional(readOnly = true)
@@ -59,8 +67,14 @@ public class SeanceService {
     public SeanceResponse modifier(Long id, SeanceRequest request) {
         Seance seance = chercher(id);
         verifierPeriode(seance.getProgramme(), request);
+        LocalDateTime ancienneDate = seance.getDatePrevue();
         SeanceMapper.updateEntity(seance, request);
-        return SeanceMapper.toResponse(seanceRepository.save(seance));
+        Seance enregistree = seanceRepository.save(seance);
+        if (estAVenir(enregistree) && !enregistree.getDatePrevue().isEqual(ancienneDate)) {
+            eventPublisher.publishEvent(new SeanceDeplacee(
+                    enregistree.getProgramme().getPatientId(), enregistree.getDatePrevue()));
+        }
+        return SeanceMapper.toResponse(enregistree);
     }
 
     /**
@@ -87,6 +101,11 @@ public class SeanceService {
         Seance seance = chercher(id);
         seance.getProgramme().removeSeance(seance);
         seanceRepository.delete(seance);
+    }
+
+    /** Seules les seances encore a faire sont annoncees au patient. */
+    private static boolean estAVenir(Seance seance) {
+        return seance.getStatut() == StatutSeance.PLANIFIEE && seance.getDatePrevue().isAfter(LocalDateTime.now());
     }
 
     private Seance chercher(Long id) {

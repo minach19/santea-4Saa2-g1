@@ -64,6 +64,11 @@ export const PATIENT_ROUTES: Routes = [
         loadComponent: () => import('../nutrition/plans/recettes-page').then((m) => m.RecettesPage),
       },
       {
+        path: 'coaching',
+        title: 'Mon coach sportif' + SUFFIX,
+        loadComponent: () => import('../coaching/patient/mon-coaching').then((m) => m.MonCoachingPage),
+      },
+      {
         path: 'pharmacie/reservations',
         title: 'Mes réservations' + SUFFIX,
         data: { areaLabel: 'Accueil' },

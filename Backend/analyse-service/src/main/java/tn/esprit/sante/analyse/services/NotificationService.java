@@ -42,10 +42,14 @@ public class NotificationService {
                 event.analyse() + (nouveau ? " : votre résultat est disponible." : " : votre résultat a été modifié.")));
     }
 
-    /** Evenement d'un autre module : rendez-vous, sante quotidienne, symptomes ou nutrition. */
-    public void traiter(NotificationEvent event) {
+    /** Evenement d'un autre module : rendez-vous, sante quotidienne, symptomes, nutrition, coaching ou pharmacie. */
+    public void traiter(NotificationEvent event) { traiter(event, null); }
+
+    /** @param parametres parametres de la page a ouvrir, deja encodes (255 caracteres au plus), ou null */
+    public void traiter(NotificationEvent event, String parametres) {
         if (notifications.existsByEventId(event.eventId())) return;     // message deja traite
-        enregistrer(new Notification(event.eventId(), event.userId(), event.module(), court(event.titre()), court(event.message())));
+        enregistrer(new Notification(event.eventId(), event.userId(), event.module(), court(event.titre()), court(event.message()),
+                parametres == null || parametres.length() > 255 ? null : parametres));
     }
 
     private void enregistrer(Notification notification) {

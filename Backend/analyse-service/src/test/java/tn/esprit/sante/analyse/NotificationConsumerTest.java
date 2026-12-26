@@ -52,6 +52,57 @@ class NotificationConsumerTest {
     }
 
     @Test
+    void notifieUneReservationConfirmeeALaPharmacie() throws Exception {
+        consumer("", "").recevoirReservation(message("ReservationConfirmed", reservation("ReservationConfirmed", "13", "")));
+        Notification n = enregistree();
+        assertEquals(13L, n.getUserId());
+        assertEquals("Réservation confirmée", n.getTitre());
+        assertEquals("/patient/pharmacie/reservations", n.getLien());
+    }
+
+    @Test
+    void previentLePharmacienDUneDemande() throws Exception {
+        consumer("", "").recevoirReservation(message("ReservationRequested", reservation("ReservationRequested", "13",
+                ",\"pharmacienId\":18,\"pharmacyId\":\"Lac 2 (démo)\"")));
+        Notification n = enregistree();
+        assertEquals(18L, n.getUserId());
+        assertEquals("1 unité demandée par un patient.", n.getMessage());
+        assertEquals("/pharmacien/reservations?pharmacie=Lac%202%20%28d%C3%A9mo%29", n.getLien());
+    }
+
+    @Test
+    void ignoreUneDemandeSansPharmacien() throws Exception {
+        consumer("", "").recevoirReservation(message("ReservationRequested", reservation("ReservationRequested", "13", "")));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void expliqueUneReservationRefusee() throws Exception {
+        consumer("", "").recevoirReservation(message("ReservationRejected",
+                reservation("ReservationRejected", "13", ",\"motifRefus\":\"STOCK_INSUFFISANT\"")));
+        assertTrue(enregistree().getMessage().contains("pas assez de stock"));
+    }
+
+    @Test
+    void ignoreUneReservationSansPatientNumerique() throws Exception {
+        consumer("", "").recevoirReservation(message("ReservationConfirmed", reservation("ReservationConfirmed", "\"abc\"", "")));
+        verify(repository, never()).save(any());
+    }
+
+    /** Meme forme que le DomainEvent publie par pharmacy-stock-service. */
+    private static String reservation(String type, String patientId, String suite) {
+        return "{\"eventId\":\"7b1c0c52-7a0e-4a52-9a53-0d7f3f1f0a11\",\"eventType\":\"" + type + "\",\"occurredAt\":\"2026-12-27T10:00:00Z\","
+                + "\"aggregateId\":\"r1\",\"payload\":{\"reservationId\":\"r1\",\"patientId\":" + patientId + ",\"quantite\":1" + suite + "}}";
+    }
+
+    @Test
+    void notifieUnProgrammeSportif() throws Exception {
+        consumer("", "").recevoir(message("notification.coaching",
+                "{\"eventId\":\"c1\",\"userId\":13,\"module\":\"COACHING\",\"titre\":\"Programme\",\"message\":\"Prêt\"}"));
+        assertEquals("/patient/coaching", enregistree().getLien());
+    }
+
+    @Test
     void notifieUnEvenementDeSante() throws Exception {
         consumer("", "").recevoir(message("notification.sante",
                 "{\"eventId\":\"e1\",\"userId\":11,\"module\":\"SANTE\",\"titre\":\"Suivi\",\"message\":\"Enregistré\"}"));

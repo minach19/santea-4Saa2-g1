@@ -13,15 +13,18 @@ import org.example.coaching.entity.StatutSeance;
 import org.example.coaching.exception.ProgrammeNotFoundException;
 import org.example.coaching.exception.RegleMetierException;
 import org.example.coaching.mapper.SeanceMapper;
+import org.example.coaching.messaging.SeancesAjoutees;
 import org.example.coaching.repository.AdaptationRegimeRepository;
 import org.example.coaching.repository.AjustementIntensiteRepository;
 import org.example.coaching.repository.ProgrammeRepository;
 import org.example.coaching.repository.SeanceRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -39,6 +42,7 @@ public class SuiviProgrammeService {
     private final SeanceRepository seanceRepository;
     private final AdaptationRegimeRepository adaptationRepository;
     private final AjustementIntensiteRepository ajustementRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Cree les seances du programme d'aujourd'hui (ou de sa date de debut) a sa fin.
@@ -76,6 +80,10 @@ public class SuiviProgrammeService {
             return s;
         }).toList();
         List<Seance> enregistrees = seanceRepository.saveAll(creees);
+        // Une seule notification pour tout le planning
+        enregistrees.stream().map(Seance::getDatePrevue).min(Comparator.naturalOrder())
+                .ifPresent(premiere -> eventPublisher.publishEvent(
+                        new SeancesAjoutees(programme.getPatientId(), enregistrees.size(), premiere)));
 
         return new GenerationSeancesResponse(programmeId, enregistrees.size(), planning.joursDejaOccupes(),
                 Math.min(PlanificateurSeances.MAX_PAR_SEMAINE, Math.max(1, parametres.seancesParSemaine())),

@@ -35,6 +35,10 @@ public class Notification {
     @Column(columnDefinition = "varchar(30)")
     private ModuleNotification module;
 
+    /** Parametres ajoutes a l'adresse de la page (deja encodes), ou null. */
+    @JsonIgnore
+    private String parametres;
+
     @Column(nullable = false)
     private String titre;
     @Column(nullable = false)
@@ -61,13 +65,22 @@ public class Notification {
         this.dateCreation = LocalDateTime.now();
     }
 
+    /** Notification qui ouvre la page avec des parametres, ex. "pharmacie=12". */
+    public Notification(String eventId, Long userId, ModuleNotification module, String titre, String message, String parametres) {
+        this(eventId, userId, module, titre, message);
+        this.parametres = parametres;
+    }
+
     public Long getId() { return id; }
     public String getEventId() { return eventId; }
     public Long getUserId() { return userId; }
     public Long getResultatId() { return resultatId; }
     public ModuleNotification getModule() { return module == null ? ModuleNotification.ANALYSES : module; }
-    /** Page du site a ouvrir quand le patient clique sur la notification. */
-    public String getLien() { return resultatId == null ? getModule().page() : getModule().page() + "/" + resultatId; }
+    /** Page du site a ouvrir au clic sur la notification. */
+    public String getLien() {
+        String page = resultatId == null ? getModule().page() : getModule().page() + "/" + resultatId;
+        return parametres == null ? page : page + "?" + parametres;
+    }
     public String getTitre() { return titre; }
     public String getMessage() { return message; }
     public boolean isLue() { return lue; }

@@ -34,7 +34,7 @@ import java.util.Map;
  *   <li>Authentification : signature (cles publiques du realm), emetteur et expiration verifies par
  *       Spring Security a partir de spring.security.oauth2.resourceserver.jwt.issuer-uri.</li>
  *   <li>Autorisation : /api/coaching/** reserve aux roles de realm COACH et ADMIN
- *       (claim realm_access.roles, comme dans User Service).</li>
+ *       (claim realm_access.roles, comme dans User Service), sauf /mes-programmes, reserve au role PATIENT.</li>
  *   <li>Publics : /actuator/health et /actuator/info (supervision), requetes OPTIONS (CORS).</li>
  * </ul>
  * Aucune session : chaque requete porte son jeton. Les ecoutes RabbitMQ ne passent pas par ces filtres.
@@ -45,6 +45,7 @@ public class SecurityConfig {
     static final String ROLE_COACH = "COACH";
     static final String ROLE_ADMIN = "ADMIN";
     static final String ROLE_NUTRITIONNISTE = "NUTRITIONNISTE";
+    static final String ROLE_PATIENT = "PATIENT";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper) throws Exception {
@@ -69,6 +70,8 @@ public class SecurityConfig {
                         // Lecture des objectifs sportifs d'un patient par Nutrition (nutritionniste connecte)
                         .requestMatchers(HttpMethod.GET, "/api/coaching/patients/*/objectifs")
                                 .hasAnyRole(ROLE_COACH, ROLE_ADMIN, ROLE_NUTRITIONNISTE)
+                        // Le patient lit seulement ses propres programmes
+                        .requestMatchers(HttpMethod.GET, "/api/coaching/mes-programmes").hasRole(ROLE_PATIENT)
                         .requestMatchers("/api/coaching/**").hasAnyRole(ROLE_COACH, ROLE_ADMIN)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth

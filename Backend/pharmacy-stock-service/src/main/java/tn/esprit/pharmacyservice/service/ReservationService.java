@@ -70,7 +70,7 @@ public class ReservationService {
                 .dateDemande(LocalDateTime.now())
                 .build());
         // Publication apres l'enregistrement : le stock est reserve de facon asynchrone
-        reservationEvents.demandee(r);
+        reservationEvents.demandee(r, stock.getPharmacienId());
         return r;
     }
 

@@ -284,6 +284,14 @@ const ACCUEIL_COACH: ModuleNav = {
   items: [{ label: 'Tableau de bord', icon: 'grid', path: '/coach', exact: true }],
 };
 
+const COACHING_PATIENT: ModuleNav = {
+  id: 'coaching',
+  label: 'Coach sportif',
+  icon: 'dumbbell',
+  accent: 'var(--mod-coach)',
+  items: [{ label: 'Mes programmes', icon: 'dumbbell', path: '/patient/coaching' }],
+};
+
 const PHARMACIE_PATIENT: ModuleNav = {
   id: 'pharmacie',
   label: 'Pharmacie',
@@ -296,7 +304,7 @@ const PHARMACIE_PATIENT: ModuleNav = {
 };
 
 export const AREA_MODULES: Readonly<Record<Area, ModuleNav[]>> = {
-  patient: [ACCUEIL_PATIENT, ANALYSES_PATIENT, RDV_PATIENT, SANTE_PATIENT, NUTRITION_PATIENT, PHARMACIE_PATIENT],
+  patient: [ACCUEIL_PATIENT, ANALYSES_PATIENT, RDV_PATIENT, SANTE_PATIENT, NUTRITION_PATIENT, COACHING_PATIENT, PHARMACIE_PATIENT],
   admin: [ACCUEIL_ADMIN, ANALYSES_ADMIN, RDV_ADMIN, SANTE_ADMIN, NUTRITION_ADMIN, COACHING_ADMIN, PHARMACIE_ADMIN, UTILISATEURS_ADMIN, SUPERVISION],
   medecin: [ACCUEIL_MEDECIN, RDV_MEDECIN, SANTE_MEDECIN, DOSSIER_MEDECIN],
   nutritionniste: [ACCUEIL_NUTRITIONNISTE, NUTRITION_NUTRITIONNISTE],

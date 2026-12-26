@@ -19,9 +19,12 @@ const LOOK: Record<ModuleNotification, { icon: string; color: string }> = {
   RENDEZ_VOUS: { icon: 'calendar', color: 'var(--mod-rdv)' },
   RENDEZ_VOUS_NUTRITION: { icon: 'calendar', color: 'var(--mod-rdv)' },
   NUTRITION: { icon: 'leaf', color: 'var(--mod-nutrition)' },
+  COACHING: { icon: 'dumbbell', color: 'var(--mod-coach)' },
+  PHARMACIE: { icon: 'pill', color: 'var(--mod-pharmacie)' },
+  PHARMACIE_DEMANDE: { icon: 'clipboard', color: 'var(--mod-pharmacie)' },
 };
 
-/** Cloche du patient : analyses, santé quotidienne, symptômes, rendez-vous et nutrition, et activation des notifications Firebase sur ce navigateur. */
+/** Cloche du pharmacien (demandes de réservation) et du patient : analyses, santé quotidienne, symptômes, rendez-vous, nutrition, coaching et pharmacie, et activation des notifications Firebase sur ce navigateur. */
 @Component({
   selector: 'app-notifications-bell',
   changeDetection: ChangeDetectionStrategy.OnPush,

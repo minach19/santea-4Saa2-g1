@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AREA_MODULES, StaffArea } from '../../core/nav/areas';
 import { NavState } from '../../core/nav/nav-state';
+import { PushService } from '../../core/push/push.service';
 import { AuthSession } from '../../core/session/auth-session';
 import { PaletteService } from '../../core/ui/palette.service';
 import { ThemeService } from '../../core/ui/theme.service';
@@ -12,12 +13,13 @@ import { LogoComponent } from '../../shared/ui/logo';
 import { ReliefDirective } from '../../shared/ui/scene3d/relief.directive';
 import { HealthChipComponent } from '../health-chip';
 import { ModuleSwitcherComponent } from '../module-switcher';
+import { NotificationsBellComponent } from '../notifications-bell';
 import { ProfileMenuComponent } from '../profile-menu';
 
 @Component({
   selector: 'app-staff-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, LogoComponent, ReliefDirective, HealthChipComponent, ModuleSwitcherComponent, ProfileMenuComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, LogoComponent, ReliefDirective, HealthChipComponent, ModuleSwitcherComponent, NotificationsBellComponent, ProfileMenuComponent],
   templateUrl: './staff-shell.html',
   styleUrl: './staff-shell.css',
   host: { '(document:keydown.escape)': 'navOpen.set(false)' },
@@ -27,6 +29,7 @@ export class StaffShell {
   readonly area = input.required<StaffArea>();
   protected readonly theme = inject(ThemeService);
   private readonly session = inject(AuthSession);
+  private readonly push = inject(PushService);
   protected readonly palette = inject(PaletteService);
   protected readonly modules = computed(() => AREA_MODULES[this.area()]);
   private readonly nav = inject(NavState);
@@ -62,6 +65,7 @@ export class StaffShell {
   }
 
   protected async signOut(): Promise<void> {
+    await this.push.forget(); // sans effet si ce navigateur n'est pas abonné
     await this.session.logout();
     await this.router.navigate(['/connexion']);
   }

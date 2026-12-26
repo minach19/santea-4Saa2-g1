@@ -8,6 +8,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import org.example.coaching.controller.MesProgrammesController;
 import org.example.coaching.controller.ObjectifSportifController;
 import org.example.coaching.controller.PlanNutritionnelController;
 import org.example.coaching.controller.ProgrammeController;
@@ -20,6 +21,7 @@ import org.example.coaching.entity.IntensiteSeance;
 import org.example.coaching.entity.NiveauProgramme;
 import org.example.coaching.entity.StatutProgramme;
 import org.example.coaching.entity.StatutSeance;
+import org.example.coaching.service.MesProgrammesService;
 import org.example.coaching.service.PlanNutritionnelService;
 import org.example.coaching.service.ProgrammeService;
 import org.example.coaching.service.SeanceService;
@@ -71,7 +73,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * signature, expiration (exp, nbf) et emetteur (iss). Aucune base, aucun Keycloak.
  */
 @WebMvcTest(controllers = {ProgrammeController.class, SeanceController.class, PlanNutritionnelController.class,
-        ObjectifSportifController.class, SuiviProgrammeController.class})
+        ObjectifSportifController.class, SuiviProgrammeController.class, MesProgrammesController.class})
 @Import({SecurityConfig.class, SecurityConfigTest.DecodeurDeTest.class})
 class SecurityConfigTest {
 
@@ -99,6 +101,8 @@ class SecurityConfigTest {
     private PlanNutritionnelService plans;
     @MockitoBean
     private SuiviProgrammeService suivi;
+    @MockitoBean
+    private MesProgrammesService mesProgrammes;
 
     private static final ProgrammeResponse PROGRAMME = new ProgrammeResponse(66L, 7L, 4L, "TEST", null, "x",
             NiveauProgramme.DEBUTANT, LocalDate.of(2026, 12, 1), null, 4, StatutProgramme.EN_PREPARATION);
@@ -247,6 +251,18 @@ class SecurityConfigTest {
                 Map.of("resource_access", Map.of("santea-angular", Map.of("roles", List.of("COACH")))));
         assertThat(appel(get("/api/coaching/programmes"), sansRole).getResponse().getStatus()).isEqualTo(403);
         assertThat(appel(get("/api/coaching/programmes"), roleDeClient).getResponse().getStatus()).isEqualTo(403);
+    }
+
+    // ---------- espace patient ----------
+
+    @Test
+    void lePatientLitSeulementSesProgrammes() throws Exception {
+        String patient = jetonRoles("PATIENT");
+        assertThat(appel(get("/api/coaching/mes-programmes"), patient).getResponse().getStatus()).isEqualTo(200);
+        verify(mesProgrammes).lister(patient);
+        assertThat(appel(post("/api/coaching/mes-programmes"), patient).getResponse().getStatus()).isEqualTo(403);
+        assertThat(appel(get("/api/coaching/mes-programmes"), jetonRoles("COACH")).getResponse().getStatus()).isEqualTo(403);
+        assertThat(appel(get("/api/coaching/mes-programmes"), null).getResponse().getStatus()).isEqualTo(401);
     }
 
     // ---------- autorise ----------

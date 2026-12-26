@@ -12,12 +12,14 @@ import org.example.coaching.entity.SensAjustement;
 import org.example.coaching.entity.StatutProgramme;
 import org.example.coaching.exception.ProgrammeNotFoundException;
 import org.example.coaching.exception.RegleMetierException;
+import org.example.coaching.messaging.SeancesAjoutees;
 import org.example.coaching.repository.AdaptationRegimeRepository;
 import org.example.coaching.repository.AjustementIntensiteRepository;
 import org.example.coaching.repository.ProgrammeRepository;
 import org.example.coaching.repository.SeanceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -44,7 +46,9 @@ class SuiviProgrammeServiceTest {
     private final SeanceRepository seances = mock(SeanceRepository.class);
     private final AdaptationRegimeRepository adaptations = mock(AdaptationRegimeRepository.class);
     private final AjustementIntensiteRepository ajustements = mock(AjustementIntensiteRepository.class);
-    private final SuiviProgrammeService service = new SuiviProgrammeService(programmes, seances, adaptations, ajustements);
+    private final ApplicationEventPublisher evenements = mock(ApplicationEventPublisher.class);
+    private final SuiviProgrammeService service =
+            new SuiviProgrammeService(programmes, seances, adaptations, ajustements, evenements);
 
     /** Lundi bien dans le futur : le planning commence a la date de debut du programme. */
     private static final LocalDate DEBUT = LocalDate.now().plusYears(1)
@@ -91,6 +95,9 @@ class SuiviProgrammeServiceTest {
         assertThat(r.seancesCreees()).isEqualTo(8);
         assertThat(r.intensite()).isEqualTo(IntensiteSeance.MODEREE);
         assertThat(r.source()).contains("intermédiaire");
+        // Un seul signal pour les 8 seances, avec la date de la premiere
+        LocalDateTime premiere = r.seances().stream().map(SeanceResponse::datePrevue).sorted().findFirst().orElseThrow();
+        verify(evenements).publishEvent(new SeancesAjoutees(p.getPatientId(), 8, premiere));
     }
 
     @Test

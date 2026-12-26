@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { catchError, of } from 'rxjs';
 import { Reservation, StatutReservation, StockApi, pharmacyLabel } from '../../core/api/stock.api';
 import { isApiError } from '../../core/http/api-error';
@@ -83,6 +83,8 @@ const MOTIFS: Readonly<Record<string, string>> = {
 export class ReservationsPage implements OnInit {
   readonly areaLabel = input.required<string>();
   readonly pharmacist = input(false);
+  /** Pharmacie à afficher (`?pharmacie=`), donnée par la cloche du pharmacien. */
+  readonly pharmacie = input<string | undefined>();
 
   private readonly api = inject(StockApi);
   private readonly confirm = inject(ConfirmService);
@@ -96,6 +98,10 @@ export class ReservationsPage implements OnInit {
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    effect(() => {
+      const id = this.pharmacie();
+      if (id && this.pharmacist()) untracked(() => this.show(id));
+    });
     this.api.list().pipe(catchError(() => of([]))).subscribe((l) => this.names.set(new Map(l.map((p) => [p.id, p.nom]))));
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }

@@ -2,9 +2,11 @@ package org.example.coaching.client;
 
 import org.example.coaching.dto.ContactProfessionnel;
 import org.example.coaching.dto.UserVerification;
+import org.example.coaching.dto.UtilisateurConnecte;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
@@ -24,4 +26,8 @@ public interface UserClient {
      */
     @GetMapping("/api/users/{id}/contact")
     ContactProfessionnel contact(@PathVariable("id") Long id);
+
+    /** Utilisateur du jeton transmis : User Service en verifie la signature et l'expiration. */
+    @GetMapping("/api/users/me")
+    UtilisateurConnecte moi(@RequestHeader("Authorization") String autorisation);
 }

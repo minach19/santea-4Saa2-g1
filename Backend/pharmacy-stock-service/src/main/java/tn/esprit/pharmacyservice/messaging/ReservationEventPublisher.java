@@ -28,22 +28,24 @@ public class ReservationEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
-    public boolean demandee(Reservation r) {
-        return publier(RabbitConfig.RESERVATION_REQUESTED, r);
+    /** @param pharmacienId pharmacien du stock, prevenu par le module notifications */
+    public boolean demandee(Reservation r, String pharmacienId) {
+        return publier(RabbitConfig.RESERVATION_REQUESTED, r, pharmacienId);
     }
 
     public boolean confirmee(Reservation r) {
-        return publier(RabbitConfig.RESERVATION_CONFIRMED, r);
+        return publier(RabbitConfig.RESERVATION_CONFIRMED, r, null);
     }
 
     public boolean refusee(Reservation r) {
-        return publier(RabbitConfig.RESERVATION_REJECTED, r);
+        return publier(RabbitConfig.RESERVATION_REJECTED, r, null);
     }
 
-    private boolean publier(String type, Reservation r) {
+    private boolean publier(String type, Reservation r, String pharmacienId) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("reservationId", r.getId());
         payload.put("patientId", identifiant(r.getPatientId()));
+        payload.put("pharmacienId", identifiant(pharmacienId));
         payload.put("produitId", r.getProduitId());
         payload.put("stockId", r.getStockId());
         payload.put("pharmacyId", r.getPharmacyId());

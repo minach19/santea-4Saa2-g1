@@ -66,6 +66,14 @@ public class ProgrammeService {
                 .toList();
     }
 
+    /** Programmes d'un patient avec leurs seances, du plus recent au plus ancien (espace patient). */
+    @Transactional(readOnly = true)
+    public List<ProgrammeDetailResponse> detailsDuPatient(Long patientId) {
+        return programmeRepository.findByPatientIdOrderByDateDebutDesc(patientId).stream()
+                .map(ProgrammeMapper::toDetailResponse)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public ProgrammeResponse trouverParId(Long id) {
         return ProgrammeMapper.toResponse(chercher(id));

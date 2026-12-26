@@ -125,14 +125,16 @@ class ReservationServiceTest {
     @Test
     void patientVerifieCreeUneDemandeEnAttenteEtPublieReservationRequested() {
         when(stockService.verifierPatient("Bearer t")).thenReturn(patient("1"));
-        when(stocks.findById("s1")).thenReturn(Optional.of(stock(20, false)));
+        StockPharmacie stock = stock(20, false);
+        stock.setPharmacienId("18");
+        when(stocks.findById("s1")).thenReturn(Optional.of(stock));
 
         Reservation r = service.creer(new ReservationRequest("s1", 2), "Bearer t");
 
         assertEquals(StatutReservation.EN_ATTENTE, r.getStatut());
         assertEquals("1", r.getPatientId());
         assertEquals("PH-1", r.getPharmacyId());
-        verify(reservationEvents).demandee(r);
+        verify(reservationEvents).demandee(r, "18");
         verifyNoInteractions(mongo);
     }
 

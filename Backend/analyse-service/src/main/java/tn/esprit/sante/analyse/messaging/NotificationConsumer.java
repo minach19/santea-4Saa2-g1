@@ -12,6 +12,7 @@ import tn.esprit.sante.analyse.services.EmailRendezVousService;
 import tn.esprit.sante.analyse.services.NotificationService;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
@@ -77,6 +78,55 @@ public class NotificationConsumer {
         String eventId = UUID.nameUUIDFromBytes((cle + ":" + rdv.rendezVousId()).getBytes(StandardCharsets.UTF_8)).toString();
         notifications.traiter(new NotificationEvent(eventId, Long.valueOf(rdv.patientId()),
                 nutrition ? ModuleNotification.RENDEZ_VOUS_NUTRITION : ModuleNotification.RENDEZ_VOUS, titre, texte));
+    }
+
+    /** Demande : previent le pharmacien ; reponse : previent le patient. Le nom du medicament n'est ni recu ni affiche. L'eventId de la pharmacie evite les doublons. */
+    @RabbitListener(queues = NotificationRabbitConfig.QUEUE_PHARMACIE, messageConverter = TEXTE)
+    public void recevoirReservation(Message message) throws IOException {
+        ReservationEvent r = json.readValue(message.getBody(), ReservationEvent.class);
+        if (NotificationRabbitConfig.RESERVATION_DEMANDEE.equals(r.eventType())) {
+            prevenirPharmacien(r);
+            return;
+        }
+        String patientId = r.payload() == null ? null : r.payload().patientId();
+        if (patientId == null || !patientId.matches("\\d{1,18}")) {
+            log.warn("Reservation {} ignoree : identifiant du patient non numerique", r.aggregateId());
+            return;
+        }
+        String titre;
+        String texte;
+        switch (String.valueOf(r.eventType())) {
+            case NotificationRabbitConfig.RESERVATION_CONFIRMEE -> {
+                titre = "Réservation confirmée";
+                texte = "Votre réservation est prête à être retirée à la pharmacie.";
+            }
+            case NotificationRabbitConfig.RESERVATION_REFUSEE -> {
+                titre = "Réservation refusée";
+                texte = "STOCK_INSUFFISANT".equals(r.payload().motifRefus())
+                        ? "La pharmacie n'a pas assez de stock pour votre réservation."
+                        : "Ce produit n'est plus disponible dans cette pharmacie.";
+            }
+            default -> {
+                log.warn("Evenement de pharmacie inconnu : {}", r.eventType());
+                return;
+            }
+        }
+        notifications.traiter(new NotificationEvent(r.eventId(), Long.valueOf(patientId),
+                ModuleNotification.PHARMACIE, titre, texte));
+    }
+
+    /** Le patient n'est pas nomme : le message peut s'afficher sur l'ecran du telephone. */
+    private void prevenirPharmacien(ReservationEvent r) {
+        ReservationEvent.Payload p = r.payload();
+        if (p == null || p.pharmacienId() == null || !p.pharmacienId().matches("\\d{1,18}")) {
+            log.warn("Demande de reservation {} : pharmacien inconnu, personne n'est prevenu", r.aggregateId());
+            return;
+        }
+        String texte = p.quantite() + (p.quantite() > 1 ? " unités demandées" : " unité demandée") + " par un patient.";
+        String page = p.pharmacyId() == null ? null
+                : "pharmacie=" + URLEncoder.encode(p.pharmacyId(), StandardCharsets.UTF_8).replace("+", "%20");
+        notifications.traiter(new NotificationEvent(r.eventId(), Long.valueOf(p.pharmacienId()),
+                ModuleNotification.PHARMACIE_DEMANDE, "Nouvelle demande de réservation", texte), page);
     }
 
     @RabbitListener(queues = NotificationRabbitConfig.QUEUE_EMAIL, messageConverter = TEXTE)

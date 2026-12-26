@@ -3,12 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 /** Module qui a déclenché la notification. */
-export type ModuleNotification = 'ANALYSES' | 'SANTE' | 'SYMPTOMES' | 'RENDEZ_VOUS' | 'RENDEZ_VOUS_NUTRITION' | 'NUTRITION';
+export type ModuleNotification = 'ANALYSES' | 'SANTE' | 'SYMPTOMES' | 'RENDEZ_VOUS' | 'RENDEZ_VOUS_NUTRITION' | 'NUTRITION' | 'COACHING' | 'PHARMACIE' | 'PHARMACIE_DEMANDE';
 
 export interface NotificationSante {
   id: number;
   module: ModuleNotification;
-  /** Page de l'espace patient à ouvrir. */
+  /** Page du site à ouvrir. */
   lien: string;
   resultatId: number | null;
   titre: string;
