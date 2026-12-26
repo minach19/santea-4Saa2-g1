@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>SANTÉA</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SANTÉA : plateforme de santé (analyses, rendez-vous, suivi quotidien)">
+  <meta name="theme-color" content="#0B2A3C">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    // Applique le thème avant le premier affichage (évite le flash)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('santea-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+  <noscript>Cette application nécessite JavaScript.</noscript>
+</body>
+</html>

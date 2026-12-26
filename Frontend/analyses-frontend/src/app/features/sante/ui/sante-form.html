@@ -1,0 +1,140 @@
+<form class="fx" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <section class="pt-card fx-sec day" aria-label="Jour">
+    <div class="field">
+      <label for="s-date">Jour</label>
+      <input #sd id="s-date" class="input" type="date" formControlName="date" [max]="maxDate" (change)="onDateChange(sd.value)" />
+    </div>
+    <span [class]="'badge ' + (journee() ? 'info' : 'success')">{{ journee() ? 'Déjà enregistrée : vous la modifiez' : 'Nouvelle journée' }}</span>
+  </section>
+
+  <section class="pt-card fx-sec" aria-labelledby="sf-m">
+    <h2 id="sf-m"><app-icon name="activity" /> Mesures</h2>
+    <div class="tiles">
+      <div class="field tile">
+        <label for="s-poids"><app-icon name="user" size="sm" /> Poids</label>
+        <span class="big"><input id="s-poids" class="input" type="number" step="0.1" min="0" placeholder="—" formControlName="poids" /><small>kg</small></span>
+      </div>
+      <div class="field tile">
+        <label for="s-taille"><app-icon name="ruler" size="sm" /> Taille</label>
+        <span class="big"><input id="s-taille" class="input" type="number" step="0.01" min="0" placeholder="—" formControlName="taille" /></span><span class="hint">En mètres ou en centimètres.</span>
+      </div>
+      <div class="field tile">
+        <label for="s-eau"><app-icon name="drop" size="sm" /> Eau bue</label>
+        <span class="big"><input id="s-eau" class="input" type="number" min="0" placeholder="—" formControlName="eauBue" /></span>
+      </div>
+      <div class="field tile">
+        <label for="s-sys"><app-icon name="heart" size="sm" /> Tension systolique</label>
+        <span class="big"><input id="s-sys" class="input" type="number" min="0" placeholder="—" formControlName="tensionSystolique" /><small>mmHg</small></span>
+      </div>
+      <div class="field tile">
+        <label for="s-dia"><app-icon name="heart" size="sm" /> Tension diastolique</label>
+        <span class="big"><input id="s-dia" class="input" type="number" min="0" placeholder="—" formControlName="tensionDiastolique" /><small>mmHg</small></span>
+      </div>
+      <div class="field tile">
+        <label for="s-cal"><app-icon name="flame" size="sm" /> Calories</label>
+        <span class="big"><input id="s-cal" class="input" type="number" min="0" placeholder="—" formControlName="calories" /><small>kcal</small></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="pt-card fx-sec" aria-labelledby="sf-j">
+    <h2 id="sf-j"><app-icon name="smile" /> Comment s’est passée la journée ?</h2>
+    <div class="grid2">
+      <div class="field">
+        <label for="s-hum">Humeur</label>
+        <input id="s-hum" class="input" type="text" formControlName="humeur" placeholder="Ou avec vos mots" />
+        <div class="fx-chips" role="group" aria-label="Humeur : réponses rapides">
+          @for (o of quick.humeur; track o.label) { <button type="button" [attr.aria-pressed]="form.controls.humeur.value === o.label" (click)="pick('humeur', o.label)">@if (o.icon) { <app-icon [name]="o.icon" size="sm" /> } {{ o.label }}</button> }
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-str">Stress</label>
+        <input id="s-str" class="input" type="text" formControlName="stress" placeholder="Ou avec vos mots" />
+        <div class="fx-chips" role="group" aria-label="Stress : réponses rapides">
+          @for (o of quick.stress; track o.label) { <button type="button" [attr.aria-pressed]="form.controls.stress.value === o.label" (click)="pick('stress', o.label)">@if (o.icon) { <app-icon [name]="o.icon" size="sm" /> } {{ o.label }}</button> }
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-som">Sommeil</label>
+        <input id="s-som" class="input" type="text" formControlName="sommeil" placeholder="Par exemple : 7 h" />
+        <div class="fx-chips" role="group" aria-label="Sommeil : réponses rapides">
+          @for (o of quick.sommeil; track o.label) { <button type="button" [attr.aria-pressed]="form.controls.sommeil.value === o.label" (click)="pick('sommeil', o.label)">@if (o.icon) { <app-icon [name]="o.icon" size="sm" /> } {{ o.label }}</button> }
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-act">Activité physique</label>
+        <input id="s-act" class="input" type="text" formControlName="activitePhysique" placeholder="Par exemple : marche 30 min" />
+        <div class="fx-chips" role="group" aria-label="Activité physique : réponses rapides">
+          @for (o of quick.activite; track o.label) { <button type="button" [attr.aria-pressed]="form.controls.activitePhysique.value === o.label" (click)="pick('activitePhysique', o.label)">@if (o.icon) { <app-icon [name]="o.icon" size="sm" /> } {{ o.label }}</button> }
+        </div>
+      </div>
+    </div>
+    <div class="field"><label for="s-ali">Alimentation</label><textarea id="s-ali" class="textarea" rows="2" formControlName="alimentation" placeholder="Ce que vous avez mangé aujourd’hui"></textarea></div>
+  </section>
+
+  @if (error(); as e) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ e.detail }}</span></p> }
+
+  <div class="save">
+    <button type="submit" class="btn btn-primary" [disabled]="saving()"><app-icon name="check" size="sm" /> {{ saving() ? 'Enregistrement…' : journee() ? 'Mettre à jour la journée' : 'Enregistrer la journée' }}</button>
+    <span class="muted">L’IMC est calculé automatiquement à partir du poids et de la taille.</span>
+  </div>
+</form>
+
+<section class="pt-card cat" style="margin-top: var(--s3)" aria-labelledby="h-sym">
+  <h2 id="h-sym"><app-icon name="clipboard" /> Symptômes du jour</h2>
+  @if (journee()?.symptomesQuotidiens?.length) {
+    <ul class="sym" aria-label="Symptômes enregistrés">
+      @for (sq of journee()?.symptomesQuotidiens; track sq.id) {
+        <li>
+          {{ sq.symptome.nomSymptome }}@if (sq.intensite) { <span> · {{ sq.intensite }}</span> }
+          <button type="button" [attr.aria-label]="'Modifier ' + sq.symptome.nomSymptome" (click)="editSymptom(sq)" [disabled]="busySymptom()"><app-icon name="edit" size="sm" /></button>
+          <button type="button" [attr.aria-label]="'Retirer ' + sq.symptome.nomSymptome" (click)="removeSymptom(sq)" [disabled]="busySymptom()"><app-icon name="x" size="sm" /></button>
+        </li>
+      }
+    </ul>
+  } @else if (journee()) {
+    <p class="muted">Aucun symptôme pour cette journée. Choisissez dans le catalogue ce que vous ressentez.</p>
+  } @else {
+    <p class="muted">Voici le catalogue. Enregistrez d’abord la journée pour pouvoir y ajouter des symptômes.</p>
+  }
+
+  @if (catalogue().length === 0) {
+    @if (catalogueError()) {
+      <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>Le catalogue de symptômes n’a pas pu être chargé.</span> <button type="button" class="btn btn-ghost btn-sm" (click)="reloadCatalogue()">Réessayer</button></p>
+    } @else {
+      <p class="muted">Le catalogue de symptômes est vide : un administrateur peut l’alimenter.</p>
+    }
+  } @else {
+    <h3 id="h-cat">Catalogue de symptômes <span class="badge info">{{ catalogue().length }}</span></h3>
+    <label class="sr-only" for="s-q">Rechercher un symptôme</label>
+    <div class="search"><app-icon name="search" size="sm" /><input #q id="s-q" class="input" type="search" placeholder="Rechercher : tête, fièvre, fatigue…" [value]="query()" (input)="query.set(q.value)" /></div>
+    <ul class="cards" aria-labelledby="h-cat">
+      @for (s of filtered(); track s.id) {
+        <li>
+          <button type="button" [attr.aria-pressed]="chosen()?.id === s.id" [disabled]="!journee() || busySymptom() || (added().has(s.id) && chosen()?.id !== s.id)" (click)="choose(s)">
+            <strong>{{ s.nomSymptome }}@if (added().has(s.id)) { <span class="badge success">Ajouté</span> }</strong>
+            @if (s.description) { <span class="muted">{{ s.description }}</span> }
+          </button>
+        </li>
+      } @empty {
+        <li class="muted">Aucun symptôme ne correspond à votre recherche.</li>
+      }
+    </ul>
+    @if (chosen(); as c) {
+      <form class="add" [formGroup]="symptomForm" (ngSubmit)="addSymptom()" [attr.aria-label]="'Intensité de ' + c.nomSymptome">
+        <div class="field">
+          <label for="s-intens">{{ c.nomSymptome }} : quelle intensité ?</label>
+          <input id="s-intens" class="input" type="text" formControlName="intensite" placeholder="Ou avec vos mots (facultatif)" />
+          <div class="fx-chips" role="group" aria-label="Intensité : réponses rapides">
+            @for (o of intensites; track o) { <button type="button" [attr.aria-pressed]="symptomForm.controls.intensite.value === o" (click)="symptomForm.controls.intensite.setValue(o)">{{ o }}</button> }
+          </div>
+        </div>
+        <div class="save">
+          <button type="submit" class="btn btn-primary" [disabled]="symptomForm.invalid || busySymptom()"><app-icon name="check" size="sm" /> {{ editingSymptom() ? 'Enregistrer' : 'Ajouter à ma journée' }}</button>
+          <button type="button" class="btn btn-ghost" (click)="editSymptom(null)">Annuler</button>
+        </div>
+      </form>
+    }
+    <p class="muted">Ce catalogue ne remplace pas l’avis d’un médecin. En cas d’urgence, appelez le 190.</p>
+  }
+</section>

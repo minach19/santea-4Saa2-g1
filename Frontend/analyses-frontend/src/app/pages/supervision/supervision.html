@@ -1,0 +1,51 @@
+<div class="page">
+  <app-page-header title="Supervision" subtitle="Services enregistrés dans Eureka et leur état de santé."
+    [crumbs]="[{ label: 'Administration', link: '/admin' }, { label: 'Supervision' }]">
+    <button type="button" class="btn btn-ghost" (click)="reload()"><app-icon name="refresh" size="sm" /> Actualiser</button>
+  </app-page-header>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="grid cols-4" aria-busy="true" aria-label="Chargement">
+        @for (i of [1, 2, 3]; track i) { <div class="card"><div class="skeleton" style="height:90px"></div></div> }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Eureka est injoignable"
+        (retry)="reload()" />
+    }
+    @default {
+      <div class="grid cols-4 stagger">
+        <app-stat-card label="Services enregistrés" [value]="rows().length" icon="server" accent="var(--mod-users)" />
+        <app-stat-card label="En bonne santé" [value]="healthy()" icon="check" accent="var(--mod-sante)" />
+        <app-stat-card label="À vérifier" [value]="unhealthy()" icon="alert" accent="var(--mod-rdv)" hint="Hors ligne ou signalés DOWN" />
+      </div>
+
+      @if (rows().length === 0) {
+        <app-empty-state art="flask" title="Aucun service enregistré" message="Démarrez les microservices : ils apparaîtront ici dès leur enregistrement." />
+      } @else {
+        <div class="table-wrap" style="margin-top: var(--s3)">
+          <table class="table">
+            <thead>
+              <tr><th scope="col">Service</th><th scope="col">Port</th><th scope="col">Eureka</th><th scope="col">Actuator</th></tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.name) {
+                <tr>
+                  <td data-label="Service"><span class="cell-title">{{ r.name }}</span>@if (r.instances > 1) { <span class="cell-sub"> · {{ r.instances }} instances</span> }</td>
+                  <td data-label="Port" class="num">{{ r.port }}</td>
+                  <td data-label="Eureka"><span class="badge" [class.success]="r.status === 'UP'" [class.danger]="r.status !== 'UP'">{{ r.status }}</span></td>
+                  <td data-label="Actuator">
+                    @if (r.health === null) { <span class="muted">Non exposé</span> }
+                    @else { <span class="badge" [class.success]="r.health === 'UP'" [class.danger]="r.health !== 'UP'">{{ r.health }}</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (checkedAt(); as d) { <p class="muted" style="margin-top: var(--s2)">Vérifié à {{ d | date: 'HH:mm:ss' }} · actualisé toutes les 30 s</p> }
+      }
+    }
+  }
+</div>

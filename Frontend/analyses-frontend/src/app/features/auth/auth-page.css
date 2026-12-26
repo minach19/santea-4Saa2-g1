@@ -1,0 +1,11 @@
+:host { display: block; }
+h1 { font-size: 1.7rem; margin-bottom: 6px; }
+.lead { color: var(--muted); margin-bottom: var(--s3); }
+.btn { min-height: 48px; border-radius: 14px; font-size: 1rem; }
+.wide { width: 100%; justify-content: center; }
+.banner { margin: 0 0 var(--s2); }
+.actions { display: grid; gap: var(--s1); }
+.aside-links { display: grid; gap: var(--s1); margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid var(--border); color: var(--muted); font-size: .95rem; }
+.aside-links p { margin: 0; }
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

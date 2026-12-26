@@ -1,0 +1,97 @@
+services:
+  pharmacy-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: santea_pharmacies
+      POSTGRES_USER: santea
+      POSTGRES_PASSWORD: santea_dev
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - pharmacy-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U santea -d santea_pharmacies"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: santea
+      RABBITMQ_DEFAULT_PASS: santea_dev
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pharmacy-service:
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: pharmacy-service
+    environment:
+      SANTEA_SECURITY_JWT_ISSUER_URI: http://host.docker.internal:8180/realms/santea
+      EUREKA_URL: http://host.docker.internal:8761/eureka
+      DATABASE_URL: jdbc:postgresql://pharmacy-db:5432/santea_pharmacies
+      DATABASE_USER: santea
+      DATABASE_PASSWORD: santea_dev
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: santea
+      RABBITMQ_PASSWORD: santea_dev
+    depends_on:
+      pharmacy-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  coach-service:
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: coach-service
+    environment:
+      SANTEA_SECURITY_JWT_ISSUER_URI: http://host.docker.internal:8180/realms/santea
+      EUREKA_URL: http://host.docker.internal:8761/eureka
+
+  nutrition-service:
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: nutrition-service
+    environment:
+      SANTEA_SECURITY_JWT_ISSUER_URI: http://host.docker.internal:8180/realms/santea
+      EUREKA_URL: http://host.docker.internal:8761/eureka
+
+  notification-service:
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: notification-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: santea
+      RABBITMQ_PASSWORD: santea_dev
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: api-gateway
+    environment:
+      EUREKA_URL: http://host.docker.internal:8761/eureka
+    ports:
+      - "8088:8080"
+
+volumes:
+  pharmacy-db-data:
+  rabbitmq-data:

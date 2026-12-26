@@ -1,0 +1,79 @@
+<div class="page" style="--acc: var(--mod-rdv)">
+  @switch (state()) {
+    @case ('loading') {
+      <app-page-header title="Rendez-vous" [crumbs]="crumbs()" />
+      <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:140px"></div></div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Impossible de charger ce rendez-vous" (retry)="load()" />
+    }
+    @default {
+      @if (rdv(); as r) {
+        <app-page-header [title]="'Rendez-vous du ' + formatDate(r.dateRendezVous)" [subtitle]="r.heureDebut + ' – ' + r.heureFin" [crumbs]="crumbs()">
+          <app-rdv-status [status]="r.status" />
+        </app-page-header>
+
+        <div class="grid cols-main">
+          <section class="card" aria-label="Rendez-vous">
+            <dl class="facts">
+              <div>
+                <dt>Patient</dt>
+                <dd>
+                  {{ dir.name(r.patientId) }}
+                  @if (isAdmin()) { · <a [routerLink]="['/admin/patients', r.patientId]">Dossier</a> · <a [routerLink]="[base()]" [queryParams]="{ patient: r.patientId }">Ses rendez-vous</a> }
+                </dd>
+              </div>
+              <div>
+                <dt>Médecin</dt>
+                <dd>
+                  {{ dir.name(r.doctorId) }}@if (dir.user(r.doctorId)?.specialite; as sp) { · {{ sp }} }
+                  @if (isAdmin()) { · <a [routerLink]="[base()]" [queryParams]="{ medecin: r.doctorId }">Son agenda</a> }
+                </dd>
+              </div>
+              <div><dt>Date</dt><dd class="num">{{ formatDate(r.dateRendezVous) }}</dd></div>
+              <div><dt>Horaire</dt><dd class="num">{{ r.heureDebut }} – {{ r.heureFin }}</dd></div>
+              <div><dt>Motif</dt><dd>{{ r.motif }}</dd></div>
+            </dl>
+          </section>
+
+          <section class="card" aria-label="Actions">
+            <div class="card-head"><h2>Actions</h2></div>
+            <div style="display:grid;gap:8px">
+              @if (r.status === 'PENDING') { <button type="button" class="btn btn-primary" (click)="doConfirm()" [disabled]="busy()">Confirmer</button> }
+              @if (canConsult()) { <button type="button" class="btn btn-primary" (click)="editingConsultation.set(true)">Rédiger la consultation</button> }
+              @if (r.status === 'PENDING' || r.status === 'CONFIRMED') {
+                <a class="btn btn-ghost" [routerLink]="[base(), r.id, 'modifier']">Reporter</a>
+                <button type="button" class="btn btn-ghost" (click)="doCancel()" [disabled]="busy()">Annuler le rendez-vous</button>
+              }
+              @if (isAdmin()) { <button type="button" class="btn btn-danger" (click)="doDelete()" [disabled]="busy()"><app-icon name="trash" size="sm" /> Supprimer</button> }
+              @if (r.status === 'CANCELLED') { <p class="muted">Ce rendez-vous est annulé.</p> }
+            </div>
+          </section>
+        </div>
+
+        @if (editingConsultation()) {
+          <app-consultation-form style="display:block;margin-top:var(--s3)" [rdv]="r" [consultation]="consultation()" (saved)="consultationSaved()" (cancelled)="editingConsultation.set(false)" />
+        } @else if (consultation(); as c) {
+          <section class="card" style="margin-top: var(--s3)" aria-labelledby="h-consult">
+            <div class="card-head">
+              <h2 id="h-consult">Consultation</h2>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="editingConsultation.set(true)"><app-icon name="edit" size="sm" /> Modifier</button>
+            </div>
+            <dl class="facts">
+              <div><dt>Date</dt><dd class="num">{{ consultDate(c.dateConsultation) }}</dd></div>
+              <div><dt>Durée</dt><dd class="num">{{ c.duree }} min</dd></div>
+              <div><dt>Diagnostic</dt><dd>{{ c.diagnostic }}</dd></div>
+              @if (c.observations) { <div><dt>Observations</dt><dd>{{ c.observations }}</dd></div> }
+              @if (c.recommandations) { <div><dt>Recommandations</dt><dd>{{ c.recommandations }}</dd></div> }
+            </dl>
+            <p class="muted" style="margin-top:var(--s2)">Données de santé confidentielles : réservées au personnel autorisé.</p>
+          </section>
+        }
+      } @else {
+        <app-empty-state art="search" title="Rendez-vous introuvable" message="Ce rendez-vous n’existe pas ou n’est pas dans votre périmètre.">
+          <a class="btn btn-primary" [routerLink]="[base()]">Retour aux rendez-vous</a>
+        </app-empty-state>
+      }
+    }
+  }
+</div>

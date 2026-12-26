@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+**/target
+**/*.log
+.env
+.env.*
+tools/.env.local
+demo-accounts.txt
+**/firebase-compte-service.json
+**/firebase.properties

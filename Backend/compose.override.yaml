@@ -1,0 +1,11 @@
+# Reglage local : le port 8080 est deja pris par Oracle sur cette machine.
+# 8090 est l'adresse de retour declaree pour la connexion Google.
+services:
+  api-gateway:
+    ports: !override ["127.0.0.1:8090:8080"]
+  sante-equipe-service:
+    environment:
+      GOOGLE_HEALTH_REDIRECT_URI: ${GOOGLE_HEALTH_REDIRECT_URI}
+  appointment-equipe-service:
+    environment:
+      GOOGLE_CALENDAR_REDIRECT_URI: ${GOOGLE_CALENDAR_REDIRECT_URI}

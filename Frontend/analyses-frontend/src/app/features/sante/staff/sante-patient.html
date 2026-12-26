@@ -1,0 +1,52 @@
+<div class="page" style="--acc: var(--mod-sante)">
+  <app-page-header title="Santé quotidienne" subtitle="Consultez le suivi d’un patient (lecture seule)."
+    [crumbs]="[{ label: area() === 'admin' ? 'Administration' : 'Médecin' }, { label: 'Santé quotidienne' }]" />
+
+  <form novalidate class="toolbar" role="search" aria-label="Choisir un patient" (submit)="$event.preventDefault(); search(pn.value)">
+    <div class="field">
+      <label for="sp-id">N° du patient</label>
+      <input #pn id="sp-id" class="input num" type="text" inputmode="numeric" autocomplete="off" [value]="patientId() ?? ''" placeholder="Par exemple : 1" />
+    </div>
+    <button type="submit" class="btn btn-primary"><app-icon name="search" size="sm" /> Afficher</button>
+  </form>
+  @if (inputError(); as m) { <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>{{ m }}</span></p> }
+
+  @switch (lookup()) {
+    @case ('idle') {
+      <app-empty-state art="search" title="Choisissez un patient" message="Saisissez son numéro pour afficher ses courbes et son historique." />
+    }
+    @case ('loading') {
+      <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:120px"></div></div>
+    }
+    @case ('error') {
+      <app-error-state [error]="lookupError()" title="Patient introuvable" (retry)="search(pn.value)" />
+    }
+    @default {
+      @if (patient(); as p) {
+        <div class="card" style="display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s3)">
+          <span class="avatar" aria-hidden="true">{{ p.prenom.charAt(0) }}{{ p.nom.charAt(0) }}</span>
+          <div><strong>{{ p.prenom }} {{ p.nom }}</strong><p class="muted">Patient n° {{ p.id }}</p></div>
+        </div>
+
+        @switch (store.status()) {
+          @case ('loading') { <div class="card" aria-busy="true"><div class="skeleton" style="height:260px"></div></div> }
+          @case ('error') { <app-error-state [error]="store.error()" title="Impossible de charger le suivi" (retry)="store.reload()" /> }
+          @default {
+            @if (store.journees().length === 0) {
+              <app-empty-state art="chart" title="Aucune journée enregistrée" message="Ce patient n’a pas encore saisi de journée." />
+            } @else {
+              <app-tabs [tabs]="tabs()" [selected]="tab()" (selectedChange)="selectTab($event)" label="Suivi du patient" />
+              <div role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()" tabindex="0" style="margin-top:var(--s3)">
+                @if (tab() === 'tendances') {
+                  <app-sante-trends [journees]="store.journees()" />
+                } @else {
+                  <app-sante-history [journees]="store.journees()" />
+                }
+              </div>
+            }
+          }
+        }
+      }
+    }
+  }
+</div>

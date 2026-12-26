@@ -1,0 +1,53 @@
+package com.santea.servicesantequotidienne.service;
+
+import com.santea.servicesantequotidienne.dto.SymptomeQuotidienRequest;
+import com.santea.servicesantequotidienne.entity.JourneeSante;
+import com.santea.servicesantequotidienne.entity.SymptomeList;
+import com.santea.servicesantequotidienne.entity.SymptomeQuotidien;
+import com.santea.servicesantequotidienne.repository.JourneeSanteRepository;
+import com.santea.servicesantequotidienne.repository.SymptomeListRepository;
+import com.santea.servicesantequotidienne.repository.SymptomeQuotidienRepository;
+import org.springframework.stereotype.Service;
+
+@Service
+public class SymptomeQuotidienService {
+    private final SymptomeQuotidienRepository sqRepository;
+    private final JourneeSanteRepository journeeRepository;
+    private final SymptomeListRepository symptomeRepository;
+    public SymptomeQuotidienService(SymptomeQuotidienRepository sqRepository,
+                                    JourneeSanteRepository journeeRepository,
+                                    SymptomeListRepository symptomeRepository) {
+        this.sqRepository = sqRepository;
+        this.journeeRepository = journeeRepository;
+        this.symptomeRepository = symptomeRepository;
+    }
+    public SymptomeQuotidien ajouterSymptomeALaJournee(SymptomeQuotidienRequest request) {
+        JourneeSante journee = journeeRepository.findById(request.getJourneeSanteId())
+                .orElseThrow(() -> new RuntimeException("Journée non trouvée"));
+
+        SymptomeList symptome = symptomeRepository.findById(request.getSymptomeId())
+                .orElseThrow(() -> new RuntimeException("Symptôme non trouvé"));
+        SymptomeQuotidien sq = new SymptomeQuotidien();
+        sq.setUserId(request.getUserId());
+        sq.setJourneeSante(journee);
+        sq.setSymptome(symptome);
+        sq.setIntensite(request.getIntensite());
+        sq.setDate(request.getDate());
+        return sqRepository.save(sq);
+    }
+    public SymptomeQuotidien modifierSymptomeQuotidien(Long id, SymptomeQuotidienRequest request) {
+        SymptomeQuotidien sq = sqRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Symptôme quotidien non trouvé"));
+        if (request.getSymptomeId() != null) {
+            SymptomeList symptome = symptomeRepository.findById(request.getSymptomeId())
+                    .orElseThrow(() -> new RuntimeException("Symptôme non trouvé"));
+            sq.setSymptome(symptome);
+        }
+        sq.setIntensite(request.getIntensite());
+        sq.setDate(request.getDate());
+        return sqRepository.save(sq);
+    }
+    public void supprimerSymptomeQuotidien(Long id) {
+        sqRepository.deleteById(id);
+    }
+}

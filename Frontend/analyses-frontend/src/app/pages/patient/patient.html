@@ -1,0 +1,88 @@
+<div class="page">
+  <a class="crumb" routerLink="/admin/resultats"><app-icon name="arrow-left" size="sm" /> Tous les résultats</a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="card" aria-busy="true" aria-label="Chargement du dossier">
+        <div class="skeleton" style="height:64px;width:60%"></div>
+        <div class="skeleton" style="height:140px;margin-top:20px"></div>
+      </div>
+    }
+    @case ('error') {
+      <div class="card"><app-error-state [error]="error()" title="Impossible d'afficher ce dossier" (retry)="retry()" /></div>
+    }
+    @default {
+      <header class="profile card rise">
+        <span class="avatar lg" aria-hidden="true">{{ user() ? ini() : '?' }}</span>
+        <div class="who">
+          @if (user(); as u) {
+            <h1>{{ u.prenom }} {{ u.nom }}</h1>
+            <p class="meta">
+              <span>Patient n°{{ u.id }}</span>
+              <span>{{ roleLabel(u.role) }}</span>
+              <span class="badge" [class]="statutClass(u.statut)">{{ statutLabel(u.statut) }}</span>
+              <a [href]="'mailto:' + u.email">{{ u.email }}</a>
+            </p>
+          } @else {
+            <h1>Patient n°{{ id() }}</h1>
+            <p class="muted">Profil indisponible : seuls les résultats sont affichés.</p>
+          }
+        </div>
+        <dl class="stats">
+          <div><dt>Résultats</dt><dd class="num">{{ results().length }}</dd></div>
+          <div><dt>Analyses</dt><dd class="num">{{ groups().length }}</dd></div>
+          <div><dt>Dernier</dt><dd class="num">{{ lastDate() ? (lastDate() | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+        </dl>
+        <button type="button" class="btn btn-primary" (click)="formOpen.set(true)"><app-icon name="plus" size="sm" /> Nouveau résultat</button>
+      </header>
+
+      @if (!groups().length) {
+        <div class="card section">
+          <app-empty-state art="chart" title="Aucun résultat pour ce patient" message="Dès qu'un résultat sera enregistré, sa chronologie apparaîtra ici, regroupée par analyse.">
+            <button type="button" class="btn btn-primary" (click)="formOpen.set(true)"><app-icon name="plus" size="sm" /> Enregistrer un résultat</button>
+          </app-empty-state>
+        </div>
+      } @else {
+        <div class="groups stagger">
+          @for (g of groups(); track g.analyse.id; let i = $index) {
+            <section class="card group" [style.--i]="i" [attr.aria-labelledby]="'g-' + g.analyse.id">
+              <div class="g-head">
+                <div>
+                  <h2 id="g-{{ g.analyse.id }}">{{ g.analyse.nom }}</h2>
+                  <p class="muted">{{ g.items.length }} mesure{{ g.items.length > 1 ? 's' : '' }} · unité {{ g.analyse.unite }}</p>
+                </div>
+                <app-sparkline [values]="values(g)" [label]="'Tendance ' + g.analyse.nom" />
+              </div>
+              <div class="latest num">
+                <span class="n">{{ g.latest.valeur | number: '1.0-3' }}</span>
+                <span class="u">{{ g.analyse.unite }}</span>
+                @if (g.delta !== null) {
+                  <span class="delta" [attr.aria-label]="'Variation depuis la mesure précédente : ' + (g.delta | number: '1.0-3')">
+                    <app-icon [name]="g.delta > 0 ? 'arrow-up' : g.delta < 0 ? 'arrow-down' : 'chevron-right'" size="sm" />
+                    {{ g.delta > 0 ? '+' : '' }}{{ g.delta | number: '1.0-3' }}
+                  </span>
+                }
+              </div>
+              <ol class="timeline">
+                @for (r of g.items.slice().reverse(); track r.id) {
+                  <li>
+                    <span class="dot" aria-hidden="true"></span>
+                    <a [routerLink]="['/admin/resultats', r.id]">
+                      <span class="d num">{{ r.dateResultat | date: 'dd/MM/yyyy' }}</span>
+                      <span class="v num">{{ r.valeur | number: '1.0-3' }} <small>{{ g.analyse.unite }}</small></span>
+                      @if (r.commentaire) { <span class="c muted">{{ r.commentaire }}</span> }
+                    </a>
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+        </div>
+      }
+
+      @if (formOpen() && id() !== null) {
+        <app-resultat-form [analyses]="analyses()" [presetUserId]="id()" (saved)="onSaved()" (closed)="formOpen.set(false)" />
+      }
+    }
+  }
+</div>

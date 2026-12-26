@@ -1,2 +1,10 @@
+node_modules/
+target/
+.angular/
+dist/
+.idea/
+*.iml
+*.log
 .env
-
+.env.*
+demo-accounts.txt

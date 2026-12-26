@@ -1,0 +1,69 @@
+<a class="skip" href="/" (click)="$event.preventDefault(); mainEl.focus()">Aller au contenu principal</a>
+
+<div class="shell" [class.nav-open]="navOpen()">
+  <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+    <div class="brand">
+      <a [routerLink]="'/' + area()" aria-label="SANTÉA, accueil"><app-logo /></a>
+    </div>
+
+    <nav>
+      <ul class="modules">
+        @for (m of modules(); track m.id) {
+          <li [style.--acc]="m.accent">
+            @if (m.items.length === 1) {
+              <a class="row" [routerLink]="m.items[0].path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!m.items[0].exact }" ariaCurrentWhenActive="page">
+                <app-icon [name]="m.icon" /> <span>{{ m.label }}</span>
+              </a>
+            } @else {
+              <button type="button" class="row" [class.open]="opened() === m.id" [class.current]="current()?.id === m.id"
+                      [attr.aria-expanded]="opened() === m.id" [attr.aria-controls]="'nav-' + m.id" (click)="toggle(m.id)">
+                <app-icon [name]="m.icon" /> <span>{{ m.label }}</span> <app-icon class="chev" name="chevron-down" size="sm" />
+              </button>
+              <div class="drop" [class.open]="opened() === m.id" [id]="'nav-' + m.id" [attr.inert]="opened() === m.id ? null : ''">
+                <ul>
+                  @for (i of m.items; track i.path) {
+                    <li>
+                      <a [routerLink]="i.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!i.exact }" ariaCurrentWhenActive="page">{{ i.label }}</a>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </nav>
+
+    @if (area() === 'admin') {
+      <form novalidate class="patient-jump" (submit)="$event.preventDefault(); goPatient(pid)">
+        <label for="pid">Ouvrir un dossier patient</label>
+        <div class="jump-row">
+          <input #pid id="pid" type="number" min="1" inputmode="numeric" placeholder="N° patient" />
+          <button type="submit" class="go" aria-label="Ouvrir le dossier du patient"><app-icon name="chevron-right" size="sm" /></button>
+        </div>
+      </form>
+    }
+  </aside>
+
+  @if (navOpen()) { <div class="backdrop" (click)="navOpen.set(false)"></div> }
+
+  <div class="main-col">
+    <header class="topbar">
+      <button type="button" class="btn-icon menu" aria-controls="sidebar" [attr.aria-expanded]="navOpen()"
+              aria-label="Ouvrir le menu" (click)="navOpen.set(!navOpen())"><app-icon name="menu" /></button>
+      <app-module-switcher [area]="area()" />
+      <div class="spacer"></div>
+      <button type="button" class="btn btn-ghost btn-sm cmdk" (click)="palette.toggle()" aria-label="Ouvrir la palette de commandes (Ctrl+K)"><app-icon name="search" size="sm" /> <span>Rechercher</span> <kbd>Ctrl K</kbd></button>
+      <app-health-chip />
+      <button type="button" class="btn-icon theme" (click)="theme.toggle()"
+              [attr.aria-label]="theme.theme() === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+      <app-profile-menu [area]="area()" (signOut)="signOut()" />
+    </header>
+    <main #mainEl id="main" [appRelief]="current()?.id" tabindex="-1" [style.--acc]="current()?.accent" [style.--mod-icon]="moduleIcon()">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+

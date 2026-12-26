@@ -1,0 +1,52 @@
+<div class="stats">
+  <app-stat-card label="Jours renseignés" [value]="filledInPeriod()" icon="calendar" accent="var(--mod-sante)" hint="Sur la période choisie" />
+  <app-stat-card label="Série en cours" [value]="streak().current + (streak().current > 1 ? ' jours' : ' jour')" icon="activity" accent="var(--mod-sante)" hint="Jours consécutifs jusqu’à aujourd’hui" />
+  <app-stat-card label="Plus longue série" [value]="streak().longest + (streak().longest > 1 ? ' jours' : ' jour')" icon="check" accent="var(--mod-sante)" />
+</div>
+
+<div class="controls">
+  <div class="field">
+    <label for="t-metric">Grandeur</label>
+    <select #sm id="t-metric" class="select" (change)="select('metrique', sm.value)">
+      @for (m of metrics; track m.id) { <option [value]="m.id" [selected]="m.id === metricId()">{{ m.label }}@if (m.unit) { ({{ m.unit }}) }</option> }
+    </select>
+  </div>
+  <div class="field">
+    <span class="label" id="t-period">Période</span>
+    <div class="seg" role="group" aria-labelledby="t-period">
+      @for (p of periods; track p.id) { <button type="button" [attr.aria-pressed]="period() === p.id" (click)="select('periode', p.id)">{{ p.label }}</button> }
+    </div>
+  </div>
+</div>
+
+@if (points().length > 1) {
+  <div class="card">
+    <app-line-chart [points]="chartPoints()" [unit]="metric().unit" [label]="'Évolution : ' + metric().label" [zeroBase]="false" />
+  </div>
+} @else {
+  <app-empty-state art="chart" title="Pas assez de valeurs"
+    [message]="points().length === 1 ? 'Une seule valeur sur cette période : la courbe apparaîtra avec la prochaine.' : 'Aucune valeur de « ' + metric().label + ' » sur cette période.'" />
+}
+
+@if (stats(); as s) {
+  <div class="stats">
+    <app-stat-card label="Minimum" [value]="(s.min | number: '1.0-1') + (metric().unit ? ' ' + metric().unit : '')" icon="arrow-down" accent="var(--mod-sante)" />
+    <app-stat-card label="Maximum" [value]="(s.max | number: '1.0-1') + (metric().unit ? ' ' + metric().unit : '')" icon="arrow-up" accent="var(--mod-sante)" />
+    <app-stat-card label="Moyenne" [value]="(s.avg | number: '1.0-1') + (metric().unit ? ' ' + metric().unit : '')" icon="activity" accent="var(--mod-sante)" [hint]="s.count + ' valeur' + (s.count > 1 ? 's' : '')" />
+    <app-stat-card label="Dernière valeur" [value]="(s.last | number: '1.0-1') + (metric().unit ? ' ' + metric().unit : '')" icon="check" accent="var(--mod-sante)" />
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Valeurs de « {{ metric().label }} » sur la période</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Valeur</th></tr></thead>
+      <tbody>
+        @for (r of rowsDesc(); track r.journee.id) {
+          <tr><td>{{ fmt(r.journee.date) }}</td><td>{{ r.y | number: '1.0-1' }}@if (metric().unit) { {{ metric().unit }} }</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<p class="note"><app-icon name="info" size="sm" /> <span>Ces chiffres décrivent vos saisies, sans les interpréter. Ils ne remplacent pas l’avis de votre médecin.@if (metricId() === 'imc') { L’IMC est calculé automatiquement par le service : il peut apparaître avec un léger délai. }</span></p>

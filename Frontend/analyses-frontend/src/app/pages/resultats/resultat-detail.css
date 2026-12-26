@@ -1,0 +1,17 @@
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.danger-btn { color: var(--danger-text); }
+.chart-card { margin-top: var(--s2); }
+.value-card { display: grid; gap: var(--s3); align-content: start; background: linear-gradient(160deg, var(--tint), var(--surface) 55%); }
+.big { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.big .n { font-size: clamp(2.6rem, 6vw, 3.6rem); font-weight: 780; letter-spacing: -.03em; line-height: 1; background: linear-gradient(135deg, var(--primary-strong), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme='dark'] .big .n { background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; background-clip: text; }
+.big .u { font-size: 1.25rem; font-weight: 600; color: var(--muted); }
+dl { margin: 0; display: grid; gap: var(--s2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+dt { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
+dd { margin: 2px 0 0; }
+@media (max-width: 560px) { dl { grid-template-columns: 1fr; } }
+.patient { display: grid; gap: var(--s2); align-content: start; }
+.who { display: flex; align-items: center; gap: var(--s2); }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.facts li { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.facts app-icon { color: var(--muted); }

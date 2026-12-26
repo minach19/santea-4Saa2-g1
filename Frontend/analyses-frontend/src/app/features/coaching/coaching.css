@@ -1,0 +1,59 @@
+/*
+ * Espace Coaching sportif (pages de l'équipe) habillé avec le design system SANTÉA (styles.css) : clair et sombre.
+ * Tout est limité à .coaching ; .card et .badge viennent des styles globaux.
+ */
+.coaching { display: block; }
+.coaching h1 em { color: var(--link); font-style: normal; }
+.coaching h2 { overflow-wrap: anywhere; }
+.coaching .intro .eyebrow { color: color-mix(in srgb, var(--mod-coach) 45%, #fff); }
+.coaching .intro .badges { margin-top: 12px; }
+.coaching .eyebrow { margin: 0 0 6px; color: var(--mod-coach); font-size: .76rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.coaching .card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.coaching .card-heading .eyebrow { margin-bottom: 3px; }
+.coaching .heading-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--mod-coach) 14%, transparent); color: var(--mod-coach); font-size: .8rem; font-weight: 750; }
+
+/* Messages : restent visibles quand la page défile (sous la barre du haut) */
+.coaching .messages { position: sticky; z-index: 5; top: 76px; }
+.coaching .notice { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin: 0 0 18px; padding: 13px 16px; border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); border-radius: var(--radius); background: var(--success-bg); color: var(--success-text); font-size: .92rem; overflow-wrap: anywhere; box-shadow: var(--shadow-2); }
+.coaching .notice strong { display: block; }
+.coaching .notice-error { border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: var(--danger-bg); color: var(--danger-text); }
+.coaching .notice-close { border: 0; background: transparent; color: inherit; font-size: 20px; line-height: 1; }
+
+.coaching .etat { padding: 34px 24px; color: var(--muted); text-align: center; }
+.coaching .etat h2 { margin-bottom: 8px; color: var(--text); }
+.coaching .etat .actions { justify-content: center; margin-top: 18px; }
+
+/* Boutons */
+.coaching .bouton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: .9rem; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: var(--shadow-1); transition: background-color .2s, transform .15s var(--ease), box-shadow .2s; }
+.coaching .bouton:hover:not(:disabled) { background: var(--surface-2); }
+.coaching .bouton-principal { border-color: transparent; background: linear-gradient(135deg, var(--btn-from), var(--btn-to)); color: var(--btn-fg); }
+.coaching .bouton-principal:hover:not(:disabled) { background: linear-gradient(135deg, var(--btn-from), var(--btn-to)); transform: translateY(-1px); box-shadow: var(--shadow-2); }
+.coaching .bouton-danger { color: var(--danger-text); }
+.coaching .bouton-danger:hover:not(:disabled) { background: var(--danger-bg); }
+.coaching .bouton-danger-plein { border-color: transparent; background: var(--danger-text); color: #fff; }
+.coaching .bouton-danger-plein:hover:not(:disabled) { background: var(--danger-text); filter: brightness(1.08); }
+:root[data-theme='dark'] .coaching .bouton-danger-plein { background: var(--danger); color: #3A0A0D; }
+.coaching .bouton:disabled { cursor: not-allowed; opacity: .55; }
+.coaching .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Formulaires */
+.coaching .champ { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.coaching .champ label { font-size: .85rem; font-weight: 600; }
+.coaching .champ label b { color: var(--danger-text); }
+.coaching .champ .aide { color: var(--muted); font-size: .8rem; }
+.coaching .champ .erreur { color: var(--danger-text); font-size: .82rem; }
+.coaching input, .coaching select, .coaching textarea { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); transition: border-color .2s, box-shadow .2s; }
+.coaching textarea { min-height: 96px; padding: 10px 12px; resize: vertical; }
+.coaching input:focus, .coaching select:focus, .coaching textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }
+.coaching [aria-invalid='true'] { border-color: var(--danger); }
+
+/* Étiquettes de statut */
+.coaching .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.coaching .badge-EN_COURS, .coaching .badge-REALISEE { background: var(--success-bg); color: var(--success-text); }
+.coaching .badge-EN_PREPARATION, .coaching .badge-PLANIFIEE { background: var(--warning-bg); color: var(--warning-text); }
+.coaching .badge-TERMINE { background: var(--info-bg); color: var(--info-text); }
+.coaching .badge-ANNULE, .coaching .badge-ANNULEE { background: var(--danger-bg); color: var(--danger-text); }
+
+/* Espacement régulier entre les blocs de la page de détail */
+.coaching app-adaptation-regime, .coaching app-suivi-programme, .coaching app-seances-programme { display: block; }
+.coaching app-adaptation-regime { margin-top: 22px; }

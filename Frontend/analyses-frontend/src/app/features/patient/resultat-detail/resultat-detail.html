@@ -1,0 +1,79 @@
+<div class="pt-page">
+  <div class="print-head" aria-hidden="true">
+    <app-logo />
+    <div class="who">
+      <strong>{{ patient()?.prenom }} {{ patient()?.nom }}</strong><br />
+      Imprimé le {{ today }}
+    </div>
+  </div>
+
+  <a class="pt-crumb no-print" routerLink="/patient/resultats"><app-icon name="arrow-left" size="sm" /> Tous mes résultats</a>
+
+  @switch (data.status()) {
+    @case ('loading') {
+      <div class="pt-card pt-skel-card" aria-busy="true" aria-label="Chargement">
+        <div class="skeleton" style="height:28px;width:50%"></div>
+        <div class="skeleton" style="height:60px;width:35%"></div>
+        <div class="skeleton" style="height:16px;width:25%"></div>
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="data.error()" title="Impossible de charger ce résultat" (retry)="data.reload()" />
+    }
+    @default {
+      @if (result(); as r) {
+        <header class="pt-page-head rise">
+          <h1>{{ r.analyse.nom }}</h1>
+          @if (r.analyse.description) { <p class="pt-lead">{{ r.analyse.description }}</p> }
+        </header>
+
+        <section class="pt-card pt-soft" aria-label="Résultat">
+          <div class="pt-value xl"><strong>{{ r.valeur | number: '1.0-2' }}</strong><span>{{ r.analyse.unite }}</span></div>
+          <p>Résultat du <strong>{{ formatDate(r.dateResultat) }}</strong></p>
+          <app-pt-trend [trend]="trend()" />
+          @if (r.commentaire) {
+            <p class="pt-note"><app-icon name="info" size="sm" /> <span>{{ r.commentaire }}</span></p>
+          }
+        </section>
+
+        <section class="pt-card" aria-label="Patient">
+          <dl class="pt-dl">
+            <div><dt>Patient</dt><dd>{{ patient()?.prenom }} {{ patient()?.nom }}</dd></div>
+            <div><dt>Numéro de patient</dt><dd>{{ r.userId }}</dd></div>
+          </dl>
+        </section>
+
+        @if (stats(); as s) {
+          <section class="pt-section" aria-labelledby="h-evo">
+            <header><h2 id="h-evo">Évolution de {{ r.analyse.nom }}</h2></header>
+            @if (history().length > 1) {
+              <div class="pt-card">
+                <app-pt-chart [results]="history()" [label]="'Évolution : ' + r.analyse.nom" [highlightId]="r.id" />
+              </div>
+              <div class="pt-stats">
+                <div class="pt-card pt-stat"><span class="label">Minimum</span><span class="value sm">{{ s.min | number: '1.0-2' }} {{ r.analyse.unite }}</span></div>
+                <div class="pt-card pt-stat"><span class="label">Maximum</span><span class="value sm">{{ s.max | number: '1.0-2' }} {{ r.analyse.unite }}</span></div>
+                <div class="pt-card pt-stat"><span class="label">Moyenne</span><span class="value sm">{{ s.avg | number: '1.0-2' }} {{ r.analyse.unite }}</span></div>
+                <div class="pt-card pt-stat"><span class="label">Dernière valeur</span><span class="value sm">{{ s.last | number: '1.0-2' }} {{ r.analyse.unite }}</span></div>
+              </div>
+              <app-pt-data-table [rows]="historyDesc()" [caption]="'Valeurs de ' + r.analyse.nom" />
+            } @else {
+              <p class="pt-card muted">C’est votre seul résultat pour cette analyse pour le moment : la courbe apparaîtra dès qu’un nouveau résultat sera disponible.</p>
+            }
+          </section>
+        }
+
+        <p class="pt-note"><app-icon name="info" size="sm" /> <span>Ces résultats ne remplacent pas l’avis de votre médecin.</span></p>
+
+        <div class="no-print">
+          <button type="button" class="btn btn-primary" (click)="print()"><app-icon name="clipboard" size="sm" /> Imprimer / Enregistrer en PDF</button>
+        </div>
+      } @else {
+        <app-empty-state art="search" title="Résultat introuvable"
+          message="Ce résultat n’existe pas ou n’est pas disponible dans votre espace.">
+          <a class="btn btn-primary" routerLink="/patient/resultats">Voir mes résultats</a>
+        </app-empty-state>
+      }
+    }
+  }
+</div>

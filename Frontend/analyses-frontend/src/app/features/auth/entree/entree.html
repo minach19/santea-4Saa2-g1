@@ -1,0 +1,35 @@
+<app-auth-layout>
+  @if (mode() === 'login') {
+    <h1>Se connecter</h1>
+    <p class="lead">Heureux de vous revoir. La connexion se fait sur la page sécurisée de SANTÉA, avec votre e-mail ou votre nom d’utilisateur.</p>
+  } @else {
+    <h1>Créer un compte</h1>
+    <p class="lead">Rejoignez SANTÉA en quelques instants. La création du compte se fait sur la page sécurisée de SANTÉA ; votre compte sera un compte patient.</p>
+  }
+
+  @if (expiree()) { <p class="banner warning" role="status"><app-icon name="info" size="sm" /> <span>Votre session a expiré. Reconnectez-vous pour continuer.</span></p> }
+  @if (auth.unavailable()) {
+    <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>Le service de connexion est momentanément indisponible. Réessayez dans un instant.</span></p>
+  }
+
+  <div class="actions">
+    @if (mode() === 'login') {
+      <button type="button" class="btn btn-primary wide" (click)="go('login')" [disabled]="redirecting() || auth.unavailable()" [attr.aria-busy]="redirecting()">
+        @if (redirecting()) { <span class="spin" aria-hidden="true"></span> Redirection… } @else { Continuer vers la connexion }
+      </button>
+    } @else {
+      <button type="button" class="btn btn-primary wide" (click)="go('register')" [disabled]="redirecting() || auth.unavailable()" [attr.aria-busy]="redirecting()">
+        @if (redirecting()) { <span class="spin" aria-hidden="true"></span> Redirection… } @else { Continuer vers l’inscription }
+      </button>
+    }
+  </div>
+
+  <div class="aside-links">
+    @if (mode() === 'login') {
+      <p>Mot de passe oublié ? Contactez l’administrateur.</p>
+      <p>Pas encore de compte ? <a routerLink="/inscription">Créer un compte</a></p>
+    } @else {
+      <p>Vous avez déjà un compte ? <a routerLink="/connexion">Se connecter</a></p>
+    }
+  </div>
+</app-auth-layout>

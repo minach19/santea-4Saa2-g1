@@ -1,0 +1,105 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Analyses</h1>
+      <p>Catalogue des types d'analyses médicales du laboratoire.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" size="sm" /> Nouvelle analyse</button>
+  </header>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="card" aria-busy="true" aria-label="Chargement des analyses">
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton" style="height:44px;margin-bottom:12px"></div> }
+      </div>
+    }
+    @case ('error') {
+      <div class="card"><app-error-state [error]="error()" (retry)="load()" /></div>
+    }
+    @default {
+      @if (!analyses().length) {
+        <div class="card">
+          <app-empty-state art="flask" title="Aucune analyse pour l'instant"
+            message="Créez votre premier type d'analyse (glycémie, cholestérol, créatinine…) pour pouvoir y rattacher des résultats.">
+            <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" size="sm" /> Créer une analyse</button>
+          </app-empty-state>
+        </div>
+      } @else {
+        <div class="toolbar">
+          <div class="field grow search">
+            <label class="sr-only" for="a-search">Rechercher une analyse</label>
+            <app-icon name="search" size="sm" />
+            <input #aq id="a-search" class="input" type="search" placeholder="Rechercher par nom, unité, description…"
+                   [value]="table.query()" (input)="table.setQuery(aq.value)" />
+          </div>
+        </div>
+
+        @if (!table.filtered().length) {
+          <div class="card">
+            <app-empty-state art="search" title="Aucune analyse ne correspond"
+              message="Essayez avec d'autres mots-clés.">
+              <button type="button" class="btn btn-ghost" (click)="table.setQuery('')">Effacer la recherche</button>
+            </app-empty-state>
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Liste des analyses</caption>
+              <thead>
+                <tr>
+                  <th scope="col" [attr.aria-sort]="table.ariaSort('nom')">
+                    <button type="button" class="sort-btn" [class.active]="table.sortKey() === 'nom'" (click)="table.toggleSort('nom')">Nom <app-icon [name]="sortIcon('nom')" /></button>
+                  </th>
+                  <th scope="col" [attr.aria-sort]="table.ariaSort('unite')">
+                    <button type="button" class="sort-btn" [class.active]="table.sortKey() === 'unite'" (click)="table.toggleSort('unite')">Unité <app-icon [name]="sortIcon('unite')" /></button>
+                  </th>
+                  <th scope="col">Description</th>
+                  <th scope="col" [attr.aria-sort]="table.ariaSort('count')">
+                    <button type="button" class="sort-btn" [class.active]="table.sortKey() === 'count'" (click)="table.toggleSort('count')">Résultats <app-icon [name]="sortIcon('count')" /></button>
+                  </th>
+                  <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody class="stagger">
+                @for (a of table.paged(); track a.id; let i = $index) {
+                  <tr [style.--i]="i">
+                    <td data-label="Nom"><span class="cell-title">{{ a.nom }}</span></td>
+                    <td data-label="Unité"><span class="badge plain">{{ a.unite }}</span></td>
+                    <td data-label="Description"><span class="clamp muted">{{ a.description || '—' }}</span></td>
+                    <td data-label="Résultats" class="num">
+                      @if (counts().get(a.id); as n) {
+                        <a class="chip-link" routerLink="/admin/resultats" [queryParams]="{ analyseId: a.id }">{{ n }} <app-icon name="chevron-right" size="sm" /></a>
+                      } @else { <span class="muted">0</span> }
+                    </td>
+                    <td class="actions">
+                      <button type="button" class="btn-icon" [attr.aria-label]="'Modifier ' + a.nom" (click)="openEdit(a)"><app-icon name="edit" /></button>
+                      <button type="button" class="btn-icon danger" [attr.aria-label]="'Supprimer ' + a.nom" (click)="remove(a)"><app-icon name="trash" /></button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pagination [page]="table.page()" [pageSize]="table.pageSize()" [total]="table.filtered().length" (pageChange)="table.setPage($event)" />
+        }
+      }
+    }
+  }
+</div>
+
+@if (formOpen()) {
+  <app-analyse-form [analyse]="editing()" (saved)="onSaved($event)" (closed)="formOpen.set(false)" />
+}
+
+@if (conflict(); as c) {
+  <app-dialog title="Suppression impossible" (closed)="conflict.set(null)">
+    <div class="banner warning" role="alert"><app-icon name="alert" size="sm" /> <span>Cette analyse possède des résultats.</span></div>
+    <p><strong>« {{ c.nom }} »</strong> est utilisée par des résultats existants : elle ne peut pas être supprimée tant qu'ils existent. Supprimez d'abord ces résultats, ou conservez l'analyse.</p>
+    <ng-container ngProjectAs="[actions]">
+      <button type="button" class="btn btn-ghost" (click)="conflict.set(null)">Fermer</button>
+      <a class="btn btn-primary" data-autofocus routerLink="/admin/resultats" [queryParams]="{ analyseId: c.id }" (click)="conflict.set(null)">
+        <app-icon name="filter" size="sm" /> Voir ces résultats
+      </a>
+    </ng-container>
+  </app-dialog>
+}

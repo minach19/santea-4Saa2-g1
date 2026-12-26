@@ -1,0 +1,43 @@
+<div class="pt-page">
+  <header class="pt-page-head rise">
+    <h1>Les analyses</h1>
+    <p class="pt-lead">Découvrez, en quelques mots, ce que mesure chaque analyse proposée par le laboratoire.</p>
+  </header>
+
+  @switch (status()) {
+    @case ('loading') {
+      <div class="pt-grid" aria-busy="true" aria-label="Chargement">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) { <div class="pt-card pt-skel-card"><div class="skeleton" style="height:20px;width:55%"></div><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:80%"></div></div> }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="error()" title="Impossible de charger les analyses" (retry)="load()" />
+    }
+    @default {
+      @if (analyses().length === 0) {
+        <app-empty-state art="flask" title="Aucune analyse disponible" message="Le catalogue est vide pour le moment." />
+      } @else {
+        <div class="field" role="search">
+          <label class="sr-only" for="an-q">Rechercher une analyse</label>
+          <div class="search">
+            <app-icon name="search" size="sm" />
+            <input #qi id="an-q" class="input" type="search" placeholder="Rechercher une analyse…" [value]="query()" (input)="query.set(qi.value)" />
+          </div>
+        </div>
+        <p class="muted" role="status" aria-live="polite">{{ filtered().length }} analyse{{ filtered().length > 1 ? 's' : '' }}</p>
+        <div class="pt-grid">
+          @for (a of filtered(); track a.id) {
+            <article class="pt-card pt-link-card">
+              <span class="pt-icon"><app-icon name="flask" /></span>
+              <h2 class="name">{{ a.nom }}</h2>
+              <p class="muted">Unité : <strong>{{ a.unite }}</strong></p>
+              <p>{{ a.description || 'Aucune description disponible pour cette analyse.' }}</p>
+            </article>
+          } @empty {
+            <app-empty-state art="search" title="Aucune analyse trouvée" message="Essayez avec un autre mot." />
+          }
+        </div>
+      }
+    }
+  }
+</div>

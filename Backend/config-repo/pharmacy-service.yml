@@ -1,0 +1,33 @@
+# Configuration de pharmacy-service, distribuee par config-server (http://localhost:8888/pharmacy-service/default).
+# Ces valeurs remplacent celles du service. Mots de passe et cles : jamais ici, ils restent dans le service ou dans des variables d'environnement.
+
+server:
+  port: ${SERVER_PORT:8083}
+spring:
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5435/santea_pharmacies}
+    username: ${DATABASE_USER:santea}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: true # sinon la liste echoue des qu'il y a une pharmacie
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:santea}
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

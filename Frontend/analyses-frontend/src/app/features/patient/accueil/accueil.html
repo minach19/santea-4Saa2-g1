@@ -1,0 +1,68 @@
+<div class="pt-page">
+  <header class="pt-page-head rise">
+    <h1>Mes analyses</h1>
+    <p class="pt-lead">{{ firstName() }}, voici un aperçu de vos résultats d’analyses médicales.</p>
+  </header>
+
+  @switch (data.status()) {
+    @case ('loading') {
+      <div class="pt-stats" aria-busy="true" aria-label="Chargement">
+        @for (i of [1, 2, 3]; track i) { <div class="pt-card pt-skel-card"><div class="skeleton" style="height:16px;width:50%"></div><div class="skeleton" style="height:34px;width:40%"></div></div> }
+      </div>
+      <div class="pt-grid" aria-hidden="true">
+        @for (i of [1, 2, 3]; track i) { <div class="pt-card pt-skel-card"><div class="skeleton" style="height:18px;width:60%"></div><div class="skeleton" style="height:34px;width:45%"></div><div class="skeleton" style="height:40px"></div></div> }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [error]="data.error()" title="Impossible de charger vos résultats" (retry)="data.reload()" />
+    }
+    @default {
+      @if (latest(); as last) {
+        <section class="pt-stats stagger" aria-label="Résumé">
+          <div class="pt-card pt-soft pt-stat" style="--i:0">
+            <span class="label">Résultats disponibles</span>
+            <span class="value">{{ data.results().length }}</span>
+          </div>
+          <div class="pt-card pt-soft pt-stat" style="--i:1">
+            <span class="label">Dernière analyse</span>
+            <span class="value sm">{{ last.analyse.nom }}</span>
+            <span class="sub">le {{ formatDate(last.dateResultat) }}</span>
+          </div>
+          <div class="pt-card pt-soft pt-stat" style="--i:2">
+            <span class="label">Analyses suivies</span>
+            <span class="value">{{ data.series().length }}</span>
+          </div>
+        </section>
+
+        <section class="pt-section" aria-labelledby="h-recent">
+          <header>
+            <h2 id="h-recent">Derniers résultats</h2>
+            <a class="pt-crumb" routerLink="/patient/resultats">Tout voir <app-icon name="chevron-right" size="sm" /></a>
+          </header>
+          <div class="pt-grid stagger">
+            @for (r of recent(); track r.id; let i = $index) {
+              <app-pt-result-card [result]="r" [style.--i]="i" />
+            }
+          </div>
+        </section>
+
+        <section class="pt-section" aria-labelledby="h-follow">
+          <header><h2 id="h-follow">Mes analyses suivies</h2></header>
+          <div class="pt-grid stagger">
+            @for (s of data.series(); track s.analyse.id; let i = $index) {
+              <a class="pt-card pt-link-card" [routerLink]="['/patient/evolution']" [queryParams]="{ analyse: s.analyse.id }" [style.--i]="i">
+                <span class="name">{{ s.analyse.nom }}</span>
+                <span class="pt-value"><strong>{{ s.last.valeur | number: '1.0-2' }}</strong><span>{{ s.analyse.unite }}</span></span>
+                <app-pt-trend [trend]="s.trend" />
+                <span class="pt-spark"><app-sparkline [values]="values(s.results)" [label]="'Évolution : ' + s.analyse.nom" /></span>
+              </a>
+            }
+          </div>
+        </section>
+      } @else {
+        <app-empty-state art="flask" title="Aucun résultat pour le moment"
+          message="Vos résultats d’analyses apparaîtront ici dès qu’ils seront disponibles." />
+      }
+    }
+  }
+</div>

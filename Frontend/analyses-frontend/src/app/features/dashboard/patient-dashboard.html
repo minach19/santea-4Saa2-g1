@@ -1,0 +1,36 @@
+<div class="pt-page">
+  <header class="pt-page-head rise">
+    <h1>Bonjour, {{ firstName() }}</h1>
+    <p class="pt-lead">Votre santé en un coup d’œil : analyses, rendez-vous et suivi quotidien.</p>
+  </header>
+
+  <section class="pt-stats stagger" aria-label="Indicateurs">
+    <div style="--i: 0"><app-stat-card label="Résultats d’analyses" [value]="resultsReady() ? results.results().length : '—'" icon="flask" accent="var(--mod-analyses)"
+      [hint]="resultsHint()" /></div>
+    <div style="--i: 1"><app-stat-card label="Rendez-vous à venir" [value]="rdvs.status() === 'ready' ? upcomingCount() : '—'" icon="calendar" accent="var(--mod-rdv)"
+      [hint]="rdvHint()" /></div>
+    <div style="--i: 2"><app-stat-card label="Jours renseignés" [value]="santeReady() ? sante.journees().length : '—'" icon="heart" accent="var(--mod-sante)"
+      [hint]="santeHint()" /></div>
+  </section>
+
+  <section class="pt-section" aria-labelledby="h-actions">
+    <header><h2 id="h-actions">Raccourcis</h2></header>
+    <div class="pt-grid">
+      <a class="pt-card pt-link-card" routerLink="/patient/sante" style="--acc: var(--mod-sante)"><span class="pt-icon"><app-icon name="heart" /></span><span class="name">Noter ma journée</span><span class="date">Mesures et symptômes du jour</span></a>
+      <a class="pt-card pt-link-card" routerLink="/patient/rendez-vous/nouveau"><span class="pt-icon"><app-icon name="calendar" /></span><span class="name">Réserver un rendez-vous</span><span class="date">Choisir un médecin et un créneau</span></a>
+      <a class="pt-card pt-link-card" routerLink="/patient/resultats"><span class="pt-icon"><app-icon name="flask" /></span><span class="name">Mes résultats</span><span class="date">Consulter et suivre l’évolution</span></a>
+    </div>
+  </section>
+
+  <section class="pt-section" aria-labelledby="h-recent">
+    <header><h2 id="h-recent">Activité récente</h2></header>
+    @if (recent().length) {
+      <div class="pt-card"><app-timeline [items]="recent()" label="Activité récente" /></div>
+    } @else {
+      <p class="pt-card muted">Rien pour le moment : vos résultats, rendez-vous et journées apparaîtront ici.</p>
+    }
+    @if (results.status() === 'error' || rdvs.status() === 'error' || sante.status() === 'error') {
+      <p class="pt-note" role="status"><app-icon name="alert" size="sm" /> <span>Certaines informations sont momentanément indisponibles. <button type="button" class="btn btn-ghost" (click)="reload()">Réessayer</button></span></p>
+    }
+  </section>
+</div>
