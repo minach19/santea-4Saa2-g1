@@ -15,6 +15,7 @@ import com.santea.appointment.event.AppointmentConfirmedEvent;
 import com.santea.appointment.event.AppointmentEventPublisher;
 import com.santea.appointment.googlecalendar.GoogleCalendarService;
 
+import com.santea.appointment.messaging.NotificationRendezVousPublisher;
 import com.santea.appointment.messaging.RendezVousEventPublisher;
 
 import com.santea.appointment.model.RendezVous;
@@ -43,6 +44,7 @@ public class RendezVousService {
     private final RendezVousEventPublisher eventPublisher;
     private final AppointmentEventPublisher appointmentEventPublisher;
     private final GoogleCalendarService googleCalendarService;
+    private final NotificationRendezVousPublisher notifications;
 
     public RendezVousService(
             RendezVousRepository rendezVousRepository,
@@ -50,7 +52,8 @@ public class RendezVousService {
             UserClient userClient,
             RendezVousEventPublisher eventPublisher,
             AppointmentEventPublisher appointmentEventPublisher,
-            GoogleCalendarService googleCalendarService) {
+            GoogleCalendarService googleCalendarService,
+            NotificationRendezVousPublisher notifications) {
 
         this.rendezVousRepository = rendezVousRepository;
         this.consultationRepository = consultationRepository;
@@ -58,6 +61,7 @@ public class RendezVousService {
         this.eventPublisher = eventPublisher;
         this.appointmentEventPublisher = appointmentEventPublisher;
         this.googleCalendarService = googleCalendarService;
+        this.notifications = notifications;
     }
 
     // Vérifier l'existence, l'activité et le rôle d'un utilisateur
@@ -290,7 +294,9 @@ public class RendezVousService {
         }
         rendezVous.setStatus(StatusRendezVous.CANCELLED);
 
-        return rendezVousRepository.save(rendezVous);
+        RendezVous annule = rendezVousRepository.save(rendezVous);
+        notifications.publierAnnule(annule);
+        return annule;
     }
 
     // Confirmer un rendez-vous et publier l'événement
@@ -323,6 +329,7 @@ public class RendezVousService {
         );
 
         appointmentEventPublisher.publierRendezVousConfirme(event);
+        notifications.demanderEmailConfirmation(rendezVousConfirme);
 
         googleCalendarService.synchronizeEvent(rendezVousConfirme);
         return rendezVousRepository.save(rendezVousConfirme);

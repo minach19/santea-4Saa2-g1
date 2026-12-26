@@ -7,6 +7,7 @@ import com.santea.appointment.enums.StatusRendezVous;
 import com.santea.appointment.event.AppointmentEventPublisher;
 import com.santea.appointment.exception.BusinessException;
 import com.santea.appointment.googlecalendar.GoogleCalendarService;
+import com.santea.appointment.messaging.NotificationRendezVousPublisher;
 import com.santea.appointment.messaging.RendezVousEventPublisher;
 import com.santea.appointment.model.RendezVous;
 import com.santea.appointment.repository.ConsultationRepository;
@@ -149,7 +150,8 @@ class RendezVousServiceTest {
                 userClient,
                 mock(RendezVousEventPublisher.class),
                 mock(AppointmentEventPublisher.class),
-                calendar
+                calendar,
+                mock(NotificationRendezVousPublisher.class)
         );
     }
 

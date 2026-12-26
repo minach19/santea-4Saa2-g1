@@ -53,7 +53,7 @@ public class FirebaseService {
                         .setToken(appareil.getJeton())
                         .putData("titre", n.getTitre())
                         .putData("message", TEXTE_PUSH)
-                        .putData("lien", "/patient/resultats/" + n.getResultatId())
+                        .putData("lien", n.getLien())
                         .build());
             } catch (FirebaseMessagingException e) {
                 if (e.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {

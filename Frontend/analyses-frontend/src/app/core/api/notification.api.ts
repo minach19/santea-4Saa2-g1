@@ -2,8 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+/** Module qui a déclenché la notification. */
+export type ModuleNotification = 'ANALYSES' | 'SANTE' | 'SYMPTOMES' | 'RENDEZ_VOUS' | 'RENDEZ_VOUS_NUTRITION' | 'NUTRITION';
+
 export interface NotificationSante {
   id: number;
+  module: ModuleNotification;
+  /** Page de l'espace patient à ouvrir. */
+  lien: string;
   resultatId: number | null;
   titre: string;
   message: string;

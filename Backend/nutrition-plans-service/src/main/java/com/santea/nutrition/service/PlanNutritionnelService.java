@@ -8,8 +8,10 @@ import com.santea.nutrition.entities.PlanNutritionnel;
 import com.santea.nutrition.entities.RepasPlanifie;
 import com.santea.nutrition.enums.StatutPlan;
 import com.santea.nutrition.exception.ResourceNotFoundException;
+import com.santea.nutrition.messaging.NotificationEvent;
 import com.santea.nutrition.repository.PlanNutritionnelRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,6 +26,7 @@ import java.util.List;
 public class PlanNutritionnelService {
 
     private final PlanNutritionnelRepository planRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     // CREATE
     public PlanNutritionnelResponse create(
@@ -36,7 +39,9 @@ public class PlanNutritionnelService {
 
         remplirPlan(plan, request);
 
-        return toResponse(planRepository.save(plan));
+        PlanNutritionnel enregistre = planRepository.save(plan);
+        prevenirPatient(enregistre, null);
+        return toResponse(enregistre);
     }
 
     // READ ALL
@@ -65,9 +70,12 @@ public class PlanNutritionnelService {
         verifierDates(request.getDateDebut(),
                 request.getDateFin());
 
+        StatutPlan ancienStatut = plan.getStatut();
         remplirPlan(plan, request);
 
-        return toResponse(planRepository.save(plan));
+        PlanNutritionnel enregistre = planRepository.save(plan);
+        prevenirPatient(enregistre, ancienStatut);
+        return toResponse(enregistre);
     }
 
     // DELETE
@@ -113,6 +121,19 @@ public class PlanNutritionnelService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    // Previent le patient quand un plan devient actif ou change ; un brouillon reste invisible
+    private void prevenirPatient(PlanNutritionnel plan, StatutPlan ancienStatut) {
+        if (plan.getStatut() != StatutPlan.ACTIF || plan.getPatientId() == null) {
+            return;
+        }
+        boolean nouveau = ancienStatut != StatutPlan.ACTIF;
+        eventPublisher.publishEvent(NotificationEvent.de(plan.getPatientId(), "NUTRITION",
+                nouveau ? "Nouveau plan nutritionnel" : "Plan nutritionnel mis à jour",
+                plan.getTitre() + (nouveau
+                        ? " : votre plan est disponible."
+                        : " : votre plan a été modifié.")));
     }
 
     // Recherche interne d'un plan

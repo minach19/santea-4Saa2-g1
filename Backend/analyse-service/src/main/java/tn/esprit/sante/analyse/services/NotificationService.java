@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.sante.analyse.entities.AppareilPush;
 import tn.esprit.sante.analyse.entities.Notification;
+import tn.esprit.sante.analyse.messaging.NotificationEvent;
 import tn.esprit.sante.analyse.messaging.ResultatEvent;
 import tn.esprit.sante.analyse.repositories.AppareilPushRepository;
 import tn.esprit.sante.analyse.repositories.NotificationRepository;
@@ -36,11 +37,26 @@ public class NotificationService {
         if (notifications.existsByEventId(event.eventId())) return;     // message deja traite
         if (!resultats.existsById(event.resultatId())) return;          // resultat supprime entre-temps
         boolean nouveau = event.type() == ResultatEvent.Type.CREE;
-        Notification n = notifications.save(new Notification(event.eventId(), event.userId(), event.resultatId(),
+        enregistrer(new Notification(event.eventId(), event.userId(), event.resultatId(),
                 nouveau ? "Nouveau résultat d'analyse" : "Résultat d'analyse mis à jour",
                 event.analyse() + (nouveau ? " : votre résultat est disponible." : " : votre résultat a été modifié.")));
+    }
+
+    /** Evenement d'un autre module : rendez-vous, sante quotidienne, symptomes ou nutrition. */
+    public void traiter(NotificationEvent event) {
+        if (notifications.existsByEventId(event.eventId())) return;     // message deja traite
+        enregistrer(new Notification(event.eventId(), event.userId(), event.module(), court(event.titre()), court(event.message())));
+    }
+
+    private void enregistrer(Notification notification) {
+        Notification n = notifications.save(notification);
         log.info("Notification {} creee pour l'utilisateur {}", n.getId(), n.getUserId());
         firebase.envoyer(n);
+    }
+
+    /** Les colonnes acceptent 255 caracteres. */
+    private static String court(String texte) {
+        return texte == null || texte.length() <= 255 ? texte : texte.substring(0, 254) + "…";
     }
 
     public List<Notification> lister(Long userId) {

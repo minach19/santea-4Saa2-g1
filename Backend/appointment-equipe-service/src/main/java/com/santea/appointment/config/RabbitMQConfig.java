@@ -22,6 +22,10 @@ public class RabbitMQConfig {
     public static final String CONFIRMED_QUEUE = "appointment.confirmed.queue";
     public static final String CONFIRMED_ROUTING_KEY = "appointment.confirmed";
 
+    // Rendez-vous annulé et e-mail de confirmation : lus par le module notifications
+    public static final String CANCELLED_ROUTING_KEY = "appointment.cancelled";
+    public static final String EMAIL_ROUTING_KEY = "appointment.confirmed.email";
+
     // Consultation terminée
     public static final String CONSULTATION_COMPLETED_QUEUE =
             "consultation.completed.queue";

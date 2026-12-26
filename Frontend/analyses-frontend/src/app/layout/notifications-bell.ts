@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, i
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { filter, fromEvent, interval, merge } from 'rxjs';
-import { NotificationApi, NotificationSante } from '../core/api/notification.api';
+import { ModuleNotification, NotificationApi, NotificationSante } from '../core/api/notification.api';
 import { PushService } from '../core/push/push.service';
 import { ToastService } from '../core/ui/toast.service';
 import { PatientData } from '../features/patient/data/patient-data';
@@ -11,7 +11,17 @@ import { IconComponent } from '../shared/ui/icon';
 
 const REFRESH_MS = 45_000;
 
-/** Cloche du patient : nouveaux résultats d'analyses, et activation des notifications Firebase sur ce navigateur. */
+/** Icône et couleur de chaque module, les mêmes que dans le menu. */
+const LOOK: Record<ModuleNotification, { icon: string; color: string }> = {
+  ANALYSES: { icon: 'flask', color: 'var(--mod-analyses)' },
+  SANTE: { icon: 'heart', color: 'var(--mod-sante)' },
+  SYMPTOMES: { icon: 'activity', color: 'var(--mod-sante)' },
+  RENDEZ_VOUS: { icon: 'calendar', color: 'var(--mod-rdv)' },
+  RENDEZ_VOUS_NUTRITION: { icon: 'calendar', color: 'var(--mod-rdv)' },
+  NUTRITION: { icon: 'leaf', color: 'var(--mod-nutrition)' },
+};
+
+/** Cloche du patient : analyses, santé quotidienne, symptômes, rendez-vous et nutrition, et activation des notifications Firebase sur ce navigateur. */
 @Component({
   selector: 'app-notifications-bell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,7 +43,7 @@ const REFRESH_MS = 45_000;
           @for (n of items(); track n.id) {
             <li>
               <button type="button" class="item" [class.new]="!n.lue" (click)="show(n)">
-                <span class="ico"><app-icon name="flask" size="sm" /></span>
+                <span class="ico" [style.--c]="look(n).color"><app-icon [name]="look(n).icon" size="sm" /></span>
                 <span class="txt"><strong>{{ n.titre }}</strong><span>{{ n.message }}</span><small>{{ n.dateCreation | date: 'dd/MM/yyyy à HH:mm' }}</small></span>
               </button>
             </li>
@@ -75,7 +85,7 @@ const REFRESH_MS = 45_000;
     .item { display: flex; gap: 12px; width: 100%; padding: 12px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; }
     .item:hover { background: var(--surface-2); }
     .item.new { background: var(--tint); }
-    .ico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; color: var(--mod-analyses); background: color-mix(in srgb, var(--mod-analyses) 16%, transparent); }
+    .ico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
     .txt { display: grid; gap: 2px; min-width: 0; font-size: .9rem; line-height: 1.4; }
     .txt small { color: var(--muted); font-size: .78rem; }
     .item.new strong::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--primary); }
@@ -109,6 +119,8 @@ export class NotificationsBellComponent {
   protected readonly items = signal<NotificationSante[]>([]);
   protected readonly unread = computed(() => this.items().filter((n) => !n.lue).length);
 
+  protected readonly look = (n: NotificationSante) => LOOK[n.module] ?? LOOK.ANALYSES;
+
   constructor() {
     this.load();
     void this.push.init();
@@ -137,9 +149,8 @@ export class NotificationsBellComponent {
       this.items.update((l) => l.map((x) => (x.id === n.id ? { ...x, lue: true } : x)));
       this.api.markRead(n.id).subscribe({ error: () => this.load() });
     }
-    if (n.resultatId === null) return;
-    this.data.reload(); // le résultat annoncé peut être plus récent que la liste déjà en mémoire
-    void this.router.navigate(['/patient/resultats', n.resultatId]);
+    if (n.resultatId !== null) this.data.reload(); // le résultat annoncé peut être plus récent que la liste déjà en mémoire
+    void this.router.navigateByUrl(n.lien);
   }
 
   protected readAll(): void {

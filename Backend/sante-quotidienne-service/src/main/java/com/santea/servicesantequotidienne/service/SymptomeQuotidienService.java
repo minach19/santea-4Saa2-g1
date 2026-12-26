@@ -4,9 +4,11 @@ import com.santea.servicesantequotidienne.dto.SymptomeQuotidienRequest;
 import com.santea.servicesantequotidienne.entity.JourneeSante;
 import com.santea.servicesantequotidienne.entity.SymptomeList;
 import com.santea.servicesantequotidienne.entity.SymptomeQuotidien;
+import com.santea.servicesantequotidienne.messaging.NotificationEvent;
 import com.santea.servicesantequotidienne.repository.JourneeSanteRepository;
 import com.santea.servicesantequotidienne.repository.SymptomeListRepository;
 import com.santea.servicesantequotidienne.repository.SymptomeQuotidienRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -14,12 +16,15 @@ public class SymptomeQuotidienService {
     private final SymptomeQuotidienRepository sqRepository;
     private final JourneeSanteRepository journeeRepository;
     private final SymptomeListRepository symptomeRepository;
+    private final ApplicationEventPublisher eventPublisher;
     public SymptomeQuotidienService(SymptomeQuotidienRepository sqRepository,
                                     JourneeSanteRepository journeeRepository,
-                                    SymptomeListRepository symptomeRepository) {
+                                    SymptomeListRepository symptomeRepository,
+                                    ApplicationEventPublisher eventPublisher) {
         this.sqRepository = sqRepository;
         this.journeeRepository = journeeRepository;
         this.symptomeRepository = symptomeRepository;
+        this.eventPublisher = eventPublisher;
     }
     public SymptomeQuotidien ajouterSymptomeALaJournee(SymptomeQuotidienRequest request) {
         JourneeSante journee = journeeRepository.findById(request.getJourneeSanteId())
@@ -33,8 +38,16 @@ public class SymptomeQuotidienService {
         sq.setSymptome(symptome);
         sq.setIntensite(request.getIntensite());
         sq.setDate(request.getDate());
-        return sqRepository.save(sq);
+
+        SymptomeQuotidien saved = sqRepository.save(sq);
+        boolean forte = "forte".equalsIgnoreCase(saved.getIntensite());
+        eventPublisher.publishEvent(NotificationEvent.de(saved.getUserId(), "SYMPTOMES", "Symptôme ajouté à votre suivi",
+                symptome.getNomSymptome() + (forte
+                        ? " (intensité forte) : si cela persiste ou s'aggrave, contactez votre médecin."
+                        : " est noté dans votre suivi.")));
+        return saved;
     }
+
     public SymptomeQuotidien modifierSymptomeQuotidien(Long id, SymptomeQuotidienRequest request) {
         SymptomeQuotidien sq = sqRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Symptôme quotidien non trouvé"));

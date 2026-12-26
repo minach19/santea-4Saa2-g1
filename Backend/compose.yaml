@@ -151,6 +151,13 @@ services:
     environment:
       <<: *env
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      TZ: Africa/Tunis   # heure affichee dans la cloche
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_REDIRECTION: ${MAIL_REDIRECTION:-}
     volumes:
       - ${SANTEA_DIR:-./docker/santea-vide}:/home/santea/.santea:ro
     ports: ["127.0.0.1:8087:8087"]

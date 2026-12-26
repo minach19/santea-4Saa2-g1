@@ -11,6 +11,7 @@ import com.santea.appointment.dto.RendezVousRequest;
 import com.santea.appointment.dto.RendezVousDetailsResponse;
 
 import com.santea.appointment.enums.StatusRendezVous;
+import com.santea.appointment.messaging.NotificationRendezVousPublisher;
 
 import org.springframework.stereotype.Service;
 
@@ -26,13 +27,16 @@ public class RendezVousService {
 
     private final RendezVousRepository rendezVousRepository;
     private final ConsultationRepository consultationRepository;
+    private final NotificationRendezVousPublisher notifications;
 
     public RendezVousService(
             RendezVousRepository rendezVousRepository,
-            ConsultationRepository consultationRepository) {
+            ConsultationRepository consultationRepository,
+            NotificationRendezVousPublisher notifications) {
 
         this.rendezVousRepository = rendezVousRepository;
         this.consultationRepository = consultationRepository;
+        this.notifications = notifications;
     }
 
     // Rechercher un rendez-vous par ID
@@ -63,7 +67,9 @@ public class RendezVousService {
         rendezVous.setMotif(request.getMotif());
         rendezVous.setStatus(StatusRendezVous.PENDING);
 
-        return rendezVousRepository.save(rendezVous);
+        RendezVous enregistre = rendezVousRepository.save(rendezVous);
+        notifications.publierCree(enregistre);
+        return enregistre;
     }
 
     // Rechercher les rendez-vous d'un patient
@@ -124,7 +130,9 @@ public class RendezVousService {
 
         rendezVous.setStatus(StatusRendezVous.CANCELLED);
 
-        return rendezVousRepository.save(rendezVous);
+        RendezVous annule = rendezVousRepository.save(rendezVous);
+        notifications.publierAnnule(annule);
+        return annule;
     }
 
     // Confirmer un rendez-vous
@@ -139,7 +147,10 @@ public class RendezVousService {
 
         rendezVous.setStatus(StatusRendezVous.CONFIRMED);
 
-        return rendezVousRepository.save(rendezVous);
+        RendezVous confirme = rendezVousRepository.save(rendezVous);
+        notifications.publierConfirme(confirme);
+        notifications.demanderEmailConfirmation(confirme);
+        return confirme;
     }
 
     // Vérifier les heures
