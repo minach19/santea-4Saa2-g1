@@ -11,5 +11,6 @@ import java.util.List;
 public interface SymptomeQuotidienRepository extends JpaRepository<SymptomeQuotidien, Long> {
     List<SymptomeQuotidien> findByJourneeSanteId(Long journeeSanteId);
     List<SymptomeQuotidien> findByUserIdAndDate(Long userId, LocalDate date);
+    List<SymptomeQuotidien> findByJourneeSante_UserIdAndJourneeSante_DateBetween(Long userId, LocalDate debut, LocalDate fin);
     long countByUserIdAndSymptomeId(Long userId, Long symptomeId);
 }

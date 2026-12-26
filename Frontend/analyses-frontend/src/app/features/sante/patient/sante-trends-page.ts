@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthSession } from '../../../core/session/auth-session';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
 import { SanteStore } from '../data/sante-store';
 import { SanteTrendsComponent } from '../ui/sante-trends';
+import { VigilanceCardComponent } from '../ui/vigilance-card';
 
 /** Tendances du patient : courbes et statistiques descriptives de ses saisies. */
 @Component({
   selector: 'app-sante-trends-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, EmptyStateComponent, ErrorStateComponent, SanteTrendsComponent],
+  imports: [RouterLink, EmptyStateComponent, ErrorStateComponent, SanteTrendsComponent, VigilanceCardComponent],
   template: `
     <div class="pt-page" style="--acc: var(--mod-sante)">
       <header class="pt-page-head rise">
@@ -31,6 +32,7 @@ import { SanteTrendsComponent } from '../ui/sante-trends';
               <a class="btn btn-primary" routerLink="/patient/sante">Noter ma journée</a>
             </app-empty-state>
           } @else {
+            @if (userId(); as id) { <app-vigilance-card [userId]="id" /> }
             <app-sante-trends [journees]="store.journees()" />
           }
         }
@@ -41,6 +43,7 @@ import { SanteTrendsComponent } from '../ui/sante-trends';
 export class SanteTrendsPage {
   protected readonly store = inject(SanteStore);
   private readonly session = inject(AuthSession);
+  protected readonly userId = computed(() => this.session.user()?.id ?? null);
 
   constructor() {
     effect(() => {

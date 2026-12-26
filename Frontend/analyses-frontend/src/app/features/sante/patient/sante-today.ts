@@ -6,17 +6,19 @@ import { toIsoDate } from '../../../core/util/dates';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
 import { SanteStore } from '../data/sante-store';
 import { SanteFormComponent } from '../ui/sante-form';
+import { VigilanceCardComponent } from '../ui/vigilance-card';
 
 /** Saisie rapide : la journée choisie (aujourd'hui par défaut, ?date=AAAA-MM-JJ) se crée ou se modifie ici. */
 @Component({
   selector: 'app-sante-today',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ErrorStateComponent, SanteFormComponent],
+  imports: [ErrorStateComponent, SanteFormComponent, VigilanceCardComponent],
   template: `
     <div class="pt-page" style="--acc: var(--mod-sante)">
       <header class="pt-page-head rise">
         <h1>Ma journée</h1>
       </header>
+      @if (userId(); as id) { <app-vigilance-card [userId]="id" [compact]="true" /> }
 
       @switch (store.status()) {
         @case ('loading') {

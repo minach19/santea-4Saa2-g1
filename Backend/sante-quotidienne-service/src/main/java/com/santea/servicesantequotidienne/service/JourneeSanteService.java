@@ -4,6 +4,7 @@ import com.santea.servicesantequotidienne.dto.JourneeSanteRequest;
 import com.santea.servicesantequotidienne.entity.JourneeSante;
 import com.santea.servicesantequotidienne.messaging.ImcCalculationRequested;
 import com.santea.servicesantequotidienne.messaging.NotificationEvent;
+import com.santea.servicesantequotidienne.messaging.VigilanceDemandee;
 import com.santea.servicesantequotidienne.repository.JourneeSanteRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ public class JourneeSanteService {
         eventPublisher.publishEvent(new ImcCalculationRequested(saved.getId()));
         eventPublisher.publishEvent(NotificationEvent.de(saved.getUserId(), "SANTE", "Suivi du jour enregistré",
                 "Votre suivi du " + saved.getDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " est enregistré."));
+        eventPublisher.publishEvent(new VigilanceDemandee(saved.getUserId()));
         return saved;
     }
 
@@ -43,6 +45,7 @@ public class JourneeSanteService {
         journee.setImc(null);
         JourneeSante saved = repository.save(journee);
         eventPublisher.publishEvent(new ImcCalculationRequested(saved.getId()));
+        eventPublisher.publishEvent(new VigilanceDemandee(saved.getUserId()));
         return saved;
     }
 
@@ -60,7 +63,9 @@ public class JourneeSanteService {
     public List<JourneeSante> rechercherParDate(Long userId, LocalDate start, LocalDate end) {
         return repository.findByUserIdAndDateBetweenOrderByDateDesc(userId, start, end);
     }
+    @Transactional
     public void supprimerJournee(Long id) {
+        repository.findById(id).ifPresent(j -> eventPublisher.publishEvent(new VigilanceDemandee(j.getUserId())));
         repository.deleteById(id);
     }
     private void mapperDtoToEntity(JourneeSanteRequest request, JourneeSante journee) {

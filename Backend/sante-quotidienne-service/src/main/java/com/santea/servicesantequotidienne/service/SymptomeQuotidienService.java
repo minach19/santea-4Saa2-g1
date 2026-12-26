@@ -5,6 +5,7 @@ import com.santea.servicesantequotidienne.entity.JourneeSante;
 import com.santea.servicesantequotidienne.entity.SymptomeList;
 import com.santea.servicesantequotidienne.entity.SymptomeQuotidien;
 import com.santea.servicesantequotidienne.messaging.NotificationEvent;
+import com.santea.servicesantequotidienne.messaging.VigilanceDemandee;
 import com.santea.servicesantequotidienne.repository.JourneeSanteRepository;
 import com.santea.servicesantequotidienne.repository.SymptomeListRepository;
 import com.santea.servicesantequotidienne.repository.SymptomeQuotidienRepository;
@@ -45,6 +46,7 @@ public class SymptomeQuotidienService {
                 symptome.getNomSymptome() + (forte
                         ? " (intensité forte) : si cela persiste ou s'aggrave, contactez votre médecin."
                         : " est noté dans votre suivi.")));
+        eventPublisher.publishEvent(new VigilanceDemandee(journee.getUserId()));
         return saved;
     }
 
@@ -58,9 +60,13 @@ public class SymptomeQuotidienService {
         }
         sq.setIntensite(request.getIntensite());
         sq.setDate(request.getDate());
-        return sqRepository.save(sq);
+        SymptomeQuotidien saved = sqRepository.save(sq);
+        eventPublisher.publishEvent(new VigilanceDemandee(saved.getUserId()));
+        return saved;
     }
     public void supprimerSymptomeQuotidien(Long id) {
+        Long userId = sqRepository.findById(id).map(SymptomeQuotidien::getUserId).orElse(null);
         sqRepository.deleteById(id);
+        if (userId != null) eventPublisher.publishEvent(new VigilanceDemandee(userId));
     }
 }

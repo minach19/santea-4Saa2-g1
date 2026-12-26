@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  JourneeSante, JourneeSanteRequest, Symptome, SymptomeQuotidien, SymptomeQuotidienRequest, SymptomeRequest,
+  JourneeSante, JourneeSanteRequest, Symptome, SymptomeQuotidien, SymptomeQuotidienRequest, SymptomeRequest, Vigilance,
 } from './sante.models';
 
 /** sante-quotidienne-service : journées de santé, catalogue de symptômes, symptômes du jour. Aucune sécurité côté backend. */
@@ -14,6 +14,7 @@ export class SanteQuotidienneApi {
   private readonly quotidiens = '/api/symptomes-quotidiens';
 
   journeesOf(userId: number): Observable<JourneeSante[]> { return this.http.get<JourneeSante[]>(`${this.journees}/user/${userId}`); }
+  vigilanceOf(userId: number): Observable<Vigilance> { return this.http.get<Vigilance>(`${this.journees}/user/${userId}/vigilance`); }
   createJournee(body: JourneeSanteRequest): Observable<JourneeSante> { return this.http.post<JourneeSante>(this.journees, body); }
   updateJournee(id: number, body: JourneeSanteRequest): Observable<JourneeSante> {
     return this.http.put<JourneeSante>(`${this.journees}/${id}`, body);

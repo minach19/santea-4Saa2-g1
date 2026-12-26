@@ -70,3 +70,19 @@ export interface JourneeSanteRequest {
   humeur: string | null;
   alimentation: string | null;
 }
+
+/** GET /api/journees/user/{userId}/vigilance : derniers jours comparés aux habitudes du patient (pas un diagnostic). */
+export interface Vigilance {
+  niveau: 'STABLE' | 'A_SURVEILLER' | 'ALERTE';
+  /** 0 à 100 ; null tant qu'il n'y a pas assez de jours remplis. */
+  score: number | null;
+  /** AAAA-MM-JJ */
+  date: string;
+  signaux: { code: string; titre: string; detail: string; points: number }[];
+  conseil: string | null;
+  urgence: boolean;
+  joursRecents: number;
+  joursRecentsRequis: number;
+  joursHabituels: number;
+  joursHabituelsRequis: number;
+}

@@ -16,6 +16,7 @@ const LOOK: Record<ModuleNotification, { icon: string; color: string }> = {
   ANALYSES: { icon: 'flask', color: 'var(--mod-analyses)' },
   SANTE: { icon: 'heart', color: 'var(--mod-sante)' },
   SYMPTOMES: { icon: 'activity', color: 'var(--mod-sante)' },
+  VIGILANCE: { icon: 'shield', color: 'var(--mod-sante)' },
   RENDEZ_VOUS: { icon: 'calendar', color: 'var(--mod-rdv)' },
   RENDEZ_VOUS_NUTRITION: { icon: 'calendar', color: 'var(--mod-rdv)' },
   NUTRITION: { icon: 'leaf', color: 'var(--mod-nutrition)' },

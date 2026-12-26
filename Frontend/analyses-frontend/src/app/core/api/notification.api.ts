@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 /** Module qui a déclenché la notification. */
-export type ModuleNotification = 'ANALYSES' | 'SANTE' | 'SYMPTOMES' | 'RENDEZ_VOUS' | 'RENDEZ_VOUS_NUTRITION' | 'NUTRITION' | 'COACHING' | 'PHARMACIE' | 'PHARMACIE_DEMANDE';
+export type ModuleNotification = 'ANALYSES' | 'SANTE' | 'SYMPTOMES' | 'VIGILANCE' | 'RENDEZ_VOUS' | 'RENDEZ_VOUS_NUTRITION' | 'NUTRITION' | 'COACHING' | 'PHARMACIE' | 'PHARMACIE_DEMANDE';
 
 export interface NotificationSante {
   id: number;

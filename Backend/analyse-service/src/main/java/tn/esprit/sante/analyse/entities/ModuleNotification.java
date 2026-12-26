@@ -5,6 +5,8 @@ public enum ModuleNotification {
     ANALYSES("/patient/resultats"),
     SANTE("/patient/sante"),
     SYMPTOMES("/patient/sante"),
+    /** Detection precoce : les derniers jours changent par rapport aux habitudes du patient. */
+    VIGILANCE("/patient/sante/tendances"),
     RENDEZ_VOUS("/patient/rendez-vous"),
     RENDEZ_VOUS_NUTRITION("/patient/rendez-vous/nutrition"),
     NUTRITION("/patient/nutrition/plans"),
