@@ -221,6 +221,9 @@ services:
     environment:
       <<: [*env, *mongo-env]
       SPRING_APPLICATION_NAME: pharmacy-stock-service
+      OCR_API_KEY: ${OCR_API_KEY:-}
+      OPENFDA_API_KEY: ${OPENFDA_API_KEY:-}
+      ORS_API_KEY: ${ORS_API_KEY:-}
     depends_on:
       <<: *service-depends
       mongodb: { condition: service_healthy }

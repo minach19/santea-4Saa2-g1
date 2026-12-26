@@ -60,7 +60,7 @@ spring:
         - id: pharmacy-stock-service
           uri: lb://pharmacy-stock-service
           predicates:
-            - Path=/api/produits/**,/api/stocks/**
+            - Path=/api/produits/**,/api/stocks/**,/api/reservations/**,/api/ordonnances/**,/api/alertes/**,/api/pharmacies/**
         - id: user
           uri: lb://user
           predicates:

@@ -1,10 +1,12 @@
 package tn.esprit.pharmacyservice.controller;
 
 import org.springframework.web.bind.annotation.*;
+import org.springframework.context.annotation.Profile;
 import tn.esprit.pharmacyservice.exception.ResourceNotFoundException;
 import java.util.Map;
 
 @RestController
+@Profile("mock")
 @RequestMapping("/mock/api/users")
 public class MockUserController {
 

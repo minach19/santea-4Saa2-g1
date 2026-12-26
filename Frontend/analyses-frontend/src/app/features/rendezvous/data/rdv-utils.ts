@@ -43,6 +43,22 @@ export function tomorrowIso(now = new Date()): string {
   return toIsoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
 }
 
+/**
+ * Lien Google Calendar avec l'événement prérempli : le patient n'a plus qu'à l'enregistrer dans son agenda.
+ * Le motif, qui peut révéler une information de santé, n'est pas transmis à Google.
+ */
+export function googleCalendarUrl(r: RendezVous, doctor: { prenom: string; nom: string } | null): string {
+  const at = (hhmm: string) => `${r.dateRendezVous.replace(/-/g, '')}T${hhmm.slice(0, 5).replace(':', '')}00`;
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: doctor ? `Rendez-vous médical avec ${doctor.prenom} ${doctor.nom}` : 'Rendez-vous médical',
+    dates: `${at(r.heureDebut)}/${at(r.heureFin)}`,
+    ctz: 'Africa/Tunis',
+    details: r.status === 'PENDING' ? 'Rendez-vous SANTÉA, en attente de confirmation par le médecin.' : 'Rendez-vous SANTÉA.',
+  });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
 export function overlaps(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
   return toMinutes(aStart) < toMinutes(bEnd) && toMinutes(aEnd) > toMinutes(bStart);
 }

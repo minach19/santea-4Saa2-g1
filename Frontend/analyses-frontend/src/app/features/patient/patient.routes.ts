@@ -64,9 +64,15 @@ export const PATIENT_ROUTES: Routes = [
         loadComponent: () => import('../nutrition/plans/recettes-page').then((m) => m.RecettesPage),
       },
       {
+        path: 'pharmacie/reservations',
+        title: 'Mes réservations' + SUFFIX,
+        data: { areaLabel: 'Accueil' },
+        loadComponent: () => import('../pharmacie/reservations-page').then((m) => m.ReservationsPage),
+      },
+      {
         path: 'pharmacie',
         title: 'Médicaments' + SUFFIX,
-        data: { areaLabel: 'Accueil' },
+        data: { areaLabel: 'Accueil', canReserve: true },
         loadComponent: () => import('../pharmacie/produits-page').then((m) => m.ProduitsPage),
       },
       {

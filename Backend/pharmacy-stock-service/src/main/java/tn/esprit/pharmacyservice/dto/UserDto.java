@@ -9,4 +9,5 @@ public class UserDto {
     private String id;
     private String nom;
     private String role;
+    private String statut;
 }

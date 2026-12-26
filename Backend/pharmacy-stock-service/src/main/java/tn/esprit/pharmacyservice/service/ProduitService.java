@@ -9,6 +9,7 @@ import tn.esprit.pharmacyservice.entity.StockPharmacie;
 import tn.esprit.pharmacyservice.exception.ResourceNotFoundException;
 import tn.esprit.pharmacyservice.repository.ProduitRepository;
 import tn.esprit.pharmacyservice.repository.StockRepository;
+import tn.esprit.pharmacyservice.messaging.StockEventPublisher;
 
 import java.util.Comparator;
 import java.util.List;
@@ -19,6 +20,7 @@ public class ProduitService {
 
     private final ProduitRepository produitRepository;
     private final StockRepository stockRepository;
+    private final StockEventPublisher eventPublisher;
 
     public ProduitPharmaceutique create(ProduitRequest req) {
         ProduitPharmaceutique p = new ProduitPharmaceutique();
@@ -43,9 +45,15 @@ public class ProduitService {
         return produitRepository.save(p);
     }
 
+    public ProduitPharmaceutique save(ProduitPharmaceutique produit) {
+        return produitRepository.save(produit);
+    }
+
     public ProduitAvecStocksResponse getWithStocks(String id) {
         ProduitPharmaceutique p = getById(id);
+        // Stocks d'un pharmacien suspendu non proposes au patient
         List<StockPharmacie> stocks = stockRepository.findByProduitId(id).stream()
+                .filter(st -> !st.isSuspendu())
                 .sorted(Comparator.comparingDouble(StockPharmacie::getPrixVente))
                 .toList();
         return new ProduitAvecStocksResponse(p, stocks);
@@ -53,7 +61,10 @@ public class ProduitService {
 
     public void delete(String id) {
         getById(id);
-        stockRepository.deleteByProduitId(id);
+        for (StockPharmacie stock : stockRepository.findByProduitId(id)) {
+            stockRepository.deleteById(stock.getId());
+            eventPublisher.publishStockDeleted(stock);
+        }
         produitRepository.deleteById(id);
     }
 
@@ -64,6 +75,8 @@ public class ProduitService {
         p.setLaboratoire(req.getLaboratoire());
         p.setFormePharmaceutique(req.getFormePharmaceutique());
         p.setDosage(req.getDosage());
+        p.setDci(req.getDci());
+        p.setRxcui(req.getRxcui());
         p.setPrixReference(req.getPrixReference());
         p.setOrdonnanceObligatoire(req.isOrdonnanceObligatoire());
     }

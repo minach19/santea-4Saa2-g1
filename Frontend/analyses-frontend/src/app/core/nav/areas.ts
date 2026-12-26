@@ -270,6 +270,8 @@ const PHARMACIE_PHARMACIEN: ModuleNav = {
   accent: 'var(--mod-pharmacie)',
   items: [
     { label: 'Produits et stocks', icon: 'pill', path: '/pharmacien/produits' },
+    { label: 'Réservations', icon: 'clipboard', path: '/pharmacien/reservations' },
+    { label: 'Outils', icon: 'shield', path: '/pharmacien/outils' },
     { label: 'Pharmacies', icon: 'grid', path: '/pharmacien', exact: true },
   ],
 };
@@ -287,7 +289,10 @@ const PHARMACIE_PATIENT: ModuleNav = {
   label: 'Pharmacie',
   icon: 'pill',
   accent: 'var(--mod-pharmacie)',
-  items: [{ label: 'Médicaments', icon: 'pill', path: '/patient/pharmacie' }],
+  items: [
+    { label: 'Médicaments', icon: 'pill', path: '/patient/pharmacie', exact: true },
+    { label: 'Mes réservations', icon: 'clipboard', path: '/patient/pharmacie/reservations' },
+  ],
 };
 
 export const AREA_MODULES: Readonly<Record<Area, ModuleNav[]>> = {

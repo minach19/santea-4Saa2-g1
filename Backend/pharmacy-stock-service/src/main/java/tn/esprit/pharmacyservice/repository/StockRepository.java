@@ -9,4 +9,5 @@ public interface StockRepository extends MongoRepository<StockPharmacie, String>
     List<StockPharmacie> findByProduitId(String produitId);
     Optional<StockPharmacie> findByProduitIdAndPharmacyId(String produitId, String pharmacyId);
     void deleteByProduitId(String produitId);
+    List<StockPharmacie> findByPharmacienId(String pharmacienId);
 }

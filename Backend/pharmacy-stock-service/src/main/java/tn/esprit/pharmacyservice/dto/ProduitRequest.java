@@ -14,6 +14,8 @@ public class ProduitRequest {
     private String laboratoire;
     private String formePharmaceutique;
     private String dosage;
+    private String dci;
+    private String rxcui;
     @Min(value = 0, message = "Le prix doit être positif")
     private double prixReference;
     private boolean ordonnanceObligatoire;

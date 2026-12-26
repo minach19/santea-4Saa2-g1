@@ -17,15 +17,24 @@ import java.util.UUID;
 public class StockEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
-    private final StockEventPublisher eventPublisher;
+
     public void publishStockUpdated(StockPharmacie s) {
+        publish(s, false);
+    }
+
+    public void publishStockDeleted(StockPharmacie s) {
+        publish(s, true);
+    }
+
+    private void publish(StockPharmacie s, boolean deleted) {
         StockUpdatedEvent event = StockUpdatedEvent.builder()
                 .eventId(UUID.randomUUID().toString())
                 .produitId(s.getProduitId())
                 .pharmacyId(s.getPharmacyId())
-                .quantite(s.getQuantiteDisponible())
+                .quantite(deleted ? 0 : s.getQuantiteDisponible())
                 .prixVente(s.getPrixVente())
-                .statut(s.getStatutDisponibilite().name())
+                .statut(deleted ? "SUPPRIME" : s.getStatutDisponibilite().name())
+                .action(deleted ? "DELETED" : "UPSERT")
                 .occurredAt(LocalDateTime.now())
                 .build();
         try {
@@ -33,7 +42,6 @@ public class StockEventPublisher {
                     RabbitConfig.STOCK_UPDATED_KEY, event);
             log.info("StockUpdated publié : {}", event);
         } catch (AmqpException e) {
-            // Une panne de RabbitMQ ne doit pas empêcher la mise à jour du stock
             log.error("Échec de publication de StockUpdated : {}", e.getMessage());
         }
     }

@@ -20,7 +20,7 @@ public class StockController {
     private final StockService stockService;
 
     @PostMapping
-    public ResponseEntity<StockPharmacie> create(@RequestHeader("X-User-Id") String userId,
+    public ResponseEntity<StockPharmacie> create(@RequestHeader("Authorization") String userId,
                                                  @Valid @RequestBody StockRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(stockService.create(req, userId));
     }
@@ -36,21 +36,21 @@ public class StockController {
     }
 
     @PatchMapping("/{id}/quantite")
-    public StockPharmacie updateQuantite(@RequestHeader("X-User-Id") String userId,
+    public StockPharmacie updateQuantite(@RequestHeader("Authorization") String userId,
                                          @PathVariable String id,
                                          @Valid @RequestBody QuantiteRequest req) {
         return stockService.updateQuantite(id, req.getQuantiteDisponible(), userId);
     }
 
     @PatchMapping("/{id}/prix")
-    public StockPharmacie updatePrix(@RequestHeader("X-User-Id") String userId,
+    public StockPharmacie updatePrix(@RequestHeader("Authorization") String userId,
                                      @PathVariable String id,
                                      @Valid @RequestBody PrixRequest req) {
         return stockService.updatePrix(id, req.getPrixVente(), userId);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@RequestHeader("X-User-Id") String userId,
+    public ResponseEntity<Void> delete(@RequestHeader("Authorization") String userId,
                                        @PathVariable String id) {
         stockService.delete(id, userId);
         return ResponseEntity.noContent().build();

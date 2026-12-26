@@ -19,4 +19,8 @@ public class StockPharmacie {
     private double prixVente;
     private LocalDateTime dateMiseAJour;
     private StatutDisponibilite statutDisponibilite;
+    /** Id (User Service) du pharmacien qui a cree le stock. */
+    private String pharmacienId;
+    /** true tant que le compte du pharmacien est suspendu ou supprime : stock retire de la vente. */
+    private boolean suspendu;
 }

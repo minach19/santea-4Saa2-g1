@@ -35,6 +35,7 @@
                 <span>{{ r.motif }}</span>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
                   <a class="btn btn-ghost" [routerLink]="['/patient/rendez-vous', r.id]">Détails</a>
+                  @if (upcomingRdv(r)) { <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" [href]="calendarUrl(r, dir.user(r.doctorId))" [attr.aria-label]="'Ajouter à Google Calendar le rendez-vous du ' + formatDate(r.dateRendezVous) + ' (nouvel onglet)'"><app-icon name="calendar" size="sm" /> Ajouter à Google Calendar</a> }
                   @if (r.status === 'PENDING' || r.status === 'CONFIRMED') {
                     <a class="btn btn-ghost" [routerLink]="['/patient/rendez-vous', r.id, 'modifier']">Reporter</a>
                     <button type="button" class="btn btn-ghost" (click)="cancel(r)" [disabled]="busyId() === r.id">Annuler</button>

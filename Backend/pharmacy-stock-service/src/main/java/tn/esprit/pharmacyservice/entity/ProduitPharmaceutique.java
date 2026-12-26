@@ -15,6 +15,8 @@ public class ProduitPharmaceutique {
     private String laboratoire;
     private String formePharmaceutique;
     private String dosage;
+    private String dci;
+    private String rxcui;
     private double prixReference;
     private boolean ordonnanceObligatoire;
 }

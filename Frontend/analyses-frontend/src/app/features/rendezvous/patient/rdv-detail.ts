@@ -11,6 +11,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
 import { IconComponent } from '../../../shared/ui/icon';
 import { LogoComponent } from '../../../shared/ui/logo';
+import { googleCalendarUrl, isUpcoming } from '../data/rdv-utils';
 import { UserDirectory } from '../data/user-directory';
 import { RdvStatusComponent } from '../ui/rdv-status';
 
@@ -38,6 +39,7 @@ export class PatientRdvDetailPage {
   protected readonly busy = signal(false);
   protected readonly today = formatDateFr(toIsoDate(new Date()));
   protected readonly formatDate = formatDateFr;
+  protected readonly calendarUrl = googleCalendarUrl;
 
   /** Un rendez-vous d'un autre patient est traité comme introuvable. */
   protected readonly rdv = computed(() => {
@@ -45,6 +47,8 @@ export class PatientRdvDetailPage {
     return d && d.rendezVous.patientId === String(this.session.user()?.id) ? d.rendezVous : null;
   });
   protected readonly editable = computed(() => this.rdv()?.status === 'PENDING' || this.rdv()?.status === 'CONFIRMED');
+
+  protected readonly upcoming = computed(() => { const r = this.rdv(); return !!r && isUpcoming(r); });
 
   constructor() { queueMicrotask(() => this.load()); }
 

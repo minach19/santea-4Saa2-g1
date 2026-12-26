@@ -80,45 +80,61 @@
   </div>
 </form>
 
-<section class="pt-card" style="margin-top: var(--s3)" aria-labelledby="h-sym">
-  <fieldset>
-    <legend id="h-sym">Symptômes du jour</legend>
-    @if (!journee()) {
-      <p class="muted">Enregistrez d’abord la journée pour pouvoir y ajouter des symptômes.</p>
+<section class="pt-card cat" style="margin-top: var(--s3)" aria-labelledby="h-sym">
+  <h2 id="h-sym"><app-icon name="clipboard" /> Symptômes du jour</h2>
+  @if (journee()?.symptomesQuotidiens?.length) {
+    <ul class="sym" aria-label="Symptômes enregistrés">
+      @for (sq of journee()?.symptomesQuotidiens; track sq.id) {
+        <li>
+          {{ sq.symptome.nomSymptome }}@if (sq.intensite) { <span> · {{ sq.intensite }}</span> }
+          <button type="button" [attr.aria-label]="'Modifier ' + sq.symptome.nomSymptome" (click)="editSymptom(sq)" [disabled]="busySymptom()"><app-icon name="edit" size="sm" /></button>
+          <button type="button" [attr.aria-label]="'Retirer ' + sq.symptome.nomSymptome" (click)="removeSymptom(sq)" [disabled]="busySymptom()"><app-icon name="x" size="sm" /></button>
+        </li>
+      }
+    </ul>
+  } @else if (journee()) {
+    <p class="muted">Aucun symptôme pour cette journée. Choisissez dans le catalogue ce que vous ressentez.</p>
+  } @else {
+    <p class="muted">Voici le catalogue. Enregistrez d’abord la journée pour pouvoir y ajouter des symptômes.</p>
+  }
+
+  @if (catalogue().length === 0) {
+    @if (catalogueError()) {
+      <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>Le catalogue de symptômes n’a pas pu être chargé.</span> <button type="button" class="btn btn-ghost btn-sm" (click)="reloadCatalogue()">Réessayer</button></p>
     } @else {
-      @if (journee()?.symptomesQuotidiens?.length) {
-        <ul class="sym" aria-label="Symptômes enregistrés">
-          @for (sq of journee()?.symptomesQuotidiens; track sq.id) {
-            <li>
-              {{ sq.symptome.nomSymptome }}@if (sq.intensite) { <span> · {{ sq.intensite }}</span> }
-              <button type="button" [attr.aria-label]="'Modifier ' + sq.symptome.nomSymptome" (click)="editSymptom(sq)" [disabled]="busySymptom()"><app-icon name="edit" size="sm" /></button>
-              <button type="button" [attr.aria-label]="'Retirer ' + sq.symptome.nomSymptome" (click)="removeSymptom(sq)" [disabled]="busySymptom()"><app-icon name="x" size="sm" /></button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="muted">Aucun symptôme pour cette journée.</p>
-      }
-      @if (catalogue().length === 0) {
-        <p class="muted">Le catalogue de symptômes est vide : un administrateur peut l’alimenter.</p>
-      } @else {
-        <form class="add" [formGroup]="symptomForm" (ngSubmit)="addSymptom()">
-          <div class="field">
-            <label for="s-symptome">Symptôme</label>
-            <select id="s-symptome" class="select" formControlName="symptomeId">
-              <option [ngValue]="0">Choisir…</option>
-              @for (s of catalogue(); track s.id) { <option [ngValue]="s.id">{{ s.nomSymptome }}</option> }
-            </select>
-          </div>
-          <div class="field">
-            <label for="s-intens">Intensité</label>
-            <input id="s-intens" class="input" type="text" formControlName="intensite" list="intensites" placeholder="Libre" />
-            <datalist id="intensites"><option value="légère"></option><option value="modérée"></option><option value="forte"></option></datalist>
-          </div>
-          <button type="submit" class="btn btn-ghost" [disabled]="symptomForm.invalid || busySymptom()">{{ editingSymptom() ? 'Enregistrer' : 'Ajouter' }}</button>
-          @if (editingSymptom()) { <button type="button" class="btn btn-ghost" (click)="editSymptom(null)">Annuler</button> }
-        </form>
-      }
+      <p class="muted">Le catalogue de symptômes est vide : un administrateur peut l’alimenter.</p>
     }
-  </fieldset>
+  } @else {
+    <h3 id="h-cat">Catalogue de symptômes <span class="badge info">{{ catalogue().length }}</span></h3>
+    <label class="sr-only" for="s-q">Rechercher un symptôme</label>
+    <div class="search"><app-icon name="search" size="sm" /><input #q id="s-q" class="input" type="search" placeholder="Rechercher : tête, fièvre, fatigue…" [value]="query()" (input)="query.set(q.value)" /></div>
+    <ul class="cards" aria-labelledby="h-cat">
+      @for (s of filtered(); track s.id) {
+        <li>
+          <button type="button" [attr.aria-pressed]="chosen()?.id === s.id" [disabled]="!journee() || busySymptom() || (added().has(s.id) && chosen()?.id !== s.id)" (click)="choose(s)">
+            <strong>{{ s.nomSymptome }}@if (added().has(s.id)) { <span class="badge success">Ajouté</span> }</strong>
+            @if (s.description) { <span class="muted">{{ s.description }}</span> }
+          </button>
+        </li>
+      } @empty {
+        <li class="muted">Aucun symptôme ne correspond à votre recherche.</li>
+      }
+    </ul>
+    @if (chosen(); as c) {
+      <form class="add" [formGroup]="symptomForm" (ngSubmit)="addSymptom()" [attr.aria-label]="'Intensité de ' + c.nomSymptome">
+        <div class="field">
+          <label for="s-intens">{{ c.nomSymptome }} : quelle intensité ?</label>
+          <input id="s-intens" class="input" type="text" formControlName="intensite" placeholder="Ou avec vos mots (facultatif)" />
+          <div class="fx-chips" role="group" aria-label="Intensité : réponses rapides">
+            @for (o of intensites; track o) { <button type="button" [attr.aria-pressed]="symptomForm.controls.intensite.value === o" (click)="symptomForm.controls.intensite.setValue(o)">{{ o }}</button> }
+          </div>
+        </div>
+        <div class="save">
+          <button type="submit" class="btn btn-primary" [disabled]="symptomForm.invalid || busySymptom()"><app-icon name="check" size="sm" /> {{ editingSymptom() ? 'Enregistrer' : 'Ajouter à ma journée' }}</button>
+          <button type="button" class="btn btn-ghost" (click)="editSymptom(null)">Annuler</button>
+        </div>
+      </form>
+    }
+    <p class="muted">Ce catalogue ne remplace pas l’avis d’un médecin. En cas d’urgence, appelez le 190.</p>
+  }
 </section>

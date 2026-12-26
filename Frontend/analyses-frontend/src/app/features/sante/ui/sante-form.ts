@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SanteQuotidienneApi } from '../../../core/api/sante-quotidienne.api';
 import { JourneeSante, JourneeSanteRequest, Symptome, SymptomeQuotidien } from '../../../core/api/sante.models';
@@ -11,6 +11,9 @@ import { SanteStore } from '../data/sante-store';
 import { textOrNull } from '../data/sante-utils';
 
 const num = (): FormControl<number | null> => new FormControl<number | null>(null, [Validators.min(0)]);
+
+/** Minuscules sans accents : « fievre » trouve « Fièvre ». */
+const plain = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /**
  * Saisie d'une journée de santé (création ou modification de la journée choisie) et de ses symptômes.
@@ -26,8 +29,6 @@ const num = (): FormControl<number | null> => new FormControl<number | null>(nul
     .grid3 { display: grid; gap: var(--s2); grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid2 { display: grid; gap: var(--s2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @media (max-width: 720px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
-    fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-    legend { font-weight: 650; font-size: 1.05rem; margin-bottom: var(--s1); padding: 0; }
     .day { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s2); }
     .day .field { flex: 0 1 260px; margin: 0; }
     .day .badge { margin-bottom: 10px; }
@@ -47,9 +48,20 @@ const num = (): FormControl<number | null> => new FormControl<number | null>(nul
     .sym li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; background: var(--success-bg); color: var(--success-text); font-weight: 600; }
     .sym button { border: 0; background: transparent; color: inherit; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
     .sym button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
-    .add { display: grid; gap: var(--s1); grid-template-columns: 2fr 1.4fr auto; grid-auto-flow: column; grid-auto-columns: auto; align-items: end; }
+    .cat { display: grid; gap: var(--s2); }
+    .cat h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.15rem; }
+    .cat h2 app-icon { color: var(--acc); }
+    .cat h3 { margin: 0; font-size: 1rem; }
+    .cat p { margin: 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; max-height: 420px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; }
+    .cards button { display: grid; align-content: start; gap: 4px; width: 100%; height: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; transition: border-color .2s, background-color .2s; }
+    .cards button:not(:disabled):hover { border-color: var(--acc); }
+    .cards button[aria-pressed='true'] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 15%, var(--surface)); }
+    .cards button:disabled { cursor: not-allowed; }
+    .cards strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .cards .muted { font-size: .84rem; }
+    .add { display: grid; gap: var(--s2); padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--acc) 8%, var(--surface)); }
     .add .field { margin: 0; }
-    @media (max-width: 720px) { .add { grid-template-columns: 1fr; grid-auto-flow: row; } }
   `,
 })
 export class SanteFormComponent {
@@ -73,6 +85,17 @@ export class SanteFormComponent {
   protected readonly error = signal<ApiError | null>(null);
   protected readonly busySymptom = signal(false);
   protected readonly editingSymptom = signal<SymptomeQuotidien | null>(null);
+
+  protected readonly intensites = ['légère', 'modérée', 'forte'];
+  protected readonly catalogueError = this.store.catalogueError;
+  protected readonly query = signal('');
+  /** Symptôme choisi dans le catalogue, en attente de son intensité. */
+  protected readonly chosen = signal<Symptome | null>(null);
+  protected readonly added = computed(() => new Set((this.journee()?.symptomesQuotidiens ?? []).map((sq) => sq.symptome.id)));
+  protected readonly filtered = computed(() => {
+    const q = plain(this.query().trim());
+    return this.catalogue().filter((s) => !q || plain(`${s.nomSymptome} ${s.description ?? ''}`).includes(q));
+  });
 
   protected readonly form = this.fb.group({
     date: ['', Validators.required],
@@ -174,8 +197,18 @@ export class SanteFormComponent {
   /** Reprend un symptôme déjà saisi dans le formulaire ; null revient à l'ajout. */
   protected editSymptom(sq: SymptomeQuotidien | null): void {
     this.editingSymptom.set(sq);
+    this.chosen.set(sq?.symptome ?? null);
     this.symptomForm.reset({ symptomeId: sq?.symptome.id ?? 0, intensite: sq?.intensite ?? '' });
   }
+
+  protected choose(s: Symptome): void {
+    if (this.chosen()?.id === s.id) { this.editSymptom(null); return; }
+    this.editSymptom(null);
+    this.chosen.set(s);
+    this.symptomForm.controls.symptomeId.setValue(s.id);
+  }
+
+  protected reloadCatalogue(): void { this.store.loadCatalogue(true); }
 
   protected addSymptom(): void {
     const j = this.journee();

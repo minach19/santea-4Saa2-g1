@@ -1,10 +1,10 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { Pharmacy, PharmacyApi } from '../../core/api/pharmacy.api';
-import { Produit, Stock, StatutDisponibilite, StockApi } from '../../core/api/stock.api';
+import { PharmacieProche, Produit, Stock, StatutDisponibilite, StockApi, pharmacyLabel } from '../../core/api/stock.api';
 import { isApiError } from '../../core/http/api-error';
-import { AuthSession } from '../../core/session/auth-session';
 import { ConfirmService } from '../../core/ui/confirm.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state';
@@ -21,17 +21,18 @@ const STATUTS: Readonly<Record<StatutDisponibilite, { label: string; tone: strin
   RUPTURE: { label: 'Rupture', tone: 'danger' },
 };
 
-/** Catalogue des produits pharmaceutiques et leurs stocks. Le pharmacien modifie (`canEdit`) ; les autres rôles consultent. */
+/** Catalogue des produits pharmaceutiques et leurs stocks. Le pharmacien modifie (`canEdit`), le patient réserve (`canReserve`), l'administrateur consulte. */
 @Component({
   selector: 'app-produits-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, EmptyStateComponent, ErrorStateComponent, IconComponent, PageHeaderComponent, SlideOverComponent, ProduitFormComponent],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, EmptyStateComponent, ErrorStateComponent, IconComponent, PageHeaderComponent, SlideOverComponent, ProduitFormComponent],
   template: `
     <div class="page" style="--acc: var(--mod-pharmacie)">
       <app-page-header [title]="canEdit() ? 'Produits et stocks' : 'Médicaments et disponibilité'"
         [subtitle]="canEdit() ? 'Gérez le catalogue, les prix et les quantités de chaque pharmacie.' : 'Cherchez un produit et voyez dans quelles pharmacies il est disponible.'"
         [crumbs]="[{ label: areaLabel() }, { label: 'Pharmacie' }, { label: 'Produits' }]" [stats]="stats()">
         @if (canEdit()) { <button type="button" class="btn btn-primary" (click)="openForm(null)"><app-icon name="plus" size="sm" /> Nouveau produit</button> }
+        @if (canReserve()) { <a class="btn btn-ghost" routerLink="/patient/pharmacie/reservations"><app-icon name="clipboard" size="sm" /> Mes réservations</a> }
       </app-page-header>
 
       @switch (produits.status()) {
@@ -70,9 +71,11 @@ const STATUTS: Readonly<Record<StatutDisponibilite, { label: string; tone: strin
         <div class="tags"><span class="badge plain info">{{ p.categorie }}</span><span [class]="'badge plain ' + (p.ordonnanceObligatoire ? 'warning' : 'success')">{{ p.ordonnanceObligatoire ? 'Ordonnance obligatoire' : 'Sans ordonnance' }}</span></div>
         <p class="muted">{{ p.description || 'Aucune description.' }}</p>
         <p>Prix de référence : <strong class="num">{{ p.prixReference | currency: 'TND' : 'symbol-narrow' : '1.3-3' }}</strong></p>
+        @if (p.dci) { <p>Substance active : <strong>{{ p.dci }}</strong>@if (p.rxcui) { <span class="muted"> · RxNorm {{ p.rxcui }}</span> }</p> }
         @if (canEdit()) {
           <div class="row">
             <button type="button" class="btn btn-ghost btn-sm" (click)="openForm(p)"><app-icon name="edit" size="sm" /> Modifier</button>
+            <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="normalize(p)"><app-icon name="molecule" size="sm" /> Trouver la substance active</button>
             <button type="button" class="btn btn-ghost btn-sm del" (click)="remove(p)"><app-icon name="trash" size="sm" /> Supprimer</button>
           </div>
         }
@@ -92,11 +95,30 @@ const STATUTS: Readonly<Record<StatutDisponibilite, { label: string; tone: strin
                     <button type="button" class="btn-icon danger" [disabled]="busy()" (click)="removeStock(s)" aria-label="Supprimer ce stock"><app-icon name="trash" size="sm" /></button>
                   </div>
                 } @else { <p class="num">{{ s.quantiteDisponible }} en stock · {{ s.prixVente | currency: 'TND' : 'symbol-narrow' : '1.3-3' }}</p> }
+                @if (canReserve()) {
+                  <div class="book">
+                    <label>Quantité <input #rq class="input" type="number" min="1" max="10" step="1" value="1" /></label>
+                    <button type="button" class="btn btn-primary" [disabled]="busy() || s.quantiteDisponible < 1" (click)="reserve(s, rq.value)">Réserver</button>
+                  </div>
+                }
                 <small class="muted">Mis à jour le {{ s.dateMiseAJour | date: 'dd/MM/yyyy à HH:mm' }}</small>
               </div>
             } @empty { <p class="muted">Aucune pharmacie n’a encore ce produit en stock.</p> }
           }
           @default { <div class="skeleton" style="height:90px"></div> }
+        }
+
+        @if (canReserve() && (stocks.data() ?? []).length) {
+          <h3>Pharmacies proches de moi</h3>
+          <button type="button" class="btn btn-ghost" [disabled]="near.status() === 'loading' || locating()" (click)="findNear(p)"><app-icon name="search" size="sm" /> {{ near.status() === 'loading' || locating() ? 'Recherche…' : 'Utiliser ma position' }}</button>
+          @if (near.status() === 'error') { <app-error-state [error]="near.error()" title="Recherche impossible" (retry)="findNear(p)" /> }
+          @if (near.status() === 'ready') {
+            <ul class="near">
+              @for (n of near.data() ?? []; track n.stockId) {
+                <li><strong>{{ pharmacyName(n.pharmacyId) }}</strong><span class="num">{{ n.distanceMetres / 1000 | number: '1.1-1' }} km@if (n.dureeSecondes !== null) { · {{ n.dureeSecondes / 60 | number: '1.0-0' }} min }</span><small class="muted">{{ n.quantiteDisponible }} en stock@if (n.dureeSecondes === null) { · distance à vol d’oiseau }</small></li>
+              } @empty { <li class="muted">Aucune pharmacie qui a ce produit n’a encore indiqué sa position.</li> }
+            </ul>
+          }
         }
 
         @if (canEdit()) {
@@ -117,7 +139,7 @@ const STATUTS: Readonly<Record<StatutDisponibilite, { label: string; tone: strin
     }
     @if (formOpen()) {
       <app-slide-over [title]="editing() ? 'Modifier le produit' : 'Nouveau produit'" (closed)="formOpen.set(false)">
-        <app-produit-form [produit]="editing()" [meId]="meId" (saved)="onSaved()" (cancelled)="formOpen.set(false)" />
+        <app-produit-form [produit]="editing()" (saved)="onSaved()" (cancelled)="formOpen.set(false)" />
       </app-slide-over>
     }
   `,
@@ -146,21 +168,28 @@ const STATUTS: Readonly<Record<StatutDisponibilite, { label: string; tone: strin
     .add { background: var(--surface-2); }
     .sh { display: flex; justify-content: space-between; gap: 8px; }
     .edit { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: end; }
+    .book { display: flex; align-items: end; gap: 8px; }
+    .book label { width: 110px; }
+    .near { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+    .near li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+    .near small { flex-basis: 100%; }
     @media (max-width: 480px) { .edit { grid-template-columns: 1fr 1fr; } }
   `,
 })
 export class ProduitsPage {
   readonly areaLabel = input.required<string>();
   readonly canEdit = input(false);
+  readonly canReserve = input(false);
 
   private readonly api = inject(StockApi);
   private readonly pharmacyApi = inject(PharmacyApi);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
-  protected readonly meId = inject(AuthSession).user()?.id ?? 0;
 
   protected readonly produits = new SectionState<Produit[]>();
   protected readonly stocks = new SectionState<Stock[]>();
+  protected readonly near = new SectionState<PharmacieProche[]>();
+  protected readonly locating = signal(false);
   protected readonly pharmacies = signal<Pharmacy[]>([]);
   protected readonly selected = signal<Produit | null>(null);
   protected readonly editing = signal<Produit | null>(null);
@@ -198,12 +227,53 @@ export class ProduitsPage {
   protected statut(s: Stock) { return STATUTS[s.statutDisponibilite] ?? { label: s.statutDisponibilite, tone: '' }; }
   protected details(p: Produit): string { return [p.formePharmaceutique, p.dosage, p.laboratoire].filter(Boolean).join(' · '); }
   protected pharmacyName(id: string): string {
-    return this.pharmacies().find((p) => String(p.id) === id)?.nom ?? (/^\d+$/.test(id) ? `Pharmacie n° ${id}` : id);
+    return this.pharmacies().find((p) => String(p.id) === id)?.nom ?? pharmacyLabel(id);
   }
 
   protected open(p: Produit): void {
+    this.near.reset();
     this.selected.set(p);
     this.loadStocks(p);
+  }
+
+  /** RxNorm (base américaine) : complète la substance active et son code. */
+  protected normalize(p: Produit): void {
+    this.busy.set(true);
+    this.api.normaliser(p.id).subscribe({
+      next: (r) => {
+        this.busy.set(false);
+        if (!r.trouve) { this.toast.info(`Aucune substance trouvée pour « ${p.nom} ». Saisissez-la avec « Modifier ».`); return; }
+        this.toast.success(`Substance active : ${r.dci}.`);
+        if (this.selected()?.id === p.id) this.selected.set({ ...p, dci: r.dci, rxcui: r.rxcui });
+        this.load();
+      },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  protected reserve(s: Stock, quantity: string): void {
+    const q = Number(quantity);
+    if (!Number.isInteger(q) || q < 1 || q > 10) { this.toast.error('Choisissez une quantité entre 1 et 10.'); return; }
+    this.busy.set(true);
+    this.api.reserver(s.id, q).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success('Demande envoyée. Suivez-la dans « Mes réservations ».');
+        // Le stock est réservé juste après la demande : relire la quantité.
+        setTimeout(() => { const p = this.selected(); if (p?.id === s.produitId) this.loadStocks(p); }, 2500);
+      },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  protected findNear(p: Produit): void {
+    if (!navigator.geolocation) { this.toast.error('Ce navigateur ne donne pas la position.'); return; }
+    this.locating.set(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => { this.locating.set(false); if (this.selected()?.id === p.id) this.near.load(this.api.proches(p.id, coords.latitude, coords.longitude)); },
+      () => { this.locating.set(false); this.toast.error('Autorisez la position dans le navigateur pour chercher les pharmacies proches.'); },
+      { timeout: 10000 },
+    );
   }
 
   protected openForm(p: Produit | null): void {
@@ -221,7 +291,7 @@ export class ProduitsPage {
   protected async remove(p: Produit): Promise<void> {
     const ok = await this.confirm.ask({ title: 'Supprimer ce produit ?', message: `« ${p.nom} » sera retiré du catalogue.`, confirmLabel: 'Supprimer', danger: true });
     if (!ok) return;
-    this.api.delete(p.id, this.meId).subscribe({
+    this.api.delete(p.id).subscribe({
       next: () => { this.toast.success('Produit supprimé.'); this.selected.set(null); this.load(); },
       error: (e: unknown) => this.fail(e),
     });
@@ -232,7 +302,7 @@ export class ProduitsPage {
     if (!pharmacyId.trim()) { this.toast.error('Indiquez la pharmacie.'); return; }
     if (!v) return;
     this.busy.set(true);
-    this.api.addStock({ produitId: p.id, pharmacyId: pharmacyId.trim(), quantiteDisponible: v.quantity, prixVente: v.price }, this.meId)
+    this.api.addStock({ produitId: p.id, pharmacyId: pharmacyId.trim(), quantiteDisponible: v.quantity, prixVente: v.price })
       .subscribe({ next: () => this.stockSaved('Stock ajouté.'), error: (e: unknown) => this.fail(e) });
   }
 
@@ -240,10 +310,10 @@ export class ProduitsPage {
     const v = this.numbers(quantity, price);
     if (!v) return;
     this.busy.set(true);
-    this.api.setQuantity(s.id, v.quantity, this.meId).subscribe({
+    this.api.setQuantity(s.id, v.quantity).subscribe({
       next: () => {
         if (v.price === s.prixVente) { this.stockSaved('Stock mis à jour.'); return; }
-        this.api.setPrice(s.id, v.price, this.meId).subscribe({ next: () => this.stockSaved('Stock et prix mis à jour.'), error: (e: unknown) => this.fail(e) });
+        this.api.setPrice(s.id, v.price).subscribe({ next: () => this.stockSaved('Stock et prix mis à jour.'), error: (e: unknown) => this.fail(e) });
       },
       error: (e: unknown) => this.fail(e),
     });
@@ -253,7 +323,7 @@ export class ProduitsPage {
     const ok = await this.confirm.ask({ title: 'Supprimer ce stock ?', message: `Le stock de « ${this.pharmacyName(s.pharmacyId)} » sera supprimé.`, confirmLabel: 'Supprimer', danger: true });
     if (!ok) return;
     this.busy.set(true);
-    this.api.deleteStock(s.id, this.meId).subscribe({ next: () => this.stockSaved('Stock supprimé.'), error: (e: unknown) => this.fail(e) });
+    this.api.deleteStock(s.id).subscribe({ next: () => this.stockSaved('Stock supprimé.'), error: (e: unknown) => this.fail(e) });
   }
 
   private numbers(quantity: string, price: string): { quantity: number; price: number } | null {

@@ -11,5 +11,6 @@ public class StockUpdatedEvent {
     private int quantite;
     private double prixVente;
     private String statut;
+    private String action;
     private LocalDateTime occurredAt;
 }

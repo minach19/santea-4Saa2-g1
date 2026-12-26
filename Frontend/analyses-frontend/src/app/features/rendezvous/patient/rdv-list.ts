@@ -12,7 +12,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
 import { IconComponent } from '../../../shared/ui/icon';
 import { TabItem, TabsComponent } from '../../../shared/ui/tabs';
-import { compareStart, isUpcoming } from '../data/rdv-utils';
+import { compareStart, googleCalendarUrl, isUpcoming } from '../data/rdv-utils';
 import { UserDirectory } from '../data/user-directory';
 import { RdvStatusComponent } from '../ui/rdv-status';
 
@@ -40,6 +40,8 @@ export class PatientRdvListPage {
   protected readonly rows = signal<RendezVous[]>([]);
   protected readonly busyId = signal<string | null>(null);
   protected readonly formatDate = formatDateFr;
+  protected readonly calendarUrl = googleCalendarUrl;
+  protected readonly upcomingRdv = (r: RendezVous) => isUpcoming(r);
 
   protected readonly tab = computed<TabId>(() => {
     const t = this.params().get('onglet');

@@ -25,6 +25,10 @@ import { isApiError } from '../../core/http/api-error';
         <div class="field"><label for="pr-lab">Laboratoire</label><input id="pr-lab" class="input" formControlName="laboratoire" /></div>
         <div class="field"><label for="pr-prix">Prix de référence (DT) *</label><input id="pr-prix" class="input" type="number" min="0" step="0.001" formControlName="prixReference" /></div>
       </div>
+      <div class="two">
+        <div class="field"><label for="pr-dci">Substance active (DCI)</label><input id="pr-dci" class="input" formControlName="dci" placeholder="Ex. Paracétamol" /></div>
+        <div class="field"><label for="pr-rx">Code RxNorm</label><input id="pr-rx" class="input" formControlName="rxcui" placeholder="Ex. 161" /></div>
+      </div>
       <div class="field"><label for="pr-desc">Description</label><textarea id="pr-desc" class="textarea" formControlName="description"></textarea></div>
       <label class="check"><input type="checkbox" formControlName="ordonnanceObligatoire" /> Ordonnance obligatoire</label>
       <div class="form-actions">
@@ -37,7 +41,6 @@ import { isApiError } from '../../core/http/api-error';
 })
 export class ProduitFormComponent {
   readonly produit = input<Produit | null>(null);
-  readonly meId = input.required<number>();
   readonly saved = output<void>();
   readonly cancelled = output<void>();
 
@@ -50,6 +53,8 @@ export class ProduitFormComponent {
     formePharmaceutique: [''],
     dosage: [''],
     laboratoire: [''],
+    dci: [''],
+    rxcui: [''],
     prixReference: [null as number | null, [Validators.required, Validators.min(0)]],
     description: [''],
     ordonnanceObligatoire: [false],
@@ -59,7 +64,7 @@ export class ProduitFormComponent {
     const p = this.produit();
     if (p) {
       this.form.setValue({
-        nom: p.nom, categorie: p.categorie, formePharmaceutique: p.formePharmaceutique ?? '', dosage: p.dosage ?? '', laboratoire: p.laboratoire ?? '',
+        nom: p.nom, categorie: p.categorie, formePharmaceutique: p.formePharmaceutique ?? '', dosage: p.dosage ?? '', laboratoire: p.laboratoire ?? '', dci: p.dci ?? '', rxcui: p.rxcui ?? '',
         prixReference: p.prixReference, description: p.description ?? '', ordonnanceObligatoire: p.ordonnanceObligatoire,
       });
     }
@@ -71,12 +76,12 @@ export class ProduitFormComponent {
     const text = (s: string) => s.trim() || null;
     const body = {
       nom: v.nom.trim(), categorie: v.categorie.trim(), formePharmaceutique: text(v.formePharmaceutique), dosage: text(v.dosage),
-      laboratoire: text(v.laboratoire), prixReference: v.prixReference ?? 0, description: text(v.description), ordonnanceObligatoire: v.ordonnanceObligatoire,
+      laboratoire: text(v.laboratoire), dci: text(v.dci), rxcui: text(v.rxcui), prixReference: v.prixReference ?? 0, description: text(v.description), ordonnanceObligatoire: v.ordonnanceObligatoire,
     };
     const p = this.produit();
     this.saving.set(true);
     this.error.set('');
-    (p ? this.api.update(p.id, body, this.meId()) : this.api.create(body, this.meId())).subscribe({
+    (p ? this.api.update(p.id, body) : this.api.create(body)).subscribe({
       next: () => this.saved.emit(),
       error: (e: unknown) => { this.saving.set(false); this.error.set(isApiError(e) ? e.detail : 'Impossible d’enregistrer ce produit.'); },
     });

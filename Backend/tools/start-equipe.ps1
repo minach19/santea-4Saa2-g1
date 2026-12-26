@@ -51,10 +51,7 @@ $services = @(
   @{ Dir = 'appointment-service'; Port = 8088; Args = @() },
   @{ Dir = 'sante-quotidienne-service'; Port = 8089; Args = @(); PgPassword = $true },
   @{ Dir = 'pharmacy-stock-service'; Port = 8092; Args = @(
-      '--spring.application.name=pharmacy-stock-service',
-      '--user-service.url=http://localhost:8092/mock',
-      # StockEventPublisher s'injecte lui-meme : sans chargement differe, le service ne demarre pas.
-      '--spring.main.lazy-initialization=true') },
+      '--spring.application.name=pharmacy-stock-service') },
   @{ Dir = 'appointment-equipe-service'; Port = 8093; Args = @(
       '--spring.application.name=appointment-equipe',
       '--spring.mongodb.uri=mongodb://localhost:27017/santea_appointment_equipe',

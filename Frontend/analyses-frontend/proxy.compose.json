@@ -39,6 +39,22 @@
     "target": "http://api-gateway:8080",
     "secure": false
   },
+  "/api/reservations": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/ordonnances": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/alertes": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
+  "/api/pharmacies": {
+    "target": "http://api-gateway:8080",
+    "secure": false
+  },
   "/api/miku": {
     "target": "http://host.docker.internal:8096",
     "secure": false

@@ -306,6 +306,18 @@ export const routes: Routes = [
             loadComponent: () => import('./features/pharmacie/produits-page').then((m) => m.ProduitsPage),
           },
           {
+            path: 'reservations',
+            title: 'Réservations' + SUFFIX,
+            data: { areaLabel: 'Pharmacien', pharmacist: true },
+            loadComponent: () => import('./features/pharmacie/reservations-page').then((m) => m.ReservationsPage),
+          },
+          {
+            path: 'outils',
+            title: 'Outils du pharmacien' + SUFFIX,
+            data: { areaLabel: 'Pharmacien' },
+            loadComponent: () => import('./features/pharmacie/outils-page').then((m) => m.OutilsPharmaciePage),
+          },
+          {
             path: '**',
             title: 'Page introuvable' + SUFFIX,
             loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFoundPage),
