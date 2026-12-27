@@ -51,10 +51,18 @@ jobs:
           java-version: 17
           cache: maven
           cache-dependency-path: Backend/${{ matrix.service }}/pom.xml
+      - name: Telechargement des bibliotheques et compilation
+        working-directory: Backend/${{ matrix.service }}
+        run: bash ../../.github/scripts/reessayer.sh mvn -B -ntp -U -Djava.version=17 test-compile
       # Les *ApplicationTests demarrent tout le service et demandent les bases : le travail "demarrage" le verifie en vrai.
       - name: Tests
         working-directory: Backend/${{ matrix.service }}
-        run: mvn -B -ntp -Djava.version=17 "-Dtest=!*ApplicationTests" -Dsurefire.failIfNoSpecifiedTests=false test
+        run: |
+          set -o pipefail
+          mvn -B -ntp -Djava.version=17 "-Dtest=!*ApplicationTests" -Dsurefire.failIfNoSpecifiedTests=false test | tee tests.log || {
+            grep "ERROR" tests.log | head -8 | cut -c1-400 | sed 's/^/::error::/'
+            exit 1
+          }
 
   tests-modules:
     name: Tests modules communs, passerelle et pharmacies
@@ -72,11 +80,13 @@ jobs:
       - name: Tests
         working-directory: Backend
         run: |
-          mvn -B -ntp -N -f docs-equipe/pom.xml install
+          bash ../.github/scripts/reessayer.sh mvn -B -ntp -U -N -f docs-equipe/pom.xml install
           for module in common-events common-model common-security; do
+            bash ../.github/scripts/reessayer.sh mvn -B -ntp -U -f "$module/pom.xml" -DskipTests -Dmaven.compiler.parameters=true install
             mvn -B -ntp -f "$module/pom.xml" -Dmaven.compiler.parameters=true install
           done
           for service in api-gateway pharmacy-service; do
+            bash ../.github/scripts/reessayer.sh mvn -B -ntp -U -f "$service/pom.xml" -Dmaven.compiler.parameters=true test-compile
             mvn -B -ntp -f "$service/pom.xml" -Dmaven.compiler.parameters=true "-Dtest=!*ApplicationTests" -Dsurefire.failIfNoSpecifiedTests=false test
           done
 
@@ -94,7 +104,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: Frontend/analyses-frontend/package-lock.json
-      - run: npm ci
+      - name: Telechargement des bibliotheques
+        run: bash ../../.github/scripts/reessayer.sh npm ci
       - name: Compilation de production
         run: npx ng build
 
@@ -143,8 +154,8 @@ jobs:
         run: |
           cp .env.example .env
           export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker compose -f compose.yaml -f compose.images.yaml build "$SERVICE"
-          docker compose -f compose.yaml -f compose.images.yaml push "$SERVICE"
+          bash ../.github/scripts/reessayer.sh docker compose -f compose.yaml -f compose.images.yaml build "$SERVICE"
+          bash ../.github/scripts/reessayer.sh docker compose -f compose.yaml -f compose.images.yaml push "$SERVICE"
 
   demarrage:
     name: Demarrage complet et publication
@@ -171,7 +182,7 @@ jobs:
           cp .env.example .env
           echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
           export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker compose pull --quiet
+          bash ../.github/scripts/reessayer.sh docker compose pull --quiet
           docker compose up -d --no-build
       - name: Controle des services et du site
         run: bash ../.github/scripts/verifier-demarrage.sh http://localhost:8080
