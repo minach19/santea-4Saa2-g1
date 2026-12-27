@@ -1,6 +1,9 @@
 
 package tn.esprit.sante.user.controllers;
 
+import tn.esprit.sante.user.config.Acces;
+import tn.esprit.sante.user.entities.StatutCompte;
+import tn.esprit.sante.user.exceptions.ConflictException;
 import tn.esprit.sante.user.dto.PaysResponse;
 import tn.esprit.sante.user.dto.StatistiquesUsers;
 import tn.esprit.sante.user.dto.StatutRequest;
@@ -38,9 +41,11 @@ import java.util.Set;
 public class UserController {
 
     private final UserService service;
+    private final Acces acces;
 
-    public UserController(UserService service) {
+    public UserController(UserService service, Acces acces) {
         this.service = service;
+        this.acces = acces;
     }
 
     // ==========================================
@@ -66,7 +71,8 @@ public class UserController {
     public List<User> lister(
             @RequestParam(required = false) Role role
     ) {
-        return service.lister(role);
+        acces.lireListe(role);
+        return acces.liste(service.lister(role));
     }
 
     @GetMapping("/nutritionnistes")
@@ -200,6 +206,7 @@ public class UserController {
     public List<User> rechercher(
             @RequestParam String q
     ) {
+        acces.reserveAuPersonnel();
         return service.rechercher(q);
     }
 
@@ -209,7 +216,7 @@ public class UserController {
 
     @GetMapping("/{id}")
     public User parId(@PathVariable Long id) {
-        return service.parId(id);
+        return acces.fiche(service.parId(id));
     }
 
     // ==========================================
@@ -218,7 +225,7 @@ public class UserController {
 
     @GetMapping("/email/{email}")
     public User parEmail(@PathVariable String email) {
-        return service.parEmail(email);
+        return acces.fiche(service.parEmail(email));
     }
 
     // ==========================================
@@ -241,8 +248,12 @@ public class UserController {
     @Operation(summary = "Suspendre ou reactiver un compte")
     public User changerStatut(
             @PathVariable Long id,
-            @Valid @RequestBody StatutRequest req
+            @Valid @RequestBody StatutRequest req,
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        // Un compte suspendu ne peut plus rien faire, donc pas revenir : seul un autre administrateur peut le suspendre.
+        if (req.statut() == StatutCompte.SUSPENDU && service.parId(id).getEmail().equalsIgnoreCase(jwt.getClaimAsString("email")))
+            throw new ConflictException("Vous ne pouvez pas suspendre votre propre compte");
         return service.changerStatut(id, req.statut());
     }
 
@@ -307,12 +318,14 @@ public class UserController {
     @GetMapping(value = "/{id}/avatar", produces = "image/svg+xml")
     @Operation(summary = "Avatar automatique (API externe DiceBear)")
     public String avatar(@PathVariable Long id) {
+        acces.fiche(service.parId(id));
         return service.avatar(id);
     }
 
     @GetMapping("/{id}/pays")
     @Operation(summary = "Pays d'après le téléphone (API externe REST Countries)")
     public PaysResponse pays(@PathVariable Long id) {
+        acces.coordonnees(service.parId(id));
         return service.pays(id);
     }
 

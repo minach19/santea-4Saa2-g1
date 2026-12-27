@@ -42,3 +42,22 @@ Voir `Miku/README.md` : il faut le code secret (à demander à Wissem) et votre 
 ## Avec Docker
 Copier `Backend/.env.example` vers `Backend/.env`, remplacer les valeurs, puis dans `Backend` : `docker compose up -d --build`.
 Keycloak est alors inclus ; Miku se lance à part.
+
+## Chaîne CI/CD (GitHub Actions)
+[![CI/CD](https://github.com/minach19/santea-4Saa2-g1/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/minach19/santea-4Saa2-g1/actions/workflows/ci-cd.yml)
+
+Fichier : `.github/workflows/ci-cd.yml`. Résultats : onglet **Actions** du dépôt.
+
+| Quand | Ce qui se passe |
+|---|---|
+| Demande de fusion vers `main` | tests des services et compilation du site |
+| Envoi sur `main` | tests, images Docker, démarrage de toute l'application, puis publication |
+
+Une version n'est marquée `latest` que si le site, Keycloak et chaque service répondent.
+
+Lancer la dernière version publiée sans rien compiler, dans `Backend` avec votre `.env` :
+```powershell
+docker compose -f compose.yaml -f compose.images.yaml pull
+docker compose -f compose.yaml -f compose.images.yaml up -d --no-build
+```
+Si le téléchargement est refusé, les images sont encore privées : les rendre publiques dans l'onglet **Packages** du compte GitHub.

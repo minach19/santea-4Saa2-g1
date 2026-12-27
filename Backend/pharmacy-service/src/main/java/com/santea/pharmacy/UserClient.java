@@ -39,6 +39,11 @@ public class UserClient {
         }
     }
 
+    /** User Service refuse (403) le jeton d'un compte suspendu ; 503 s'il est injoignable. */
+    public void verifierCompteActif() {
+        appeler(() -> avecJeton(client.get().uri("/api/users/me")).retrieve().toBodilessEntity());
+    }
+
     public UserSummary resume(Long id) {
         if (id == null) {
             return null;

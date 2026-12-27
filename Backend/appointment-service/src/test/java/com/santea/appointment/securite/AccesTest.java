@@ -120,6 +120,16 @@ class AccesTest {
     }
 
     @Test
+    void unCompteSuspenduEstRefuseQuelQueSoitSonRole() {
+        for (String role : List.of("PATIENT", "MEDECIN", "NUTRITIONNISTE", "ADMIN")) {
+            connecter(role, 20);
+            assertDoesNotThrow(acces::compteActif);
+            when(utilisateurs.moi("Bearer jeton")).thenReturn(new ProfilConnecte(20L, "SUSPENDU"));
+            refuse(acces::compteActif);
+        }
+    }
+
+    @Test
     void lAdministrationPeutToutEtLInconnuRien() {
         connecter("ADMIN", 1);
         assertDoesNotThrow(() -> { acces.lire("r1"); acces.gerer("r1"); acces.lirePatient("13"); acces.ecrirePour(demande("13", "20")); });

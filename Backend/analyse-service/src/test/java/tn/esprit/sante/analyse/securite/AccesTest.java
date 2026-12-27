@@ -51,5 +51,15 @@ class AccesTest {
     }
 
     @Test
+    void unCompteSuspenduEstRefuseQuelQueSoitSonRole() {
+        for (String role : List.of("PATIENT", "MEDECIN", "ADMIN")) {
+            connecter(role, 2, "SUSPENDU");
+            assertThrows(AccessDeniedException.class, acces::compteActif);
+            connecter(role, 2, "ACTIF");
+            assertDoesNotThrow(acces::compteActif);
+        }
+    }
+
+    @Test
     void sansConnexionToutEstRefuse() { refuse(13L); }
 }

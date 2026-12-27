@@ -53,12 +53,6 @@ public class SecurityConfig {
                                 "/api/users/*/permissions/**"
                         ).permitAll()
 
-                        // Liste des utilisateurs : temporairement ouverte
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/users"
-                        ).permitAll()
-
                         // Statistiques : ADMIN seulement
                         .requestMatchers(
                                 HttpMethod.GET,

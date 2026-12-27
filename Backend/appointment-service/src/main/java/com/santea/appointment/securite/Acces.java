@@ -19,6 +19,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -32,6 +34,8 @@ import java.util.List;
 public class Acces {
 
     private static final Logger log = LoggerFactory.getLogger(Acces.class);
+
+    private static final String NUMERO = Acces.class.getName() + ".numero";
 
     private final UserClient utilisateurs;
     private final RendezVousRepository rendezVous;
@@ -108,8 +112,20 @@ public class Acces {
         return c;
     }
 
-    /** Numero SANTEA de la personne connectee. En cas de doute, l'acces est refuse. */
+    /** Refuse un compte suspendu, quel que soit son role. */
+    public void compteActif() { moi(); }
+
+    /** Numero SANTEA de la personne connectee, demande une seule fois a user-service par requete. */
     private String moi() {
+        RequestAttributes requete = RequestContextHolder.getRequestAttributes();
+        if (requete != null && requete.getAttribute(NUMERO, RequestAttributes.SCOPE_REQUEST) instanceof String connu) return connu;
+        String numero = numeroActif();
+        if (requete != null) requete.setAttribute(NUMERO, numero, RequestAttributes.SCOPE_REQUEST);
+        return numero;
+    }
+
+    /** En cas de doute, l'acces est refuse. */
+    private String numeroActif() {
         ProfilConnecte profil;
         try {
             profil = utilisateurs.moi("Bearer " + connexion().getToken().getTokenValue());

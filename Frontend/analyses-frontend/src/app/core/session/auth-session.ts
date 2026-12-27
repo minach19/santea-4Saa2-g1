@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal, isDevMode } from '@angular/core';
 import { Router } from '@angular/router';
 import Keycloak from 'keycloak-js';
 import { firstValueFrom } from 'rxjs';
+import { isApiError } from '../http/api-error';
 import { UserProfile } from '../api/models';
 import { Role } from '../api/user.models';
 import { DEV_ORIGIN, KEYCLOAK_CONFIG } from './auth.config';
@@ -20,7 +21,7 @@ export interface SessionUser {
 /**
  * - anonymous : personne n'est connecté ;
  * - ready : connecté, profil et rôle connus ;
- * - no-profile : connecté à Keycloak mais sans profil utilisable dans user-service (compte créé sans profil, ou sans rôle).
+ * - no-profile : connecté à Keycloak mais sans profil utilisable dans user-service (compte créé sans profil, sans rôle ou suspendu).
  */
 export type SessionState = 'anonymous' | 'ready' | 'no-profile';
 
@@ -45,9 +46,12 @@ export class AuthSession {
   private readonly _user = signal<SessionUser | null>(null);
   private readonly _state = signal<SessionState>('anonymous');
   private readonly _unavailable = signal(false);
+  private readonly _suspended = signal(false);
   readonly user = this._user.asReadonly();
   readonly state = this._state.asReadonly();
   readonly signedIn = computed(() => this._user() !== null);
+  /** Vrai si l'administration a suspendu ce compte : user-service refuse alors son profil (403). */
+  readonly suspended = this._suspended.asReadonly();
   /** Vrai si Keycloak n'a pas répondu au démarrage : la connexion est alors impossible. */
   readonly unavailable = this._unavailable.asReadonly();
 
@@ -151,7 +155,8 @@ export class AuthSession {
       const profile = await firstValueFrom(this.http.get<UserProfile>('/api/users/me'));
       this._user.set({ id: profile.id, nom: profile.nom, prenom: profile.prenom, email: profile.email, role });
       this._state.set('ready');
-    } catch {
+    } catch (e: unknown) {
+      this._suspended.set(isApiError(e) && e.status === 403);
       this._state.set('no-profile');
     }
   }

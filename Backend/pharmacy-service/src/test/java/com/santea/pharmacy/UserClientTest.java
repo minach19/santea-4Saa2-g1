@@ -68,6 +68,19 @@ class UserClientTest {
     }
 
     @Test
+    void unJetonDeCompteSuspenduDonne403() {
+        server.expect(requestTo("http://user/api/users/me")).andRespond(withStatus(HttpStatus.FORBIDDEN));
+        ResponseStatusException erreur = assertThrows(ResponseStatusException.class, client::verifierCompteActif);
+        assertEquals(HttpStatus.FORBIDDEN.value(), erreur.getStatusCode().value());
+    }
+
+    @Test
+    void unCompteActifPasse() {
+        server.expect(requestTo("http://user/api/users/me")).andRespond(withSuccess("{\"id\":7}", MediaType.APPLICATION_JSON));
+        assertDoesNotThrow(client::verifierCompteActif);
+    }
+
+    @Test
     void resumeLitLePharmacienEnDirect() {
         server.expect(requestTo("http://user/api/users/7"))
                 .andRespond(withSuccess("{\"id\":7,\"nom\":\"Jaziri\",\"prenom\":\"Hela\",\"role\":\"PHARMACIEN\",\"specialite\":null,\"email\":\"x\"}", MediaType.APPLICATION_JSON));

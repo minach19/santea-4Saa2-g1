@@ -7,10 +7,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 /** Un patient n'atteint que ses propres donnees. Le role a deja ete verifie par {@link SecurityConfig}. */
 @Component
 public class Acces {
+
+    private static final String NUMERO = Acces.class.getName() + ".numero";
 
     private final UtilisateurClient utilisateurs;
     private final JourneeSanteRepository journees;
@@ -28,7 +32,7 @@ public class Acces {
     }
 
     public void soi(Long patientId) {
-        if (patientId == null || !patientId.equals(utilisateurs.numero(connexion().getToken().getTokenValue())))
+        if (patientId == null || !patientId.equals(moi()))
             throw new AccessDeniedException("Ces donnees appartiennent a un autre patient");
     }
 
@@ -39,6 +43,18 @@ public class Acces {
 
     public void sonSymptome(Long id) {
         soi(symptomes.proprietaire(id).orElse(null));
+    }
+
+    /** Refuse un compte suspendu, quel que soit son role. */
+    public void compteActif() { moi(); }
+
+    /** Numero SANTEA de la personne connectee, demande une seule fois a user-service par requete. */
+    private Long moi() {
+        RequestAttributes requete = RequestContextHolder.getRequestAttributes();
+        if (requete != null && requete.getAttribute(NUMERO, RequestAttributes.SCOPE_REQUEST) instanceof Long connu) return connu;
+        Long numero = utilisateurs.numero(connexion().getToken().getTokenValue());
+        if (requete != null) requete.setAttribute(NUMERO, numero, RequestAttributes.SCOPE_REQUEST);
+        return numero;
     }
 
     private static JwtAuthenticationToken connexion() {

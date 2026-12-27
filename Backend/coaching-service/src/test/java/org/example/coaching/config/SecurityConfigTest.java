@@ -8,6 +8,8 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import feign.FeignException;
+import org.example.coaching.client.UserClient;
 import org.example.coaching.controller.MesProgrammesController;
 import org.example.coaching.controller.ObjectifSportifController;
 import org.example.coaching.controller.PlanNutritionnelController;
@@ -58,6 +60,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -74,7 +77,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @WebMvcTest(controllers = {ProgrammeController.class, SeanceController.class, PlanNutritionnelController.class,
         ObjectifSportifController.class, SuiviProgrammeController.class, MesProgrammesController.class})
-@Import({SecurityConfig.class, SecurityConfigTest.DecodeurDeTest.class})
+@Import({SecurityConfig.class, CompteActif.class, SecurityConfigTest.DecodeurDeTest.class})
 class SecurityConfigTest {
 
     static final String EMETTEUR = "http://localhost:8180/realms/santea";
@@ -103,6 +106,8 @@ class SecurityConfigTest {
     private SuiviProgrammeService suivi;
     @MockitoBean
     private MesProgrammesService mesProgrammes;
+    @MockitoBean
+    private UserClient utilisateurs;
 
     private static final ProgrammeResponse PROGRAMME = new ProgrammeResponse(66L, 7L, 4L, "TEST", null, "x",
             NiveauProgramme.DEBUTANT, LocalDate.of(2026, 12, 1), null, 4, StatutProgramme.EN_PREPARATION);
@@ -298,6 +303,28 @@ class SecurityConfigTest {
         String jeton = jetonRoles("COACH");
         appel(get("/api/coaching/programmes/66/plans-nutritionnels"), jeton);
         verify(plans).plansDuProgramme(eq(66L), eq("Bearer " + jeton));
+    }
+
+    // ---------- compte suspendu ----------
+
+    @Test
+    void unCompteSuspenduEstRefuseQuelQueSoitSonRole() throws Exception {
+        given(utilisateurs.moi(any())).willThrow(mock(FeignException.Forbidden.class));
+        for (String role : List.of("COACH", "ADMIN")) {
+            assertThat(appel(get("/api/coaching/programmes"), jetonRoles(role)).getResponse().getStatus())
+                    .as(role).isEqualTo(403);
+        }
+        assertThat(appel(get("/api/coaching/mes-programmes"), jetonRoles("PATIENT")).getResponse().getStatus())
+                .isEqualTo(403);
+        assertThat(appel(get("/api/coaching/patients/7/objectifs"), jetonRoles("NUTRITIONNISTE")).getResponse().getStatus())
+                .isEqualTo(403);
+        verifyNoInteractions(mesProgrammes);
+    }
+
+    @Test
+    void sansReponseDeUserServiceRienNEstLisible() throws Exception {
+        given(utilisateurs.moi(any())).willThrow(mock(FeignException.ServiceUnavailable.class));
+        assertThat(appel(get("/api/coaching/programmes"), jetonRoles("COACH")).getResponse().getStatus()).isEqualTo(503);
     }
 
     // ---------- publics ----------

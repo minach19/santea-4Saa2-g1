@@ -1,0 +1,35 @@
+# Images publiees par la chaine CI/CD (.github/workflows/ci-cd.yml), a la place de la compilation sur votre PC.
+#   docker compose -f compose.yaml -f compose.images.yaml pull
+#   docker compose -f compose.yaml -f compose.images.yaml up -d --no-build
+# IMAGE_TAG : "latest" (derniere version verifiee) ou le numero complet d'un commit de main, pour revenir en arriere.
+services:
+  eureka-server:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/eureka-server:${IMAGE_TAG:-latest}
+  config-server:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/config-server:${IMAGE_TAG:-latest}
+  api-gateway:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/api-gateway:${IMAGE_TAG:-latest}
+  user-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/user-service:${IMAGE_TAG:-latest}
+  analyse-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/analyse-service:${IMAGE_TAG:-latest}
+  appointment-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/appointment-service:${IMAGE_TAG:-latest}
+  sante-quotidienne-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/sante-quotidienne-service:${IMAGE_TAG:-latest}
+  pharmacy-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/pharmacy-service:${IMAGE_TAG:-latest}
+  coaching-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/coaching-service:${IMAGE_TAG:-latest}
+  nutrition-plans-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/nutrition-plans-service:${IMAGE_TAG:-latest}
+  pharmacy-stock-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/pharmacy-stock-service:${IMAGE_TAG:-latest}
+  appointment-equipe-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/appointment-equipe-service:${IMAGE_TAG:-latest}
+  sante-equipe-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/sante-equipe-service:${IMAGE_TAG:-latest}
+  user-equipe-service:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/user-equipe-service:${IMAGE_TAG:-latest}
+  frontend:
+    image: ${IMAGE_PREFIX:-ghcr.io/minach19/santea-4saa2-g1}/frontend:${IMAGE_TAG:-latest}

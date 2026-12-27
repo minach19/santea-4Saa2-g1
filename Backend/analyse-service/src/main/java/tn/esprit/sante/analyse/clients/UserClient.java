@@ -3,6 +3,7 @@ package tn.esprit.sante.analyse.clients;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -53,6 +54,8 @@ public class UserClient {
         if (jeton == null) throw new NonAuthentifieException("Connexion requise");
         try {
             return restClient.get().uri("/api/users/me").header(HttpHeaders.AUTHORIZATION, jeton).retrieve().body(UserDto.class);
+        } catch (HttpClientErrorException.Forbidden e) {
+            throw new AccessDeniedException("Compte suspendu");
         } catch (HttpClientErrorException e) {
             throw new NonAuthentifieException("Session expiree ou compte sans profil");
         } catch (RestClientException | IllegalStateException e) {

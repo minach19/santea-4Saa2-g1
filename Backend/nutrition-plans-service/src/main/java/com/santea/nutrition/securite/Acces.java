@@ -9,6 +9,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 /**
  * Un patient n'atteint que ses propres plans, un nutritionniste ne modifie que les siens.
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class Acces {
+
+    private static final String NUMERO = Acces.class.getName() + ".numero";
 
     private final UtilisateurClient utilisateurs;
     private final PlanNutritionnelRepository plans;
@@ -58,7 +62,17 @@ public class Acces {
 
     private PlanNutritionnel planDuRepas(Long id) { return repas.planDuRepas(id).orElseThrow(Acces::refus); }
 
-    private Long moi() { return utilisateurs.numero(connexion().getToken().getTokenValue()); }
+    /** Refuse un compte suspendu, quel que soit son role. */
+    public void compteActif() { moi(); }
+
+    /** Numero SANTEA de la personne connectee, demande une seule fois a user-service par requete. */
+    private Long moi() {
+        RequestAttributes requete = RequestContextHolder.getRequestAttributes();
+        if (requete != null && requete.getAttribute(NUMERO, RequestAttributes.SCOPE_REQUEST) instanceof Long connu) return connu;
+        Long numero = utilisateurs.numero(connexion().getToken().getTokenValue());
+        if (requete != null) requete.setAttribute(NUMERO, numero, RequestAttributes.SCOPE_REQUEST);
+        return numero;
+    }
 
     private static boolean professionnel() { return a("NUTRITIONNISTE") || a("COACH") || a("ADMIN"); }
 
