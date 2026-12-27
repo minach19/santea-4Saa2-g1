@@ -23,10 +23,12 @@ public class VigilanceMessaging {
 
     private final RabbitTemplate rabbitTemplate;
     private final VigilanceService vigilance;
+    private final MesuresNutritionPublisher nutrition;
 
-    public VigilanceMessaging(RabbitTemplate rabbitTemplate, VigilanceService vigilance) {
+    public VigilanceMessaging(RabbitTemplate rabbitTemplate, VigilanceService vigilance, MesuresNutritionPublisher nutrition) {
         this.rabbitTemplate = rabbitTemplate;
         this.vigilance = vigilance;
+        this.nutrition = nutrition;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
@@ -45,6 +47,11 @@ public class VigilanceMessaging {
             vigilance.evaluer(Long.valueOf(userId));
         } catch (RuntimeException e) {
             log.error("Calcul de vigilance impossible", e);
+        }
+        try {
+            nutrition.publier(Long.valueOf(userId));
+        } catch (RuntimeException e) {
+            log.error("Mesures non envoyees au module nutrition", e);
         }
     }
 

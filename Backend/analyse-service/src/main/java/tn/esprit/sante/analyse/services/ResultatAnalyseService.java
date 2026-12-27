@@ -46,6 +46,11 @@ public class ResultatAnalyseService {
         return repository.findByAnalyseId(analyseId).stream().map(ResultatAnalyseResponse::de).toList();
     }
 
+    /** Un resultat inconnu donne null, donc un refus : la reponse ne dit pas a un patient s'il existe. */
+    public Long patientDuResultat(Long id) {
+        return repository.findById(id).map(ResultatAnalyse::getUserId).orElse(null);
+    }
+
     /** Detail + objet "user" (appel REST synchrone vers user-service). */
     public ResultatAnalyseResponse parId(Long id) {
         ResultatAnalyse r = trouver(id);

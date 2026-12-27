@@ -58,6 +58,29 @@ export interface RecipeDetails extends RecipeSearchResult {
   ingredients: { name: string | null; original: string | null; amount: number | null; unit: string | null }[];
 }
 
+/** GET /api/plans/patient/{id}/bilan : calories et poids saisis, comparés au plan actif (pas une prescription). */
+export interface BilanNutritionnel {
+  statut: 'INSUFFISANT' | 'BONNE_VOIE' | 'A_AJUSTER' | 'ALERTE';
+  joursCalories: number;
+  joursCaloriesRequis: number;
+  pesees: number;
+  peseesRequises: number;
+  joursEntrePesees: number;
+  apportMoyen: number | null;
+  planCalories: number | null;
+  /** Calories qui garderaient le poids stable, d'après les saisies du patient. */
+  besoinEstime: number | null;
+  poidsActuel: number | null;
+  /** 0 si la variation se confond avec les variations normales. */
+  kgParSemaine: number | null;
+  poidsPrevu: number | null;
+  /** AAAA-MM-JJ */
+  datePrevue: string | null;
+  planTitre: string | null;
+  constats: { code: string; niveau: 'BONNE_VOIE' | 'A_AJUSTER' | 'ALERTE'; titre: string; detail: string }[];
+  conseil: string | null;
+}
+
 /** nutrition-service (équipe) : plans nutritionnels avec leurs repas, et recherche de recettes (Spoonacular). */
 @Injectable({ providedIn: 'root' })
 export class NutritionApi {
@@ -67,6 +90,7 @@ export class NutritionApi {
 
   allPlans(): Observable<PlanNutritionnel[]> { return this.http.get<PlanNutritionnel[]>(this.plans); }
   plansOfPatient(id: number): Observable<PlanNutritionnel[]> { return this.http.get<PlanNutritionnel[]>(`${this.plans}/patient/${id}`); }
+  bilan(patientId: number): Observable<BilanNutritionnel> { return this.http.get<BilanNutritionnel>(`${this.plans}/patient/${patientId}/bilan`); }
   plansOfNutritionist(id: number): Observable<PlanNutritionnel[]> { return this.http.get<PlanNutritionnel[]>(`${this.plans}/nutritionniste/${id}`); }
   create(body: PlanNutritionnelRequest): Observable<PlanNutritionnel> { return this.http.post<PlanNutritionnel>(this.plans, body); }
   update(id: number, body: PlanNutritionnelRequest): Observable<PlanNutritionnel> { return this.http.put<PlanNutritionnel>(`${this.plans}/${id}`, body); }

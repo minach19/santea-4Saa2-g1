@@ -10,6 +10,8 @@ public enum ModuleNotification {
     RENDEZ_VOUS("/patient/rendez-vous"),
     RENDEZ_VOUS_NUTRITION("/patient/rendez-vous/nutrition"),
     NUTRITION("/patient/nutrition/plans"),
+    /** Bilan intelligent : calories et poids compares au plan. */
+    NUTRITION_BILAN("/patient/nutrition"),
     COACHING("/patient/coaching"),
     PHARMACIE("/patient/pharmacie/reservations"),
     /** Pour le pharmacien : un patient vient de faire une demande. */

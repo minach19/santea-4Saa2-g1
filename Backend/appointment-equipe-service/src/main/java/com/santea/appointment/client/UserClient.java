@@ -2,6 +2,7 @@
 package com.santea.appointment.client;
 
 import com.santea.appointment.dto.ContactPatient;
+import com.santea.appointment.dto.ProfilConnecte;
 import com.santea.appointment.dto.UserVerification;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +14,9 @@ import java.util.Map;
 
 @FeignClient(name = "user")
 public interface UserClient {
+
+    @GetMapping("/api/users/me")
+    ProfilConnecte moi(@RequestHeader("Authorization") String authorization);
 
     @GetMapping("/api/users/{id}/verification")
     UserVerification verifierUtilisateur(

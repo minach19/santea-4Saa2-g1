@@ -14,6 +14,7 @@ import { TabItem, TabsComponent } from '../../../shared/ui/tabs';
 import { SectionState } from '../../dossier/data/section-state';
 import { SanteStore } from '../../sante/data/sante-store';
 import { summarize } from '../data/nutrition-utils';
+import { BilanCardComponent } from '../ui/bilan-card';
 import { NutritionJournalComponent } from '../ui/nutrition-journal';
 import { NutritionTrendsComponent } from '../ui/nutrition-trends';
 
@@ -22,7 +23,7 @@ import { NutritionTrendsComponent } from '../ui/nutrition-trends';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe, RouterLink, EmptyStateComponent, ErrorStateComponent, IconComponent, PageHeaderComponent, StatCardComponent, TabsComponent,
-    NutritionJournalComponent, NutritionTrendsComponent,
+    BilanCardComponent, NutritionJournalComponent, NutritionTrendsComponent,
   ],
   template: `
     <div class="pt-page" style="--acc: var(--mod-nutrition)">
@@ -47,6 +48,8 @@ import { NutritionTrendsComponent } from '../ui/nutrition-trends';
               <app-stat-card label="Poids" [value]="s().lastPoids === null ? '—' : (s().lastPoids | number: '1.0-1') + ' kg'" icon="activity" accent="var(--mod-sante)"
                 [hint]="s().lastImc === null ? 'Dernière valeur saisie' : 'IMC ' + (s().lastImc | number: '1.0-1')" />
             </div>
+
+            @if (patientId(); as id) { <app-bilan-card style="margin-top:var(--s3)" [patientId]="id" /> }
 
             <app-tabs [tabs]="tabs" [selected]="tab()" (selectedChange)="tab.set($event)" label="Ma nutrition" />
             <div role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()" tabindex="0" style="margin-top:var(--s3)">
@@ -99,6 +102,7 @@ export class MaNutritionPage {
     { id: 'journal', label: 'Journal d’alimentation' },
   ];
   protected readonly fmt = formatDateFr;
+  protected readonly patientId = computed(() => this.session.user()?.id ?? null);
   protected readonly s = computed(() => summarize(this.store.journees(), 30));
 
   constructor() {

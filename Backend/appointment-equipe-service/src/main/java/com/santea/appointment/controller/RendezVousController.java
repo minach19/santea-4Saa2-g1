@@ -5,6 +5,7 @@ import com.santea.appointment.dto.RendezVousDetailsResponse;
 import com.santea.appointment.dto.RendezVousRequest;
 import com.santea.appointment.enums.StatusRendezVous;
 import com.santea.appointment.model.RendezVous;
+import com.santea.appointment.securite.Acces;
 import com.santea.appointment.service.RendezVousService;
 
 import jakarta.validation.Valid;
@@ -19,9 +20,11 @@ import java.util.List;
 public class RendezVousController {
 
     private final RendezVousService rendezVousService;
+    private final Acces acces;
 
-    public RendezVousController(RendezVousService rendezVousService) {
+    public RendezVousController(RendezVousService rendezVousService, Acces acces) {
         this.rendezVousService = rendezVousService;
+        this.acces = acces;
     }
 
     @GetMapping
@@ -33,6 +36,7 @@ public class RendezVousController {
     public ResponseEntity<RendezVous> rechercherParId(
             @PathVariable String id) {
 
+        acces.lire(id);
         return rendezVousService.trouverParId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -42,6 +46,7 @@ public class RendezVousController {
     public ResponseEntity<RendezVous> ajouter(
             @Valid @RequestBody RendezVousRequest request) {
 
+        acces.ecrirePour(request);
         RendezVous nouveauRendezVous =
                 rendezVousService.creerRendezVous(request);
 
@@ -51,6 +56,7 @@ public class RendezVousController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimer(@PathVariable String id) {
 
+        acces.gerer(id);
         rendezVousService.supprimer(id);
 
         return ResponseEntity.noContent().build();
@@ -61,6 +67,8 @@ public class RendezVousController {
             @PathVariable String id,
             @Valid @RequestBody RendezVousRequest request) {
 
+        acces.gerer(id);
+        acces.ecrirePour(request);
         RendezVous rendezVous =
                 rendezVousService.modifierRendezVous(id, request);
 
@@ -71,6 +79,7 @@ public class RendezVousController {
     public ResponseEntity<RendezVous> annuler(
             @PathVariable String id) {
 
+        acces.gerer(id);
         RendezVous rendezVous =
                 rendezVousService.annulerRendezVous(id);
 
@@ -81,6 +90,7 @@ public class RendezVousController {
     public ResponseEntity<RendezVous> confirmer(
             @PathVariable String id) {
 
+        acces.gerer(id);
         RendezVous rendezVous =
                 rendezVousService.confirmerRendezVous(id);
 
@@ -91,6 +101,7 @@ public class RendezVousController {
     public List<RendezVous> rechercherParPatient(
             @PathVariable String patientId) {
 
+        acces.lirePatient(patientId);
         return rendezVousService.trouverParPatient(patientId);
     }
 
@@ -98,14 +109,14 @@ public class RendezVousController {
     public List<RendezVous> rechercherParMedecin(
             @PathVariable String doctorId) {
 
-        return rendezVousService.trouverParMedecin(doctorId);
+        return acces.agenda(doctorId, rendezVousService.trouverParMedecin(doctorId));
     }
 
     @GetMapping("/nutritionniste/{nutritionistId}")
     public List<RendezVous> rechercherParNutritionniste(
             @PathVariable String nutritionistId) {
 
-        return rendezVousService.trouverParNutritionniste(nutritionistId);
+        return acces.agenda(nutritionistId, rendezVousService.trouverParNutritionniste(nutritionistId));
     }
 
     @GetMapping("/statut/{status}")
@@ -119,6 +130,7 @@ public class RendezVousController {
     public ResponseEntity<RendezVousDetailsResponse> afficherDetails(
             @PathVariable String id) {
 
+        acces.lire(id);
         RendezVousDetailsResponse details =
                 rendezVousService.trouverDetails(id);
 

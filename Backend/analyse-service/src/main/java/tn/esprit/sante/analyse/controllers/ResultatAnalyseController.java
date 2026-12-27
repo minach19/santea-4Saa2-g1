@@ -8,6 +8,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.sante.analyse.dto.ResultatAnalyseRequest;
 import tn.esprit.sante.analyse.dto.ResultatAnalyseResponse;
 import tn.esprit.sante.analyse.dto.ResultatAnalyseUpdateRequest;
+import tn.esprit.sante.analyse.securite.Acces;
 import tn.esprit.sante.analyse.services.ResultatAnalyseService;
 
 import java.net.URI;
@@ -19,19 +20,25 @@ import java.util.List;
 public class ResultatAnalyseController {
 
     private final ResultatAnalyseService service;
+    private final Acces acces;
 
-    public ResultatAnalyseController(ResultatAnalyseService service) {
+    public ResultatAnalyseController(ResultatAnalyseService service, Acces acces) {
         this.service = service;
+        this.acces = acces;
     }
 
     @GetMapping
     public List<ResultatAnalyseResponse> lister(@RequestParam(required = false) Long userId,
                                                 @RequestParam(required = false) Long analyseId) {
+        acces.lireResultats(userId);
         return service.lister(userId, analyseId);
     }
 
     @GetMapping("/{id}")
-    public ResultatAnalyseResponse parId(@PathVariable Long id) { return service.parId(id); }
+    public ResultatAnalyseResponse parId(@PathVariable Long id) {
+        acces.lireResultats(service.patientDuResultat(id));
+        return service.parId(id);
+    }
 
     @PostMapping
     public ResponseEntity<ResultatAnalyseResponse> creer(@Valid @RequestBody ResultatAnalyseRequest req) {

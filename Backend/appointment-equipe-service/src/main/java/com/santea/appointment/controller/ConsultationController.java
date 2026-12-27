@@ -1,6 +1,7 @@
 package com.santea.appointment.controller;
 
 import com.santea.appointment.model.Consultation;
+import com.santea.appointment.securite.Acces;
 import com.santea.appointment.service.ConsultationService;
 import com.santea.appointment.dto.ConsultationRequest;
 
@@ -16,9 +17,11 @@ import java.util.List;
 public class ConsultationController {
 
     private final ConsultationService consultationService;
+    private final Acces acces;
 
-    public ConsultationController(ConsultationService consultationService) {
+    public ConsultationController(ConsultationService consultationService, Acces acces) {
         this.consultationService = consultationService;
+        this.acces = acces;
     }
 
     // Ajouter une consultation
@@ -26,6 +29,7 @@ public class ConsultationController {
     public ResponseEntity<Consultation> ajouter(
             @Valid @RequestBody ConsultationRequest request) {
 
+        acces.gerer(request.getRendezVousId());
         Consultation nouvelleConsultation =
                 consultationService.creerConsultation(request);
 
@@ -37,6 +41,7 @@ public class ConsultationController {
     public ResponseEntity<Consultation> rechercherParId(
             @PathVariable String id) {
 
+        acces.lireConsultation(id);
         Consultation consultation =
                 consultationService.trouverParId(id);
 
@@ -55,6 +60,7 @@ public class ConsultationController {
             @PathVariable String id,
             @Valid @RequestBody ConsultationRequest request) {
 
+        acces.gererConsultation(id);
         Consultation consultation =
                 consultationService.modifierConsultation(id, request);
 
@@ -66,6 +72,7 @@ public class ConsultationController {
     public ResponseEntity<Consultation> rechercherParRendezVousId(
             @PathVariable String rendezVousId) {
 
+        acces.lire(rendezVousId);
         return consultationService
                 .trouverParRendezVousId(rendezVousId)
                 .map(ResponseEntity::ok)
@@ -75,6 +82,7 @@ public class ConsultationController {
     @GetMapping("/medecin/{doctorId}")
     public List<Consultation> rechercherParMedecin(
             @PathVariable String doctorId) {
+        acces.lireProfessionnel(doctorId);
         return consultationService.trouverParMedecin(doctorId);
     }
 

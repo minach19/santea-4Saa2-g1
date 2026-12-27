@@ -5,7 +5,7 @@ import {
   JourneeSante, JourneeSanteRequest, Symptome, SymptomeQuotidien, SymptomeQuotidienRequest, SymptomeRequest, Vigilance,
 } from './sante.models';
 
-/** sante-quotidienne-service : journées de santé, catalogue de symptômes, symptômes du jour. Aucune sécurité côté backend. */
+/** sante-quotidienne-service : journées de santé, catalogue de symptômes, symptômes du jour. Un patient n’accède qu’à ses données ; médecins, nutritionnistes et administration les lisent. */
 @Injectable({ providedIn: 'root' })
 export class SanteQuotidienneApi {
   private readonly http = inject(HttpClient);

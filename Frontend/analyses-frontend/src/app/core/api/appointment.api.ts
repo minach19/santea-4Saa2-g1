@@ -6,7 +6,7 @@ import {
   Consultation, ConsultationRequest, RendezVous, RendezVousDetails, RendezVousRequest,
 } from './rdv.models';
 
-/** appointment-service : rendez-vous et consultations. Aucune sécurité côté backend. */
+/** appointment-service : rendez-vous et consultations. Chacun ne voit que ses rendez-vous ; byDoctor() ne donne au patient que les créneaux occupés. */
 @Injectable({ providedIn: 'root' })
 export class AppointmentApi {
   private readonly http = inject(HttpClient);

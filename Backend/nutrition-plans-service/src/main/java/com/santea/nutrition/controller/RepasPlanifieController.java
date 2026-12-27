@@ -3,6 +3,7 @@ package com.santea.nutrition.controller;
 
 import com.santea.nutrition.dto.RepasPlanifieRequest;
 import com.santea.nutrition.dto.RepasPlanifieResponse;
+import com.santea.nutrition.securite.Acces;
 import com.santea.nutrition.service.RepasPlanifieService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +20,15 @@ public class RepasPlanifieController {
 
     private final RepasPlanifieService repasService;
 
+    private final Acces acces;
+
     // CREATE
     @PostMapping("/plan/{planId}")
     public ResponseEntity<RepasPlanifieResponse> create(
             @PathVariable Long planId,
             @Valid @RequestBody RepasPlanifieRequest request) {
+
+        acces.modifierPlan(planId);
 
         RepasPlanifieResponse response =
                 repasService.create(planId, request);
@@ -45,6 +50,8 @@ public class RepasPlanifieController {
     public RepasPlanifieResponse findById(
             @PathVariable Long id) {
 
+        acces.lireRepas(id);
+
         return repasService.findById(id);
     }
 
@@ -52,6 +59,8 @@ public class RepasPlanifieController {
     @GetMapping("/plan/{planId}")
     public List<RepasPlanifieResponse> findByPlan(
             @PathVariable Long planId) {
+
+        acces.lirePlan(planId);
 
         return repasService.findByPlan(planId);
     }
@@ -62,6 +71,8 @@ public class RepasPlanifieController {
             @PathVariable Long id,
             @Valid @RequestBody RepasPlanifieRequest request) {
 
+        acces.modifierRepas(id);
+
         return repasService.update(id, request);
     }
 
@@ -69,6 +80,8 @@ public class RepasPlanifieController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable Long id) {
+
+        acces.modifierRepas(id);
 
         repasService.delete(id);
 

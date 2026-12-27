@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { Observable, forkJoin, map, tap } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { NutritionApi, PlanNutritionnel, RepasPlanifie, StatutPlan } from '../../../core/api/nutrition.api';
 import { isApiError } from '../../../core/http/api-error';
 import { AuthSession } from '../../../core/session/auth-session';
@@ -230,11 +230,12 @@ export class PlansPage {
       case 'nutritionniste': return this.api.plansOfNutritionist(this.meId);
       case 'admin': return this.api.allPlans();
       case 'coach':
-        return forkJoin([this.coaching.listerProgrammes(), this.api.allPlans()]).pipe(
-          map(([programmes, plans]) => {
-            const mine = new Set(programmes.filter((p) => p.coachId === this.meId).map((p) => p.patientId));
-            return plans.filter((p) => mine.has(p.patientId));
+        return this.coaching.listerProgrammes().pipe(
+          switchMap((programmes) => {
+            const mine = [...new Set(programmes.filter((p) => p.coachId === this.meId).map((p) => p.patientId))];
+            return mine.length ? forkJoin(mine.map((id) => this.api.plansOfPatient(id))) : of([]);
           }),
+          map((lists) => lists.flat()),
         );
     }
   }

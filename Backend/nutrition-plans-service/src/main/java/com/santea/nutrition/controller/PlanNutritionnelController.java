@@ -3,6 +3,7 @@ package com.santea.nutrition.controller;
 
 import com.santea.nutrition.dto.PlanNutritionnelRequest;
 import com.santea.nutrition.dto.PlanNutritionnelResponse;
+import com.santea.nutrition.securite.Acces;
 import com.santea.nutrition.service.PlanNutritionnelService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,10 +22,14 @@ public class PlanNutritionnelController {
 
     private final PlanNutritionnelService planService;
 
+    private final Acces acces;
+
     // CREATE
     @PostMapping
     public ResponseEntity<PlanNutritionnelResponse> create(
             @Valid @RequestBody PlanNutritionnelRequest request) {
+
+        acces.ecrirePour(request.getPatientId(), request.getNutritionistId());
 
         PlanNutritionnelResponse response =
                 planService.create(request);
@@ -46,6 +51,8 @@ public class PlanNutritionnelController {
     public PlanNutritionnelResponse findById(
             @PathVariable Long id) {
 
+        acces.lirePlan(id);
+
         return planService.findById(id);
     }
 
@@ -55,6 +62,9 @@ public class PlanNutritionnelController {
             @PathVariable Long id,
             @Valid @RequestBody PlanNutritionnelRequest request) {
 
+        acces.modifierPlan(id);
+        acces.ecrirePour(request.getPatientId(), request.getNutritionistId());
+
         return planService.update(id, request);
     }
 
@@ -62,6 +72,8 @@ public class PlanNutritionnelController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable Long id) {
+
+        acces.modifierPlan(id);
 
         planService.delete(id);
 
@@ -73,6 +85,8 @@ public class PlanNutritionnelController {
     public List<PlanNutritionnelResponse> findByPatient(
             @PathVariable Long patientId) {
 
+        acces.lirePatient(patientId);
+
         return planService.findByPatient(patientId);
     }
 
@@ -80,6 +94,8 @@ public class PlanNutritionnelController {
     @GetMapping("/nutritionniste/{nutritionistId}")
     public List<PlanNutritionnelResponse> findByNutritionist(
             @PathVariable Long nutritionistId) {
+
+        acces.lireNutritionniste(nutritionistId);
 
         return planService.findByNutritionist(nutritionistId);
     }
