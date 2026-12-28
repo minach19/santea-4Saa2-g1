@@ -61,3 +61,23 @@ docker compose -f compose.yaml -f compose.images.yaml pull
 docker compose -f compose.yaml -f compose.images.yaml up -d --no-build
 ```
 Si le téléchargement est refusé, les images sont encore privées : les rendre publiques dans l'onglet **Packages** du compte GitHub.
+
+## Jenkins (sur votre PC)
+Le `Jenkinsfile` lance les tests, compile le site et construit les images Docker. Jenkins regarde `main` toutes les 2 minutes et démarre seul à chaque nouveau commit. Le démarrage complet et la publication des images restent dans GitHub Actions.
+
+1. Dans le dossier `jenkins` :
+```powershell
+docker compose up -d --build
+```
+2. Lire le mot de passe de départ :
+```powershell
+docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
+3. Ouvrir http://localhost:8085, coller ce mot de passe, choisir **Select plugins to install**, puis **None** et **Install** (tout est déjà dans l'image), et créer votre compte administrateur.
+4. Le travail **santea** est déjà créé.
+
+Jenkins contrôle le Docker du PC : ne pas ouvrir le port 8085 sur le réseau. Pour libérer la mémoire : `docker compose stop`.
+
+- Le premier build télécharge toutes les bibliothèques et peut durer plus d'une heure avec une connexion lente ; les suivants prennent environ 12 minutes.
+- Avec 8 Go pour Docker, arrêter l'application (`docker compose stop` dans `Backend`) pendant un build.
+- Si le tout premier build échoue avant de lire le `Jenkinsfile`, le relancer une fois à la main : la surveillance automatique ne part qu'ensuite.

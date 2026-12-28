@@ -1,0 +1,23 @@
+# Jenkins de SANTEA, a part de l'application. Dans ce dossier : docker compose up -d --build
+# Adresse : http://localhost:8085 (accessible seulement depuis ce PC)
+# Attention : Jenkins utilise le Docker du PC pour construire les images, il en a donc le controle complet.
+# Ne pas ouvrir ce port sur le reseau.
+name: santea-jenkins
+
+services:
+  jenkins:
+    build: .
+    image: santea-jenkins-serveur
+    restart: "no"
+    ports: ["127.0.0.1:8085:8080"]
+    environment:
+      JAVA_OPTS: -Xmx400m
+      SANTEA_DEPOT: ${SANTEA_DEPOT:-https://github.com/minach19/santea-4Saa2-g1.git}
+    group_add: ["0"]
+    mem_limit: 2500m
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:
