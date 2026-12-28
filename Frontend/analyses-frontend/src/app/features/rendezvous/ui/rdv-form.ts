@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppointmentApi } from '../../../core/api/appointment.api';
 import { RendezVous, RendezVousRequest } from '../../../core/api/rdv.models';
+import { MesPatientsApi } from '../../../core/api/mes-patients.api';
 import { UserApi } from '../../../core/api/user.api';
 import { Role, User } from '../../../core/api/user.models';
 import { ApiError, isApiError } from '../../../core/http/api-error';
@@ -77,6 +78,7 @@ export class RdvFormComponent {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly api = inject(AppointmentApi);
   private readonly users = inject(UserApi);
+  private readonly mesPatients = inject(MesPatientsApi);
   private readonly toast = inject(ToastService);
 
   /** Rendez-vous à reporter (mode modification). */
@@ -172,7 +174,8 @@ export class RdvFormComponent {
       for (const { kind, role } of this.kinds()) {
         if (this.requested.has(kind)) continue;
         this.requested.add(kind);
-        this.users.list(role).subscribe({
+        // Seul un médecin choisit un patient, parmi les siens
+        (kind === 'patient' ? this.mesPatients.list() : this.users.list(role)).subscribe({
           next: (l) => this.choices.update((c) => ({ ...c, [kind]: l.filter((u) => u.statut === 'ACTIF') })),
           error: () => undefined,
         });

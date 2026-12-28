@@ -1,6 +1,6 @@
 <div class="page" style="--acc: var(--mod-sante)">
-  <app-page-header title="Santé quotidienne" subtitle="Consultez le suivi d’un patient (lecture seule)."
-    [crumbs]="[{ label: area() === 'admin' ? 'Administration' : 'Médecin' }, { label: 'Santé quotidienne' }]" />
+  <app-page-header title="Santé quotidienne" subtitle="Consultez le suivi de vos patients (lecture seule)."
+    [crumbs]="[{ label: 'Médecin' }, { label: 'Santé quotidienne' }]" />
 
   <form novalidate class="toolbar" role="search" aria-label="Choisir un patient" (submit)="$event.preventDefault(); search(pn.value)">
     <div class="field">
@@ -13,13 +13,13 @@
 
   @switch (lookup()) {
     @case ('idle') {
-      <app-empty-state art="search" title="Choisissez un patient" message="Saisissez son numéro pour afficher ses courbes et son historique." />
+      <app-mes-patients page="sante" />
     }
     @case ('loading') {
       <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:120px"></div></div>
     }
     @case ('error') {
-      <app-error-state [error]="lookupError()" title="Patient introuvable" (retry)="search(pn.value)" />
+      <app-error-state [error]="lookupError()" title="Suivi inaccessible" (retry)="search(pn.value)" />
     }
     @default {
       @if (patient(); as p) {

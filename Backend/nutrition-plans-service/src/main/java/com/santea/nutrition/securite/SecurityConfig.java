@@ -33,12 +33,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/recipes/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/plans", "/api/plans/periode", "/api/repas").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/plans/patient/*/bilan").hasAnyRole("PATIENT", "NUTRITIONNISTE", "ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/plans/nutritionniste/**").hasAnyRole("NUTRITIONNISTE", "ADMIN")
-                        // Le coach lit les plans pour adapter le sport ; il ne les modifie pas
-                        .requestMatchers(HttpMethod.GET, "/api/plans/**", "/api/repas/**").hasAnyRole("PATIENT", "NUTRITIONNISTE", "COACH", "ADMIN")
-                        .requestMatchers("/api/plans/**", "/api/repas/**").hasAnyRole("PATIENT", "NUTRITIONNISTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/plans", "/api/plans/periode", "/api/repas").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/plans/patient/*/bilan").hasAnyRole("PATIENT", "NUTRITIONNISTE")
+                        .requestMatchers(HttpMethod.GET, "/api/plans/nutritionniste/**").hasRole("NUTRITIONNISTE")
+                        // Le coach lit les plans depuis ses programmes, pour adapter le sport ; il ne les modifie pas
+                        .requestMatchers(HttpMethod.GET, "/api/plans/**", "/api/repas/**").hasAnyRole("PATIENT", "NUTRITIONNISTE", "COACH")
+                        .requestMatchers("/api/plans/**", "/api/repas/**").hasAnyRole("PATIENT", "NUTRITIONNISTE")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(SecurityConfig::rolesDuRealm)));
         return http.build();

@@ -99,7 +99,7 @@ export class ResultatDetailPage {
     });
     if (!ok) return;
     this.api.delete(d.id).subscribe({
-      next: () => { this.toast.success('Résultat supprimé.'); this.router.navigate(['/admin/resultats']); },
+      next: () => { this.toast.success('Résultat supprimé.'); this.router.navigate(['/medecin/resultats']); },
       error: (e: unknown) => this.toast.error(isApiError(e) ? e.detail : 'Suppression impossible.'),
     });
   }

@@ -130,9 +130,18 @@ class AccesTest {
     }
 
     @Test
-    void lAdministrationPeutToutEtLInconnuRien() {
+    void lAdministrationNAccedePasAuxRendezVous() {
         connecter("ADMIN", 1);
-        assertDoesNotThrow(() -> { acces.lire("r1"); acces.gerer("r1"); acces.lirePatient("13"); acces.ecrirePour(demande("13", "20")); });
+        introuvable(() -> acces.lire("r1"));
+        introuvable(() -> acces.gerer("r1"));
+        refuse(() -> acces.lirePatient("13"));
+        refuse(() -> acces.ecrirePour(demande("13", "20")));
+        assertThrows(ConsultationNotFoundException.class, () -> acces.lireConsultation("c1"));
+        assertTrue(acces.agenda("20", List.of(rdv)).stream().allMatch(r -> r.getPatientId() == null));
+    }
+
+    @Test
+    void unInconnuNAccedeARien() {
         connecter("PATIENT", 13);
         introuvable(() -> acces.lire("absent"));
         when(utilisateurs.moi("Bearer jeton")).thenReturn(new ProfilConnecte(13L, "SUSPENDU"));

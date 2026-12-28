@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * Fonctions metier avancees d'un programme (roles COACH et ADMIN).
+ * Fonctions metier avancees d'un programme (role COACH).
  * <ul>
  *   <li>POST /{id}/generer-seances : genere le planning (201 si des seances sont creees, 200 sinon) ;</li>
  *   <li>GET /{id}/statistiques : progression ;</li>

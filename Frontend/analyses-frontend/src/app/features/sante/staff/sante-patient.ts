@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { UserApi } from '../../../core/api/user.api';
+import { MesPatientsApi } from '../../../core/api/mes-patients.api';
 import { User } from '../../../core/api/user.models';
 import { ApiError, isApiError } from '../../../core/http/api-error';
+import { MesPatientsComponent } from '../../dossier/mes-patients';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../../shared/ui/error-state';
 import { IconComponent } from '../../../shared/ui/icon';
@@ -14,24 +15,21 @@ import { SanteHistoryComponent } from '../ui/sante-history';
 import { SanteTrendsComponent } from '../ui/sante-trends';
 
 /**
- * Suivi de santé quotidienne d'un patient, en lecture seule, pour l'administration et les médecins.
+ * Suivi de santé quotidienne d'un patient, en lecture seule, pour son médecin.
  * Le patient est choisi par son numéro (?patient=) ; l'onglet courant est dans l'URL (?onglet=tendances|historique).
  */
 @Component({
   selector: 'app-sante-patient',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    EmptyStateComponent, ErrorStateComponent, IconComponent, PageHeaderComponent, TabsComponent, SanteHistoryComponent,
+    MesPatientsComponent, EmptyStateComponent, ErrorStateComponent, IconComponent, PageHeaderComponent, TabsComponent, SanteHistoryComponent,
     SanteTrendsComponent,
   ],
   templateUrl: './sante-patient.html',
 })
 export class SantePatientPage {
-  /** Donnée de route : zone d'appartenance (pour le fil d'Ariane). */
-  readonly area = input.required<'admin' | 'medecin'>();
-
   protected readonly store = inject(SanteStore);
-  private readonly users = inject(UserApi);
+  private readonly users = inject(MesPatientsApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -57,13 +55,8 @@ export class SantePatientPage {
       this.lookupError.set(null);
       if (id === null) { this.lookup.set('idle'); return; }
       this.lookup.set('loading');
-      this.users.getFull(id).subscribe({
+      this.users.get(id).subscribe({
         next: (u) => {
-          if (u.role !== 'PATIENT') {
-            this.lookupError.set({ status: 400, title: 'Compte non patient', detail: 'Ce numéro ne correspond pas à un compte patient.' });
-            this.lookup.set('error');
-            return;
-          }
           this.patient.set(u);
           this.lookup.set('ready');
           this.store.ensureLoaded(u.id);

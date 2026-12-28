@@ -54,16 +54,6 @@ export class StaffShell {
     this.opened.update((o) => (o === id ? null : id));
   }
 
-  protected goPatient(input: HTMLInputElement): void {
-    const id = Number(input.value);
-    if (Number.isInteger(id) && id > 0) {
-      this.router.navigate(['/admin/patients', id]);
-      input.value = '';
-    } else {
-      input.focus();
-    }
-  }
-
   protected async signOut(): Promise<void> {
     await this.push.forget(); // sans effet si ce navigateur n'est pas abonné
     await this.session.logout();

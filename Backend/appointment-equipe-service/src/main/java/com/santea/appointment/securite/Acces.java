@@ -26,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 /**
- * Un rendez-vous n'est accessible qu'a son patient, a son professionnel et a l'administration.
+ * Un rendez-vous n'est accessible qu'a son patient et a son professionnel.
  * Le role a deja ete verifie par {@link SecurityConfig}. Le rendez-vous d'un autre est repondu "introuvable",
  * comme un numero inconnu : la reponse ne dit pas s'il existe.
  */
@@ -48,20 +48,18 @@ public class Acces {
     }
 
     public void lirePatient(String patientId) {
-        if (a("ADMIN")) return;
         if (!a("PATIENT") || !moi().equals(patientId)) throw refus();
     }
 
     public void lireProfessionnel(String professionnelId) {
-        if (!a("ADMIN") && (a("PATIENT") || !moi().equals(professionnelId))) throw refus();
+        if (a("PATIENT") || !moi().equals(professionnelId)) throw refus();
     }
 
     /**
-     * Agenda d'un professionnel : complet pour lui et pour l'administration. Les autres, qui cherchent un horaire libre,
+     * Agenda d'un professionnel : complet pour lui. Les autres, qui cherchent un horaire libre,
      * voient leurs propres rendez-vous et, pour le reste, seulement les creneaux occupes : ni patient, ni motif.
      */
     public List<RendezVous> agenda(String professionnelId, List<RendezVous> agenda) {
-        if (a("ADMIN")) return agenda;
         String moi = moi();
         if (!a("PATIENT") && moi.equals(professionnelId)) return agenda;
         return agenda.stream()
@@ -76,12 +74,11 @@ public class Acces {
 
     /** Reporter ou annuler : le patient ou son professionnel. */
     public void gerer(String id) {
-        if (!a("ADMIN") && !participant(trouver(id))) throw introuvable();
+        if (!participant(trouver(id))) throw introuvable();
     }
 
     /** On n'ecrit qu'en son propre nom : le patient comme patient, le professionnel comme professionnel. */
     public void ecrirePour(RendezVousRequest demande) {
-        if (a("ADMIN")) return;
         String nom = a("PATIENT") ? demande.getPatientId() : (texte(demande.getDoctorId()) ? demande.getDoctorId() : demande.getNutritionistId());
         if (!moi().equals(nom)) throw refus();
     }
@@ -91,7 +88,6 @@ public class Acces {
     }
 
     public void gererConsultation(String id) {
-        if (a("ADMIN")) return;
         Consultation c = consultations.findById(id).orElse(null);
         RendezVous r = c == null || c.getRendezVousId() == null ? null : rendezVous.findById(c.getRendezVousId()).orElse(null);
         if (r == null || !participant(r)) throw new ConsultationNotFoundException("Consultation introuvable");

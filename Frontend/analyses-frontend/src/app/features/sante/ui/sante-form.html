@@ -102,7 +102,7 @@
     @if (catalogueError()) {
       <p class="banner danger" role="alert"><app-icon name="alert" size="sm" /> <span>Le catalogue de symptômes n’a pas pu être chargé.</span> <button type="button" class="btn btn-ghost btn-sm" (click)="reloadCatalogue()">Réessayer</button></p>
     } @else {
-      <p class="muted">Le catalogue de symptômes est vide : un administrateur peut l’alimenter.</p>
+      <p class="muted">Le catalogue de symptômes est vide : un médecin peut l’alimenter.</p>
     }
   } @else {
     <h3 id="h-cat">Catalogue de symptômes <span class="badge info">{{ catalogue().length }}</span></h3>

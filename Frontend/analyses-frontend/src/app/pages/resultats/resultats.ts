@@ -140,7 +140,7 @@ export class ResultatsPage {
     });
   }
 
-  protected open(r: ResultatAnalyse): void { this.router.navigate(['/admin/resultats', r.id]); }
+  protected open(r: ResultatAnalyse): void { this.router.navigate(['/medecin/resultats', r.id]); }
 
   protected sortIcon(key: string): string {
     return this.table.sortKey() === key && this.table.sortDir() === 'desc' ? 'arrow-down' : 'arrow-up';

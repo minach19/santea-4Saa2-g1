@@ -86,8 +86,8 @@
             <tbody class="stagger">
               @for (r of table.paged(); track r.id; let i = $index) {
                 <tr class="clickable" [style.--i]="i" (click)="open(r)">
-                  <td data-label="Patient"><a class="chip-link" [routerLink]="['/admin/patients', r.userId]" (click)="$event.stopPropagation()"><app-icon name="user" size="sm" /> n°{{ r.userId }}</a></td>
-                  <td data-label="Analyse"><a class="cell-title row-link" [routerLink]="['/admin/resultats', r.id]" (click)="$event.stopPropagation()">{{ r.analyse.nom }}</a></td>
+                  <td data-label="Patient"><a class="chip-link" [routerLink]="['/medecin/patients', r.userId]" (click)="$event.stopPropagation()"><app-icon name="user" size="sm" /> n°{{ r.userId }}</a></td>
+                  <td data-label="Analyse"><a class="cell-title row-link" [routerLink]="['/medecin/resultats', r.id]" (click)="$event.stopPropagation()">{{ r.analyse.nom }}</a></td>
                   <td data-label="Valeur" class="num"><span><strong>{{ r.valeur | number: '1.0-3' }}</strong>&nbsp;<span class="muted">{{ r.analyse.unite }}</span></span></td>
                   <td data-label="Date" class="num">{{ r.dateResultat | date: 'dd/MM/yyyy' }}</td>
                   <td data-label="Commentaire"><span class="clamp muted">{{ r.commentaire || '—' }}</span></td>

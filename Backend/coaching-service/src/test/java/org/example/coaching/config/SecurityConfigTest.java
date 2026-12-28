@@ -273,8 +273,8 @@ class SecurityConfigTest {
     // ---------- autorise ----------
 
     @ParameterizedTest
-    @ValueSource(strings = {"COACH", "ADMIN"})
-    void coachEtAdminAutorisesSurToutLeCrud(String role) throws Exception {
+    @ValueSource(strings = {"COACH"})
+    void coachAutoriseSurToutLeCrud(String role) throws Exception {
         String jeton = jetonRoles("offline_access", role, "uma_authorization");
         int[] attendus = {200, 200, 200, 200, 201, 200, 204, 200, 201, 200, 200, 200, 200, 204, 201, 200, 200, 200};
         List<MockHttpServletRequestBuilder> routes = toutesLesRoutes();
@@ -286,11 +286,16 @@ class SecurityConfigTest {
     @Test
     void objectifsSportifsLisiblesParNutritionnisteUniquementEnLecture() throws Exception {
         given(programmes.objectifsDuPatient(7L)).willReturn(List.of());
-        for (String role : List.of("NUTRITIONNISTE", "COACH", "ADMIN")) {
+        for (String role : List.of("NUTRITIONNISTE", "COACH")) {
             assertThat(appel(get("/api/coaching/patients/7/objectifs"), jetonRoles(role)).getResponse().getStatus())
                     .as(role).isEqualTo(200);
         }
         assertThat(appel(get("/api/coaching/patients/7/objectifs"), jetonRoles("PATIENT")).getResponse().getStatus())
+                .isEqualTo(403);
+        // L'administration ne gere que les utilisateurs
+        assertThat(appel(get("/api/coaching/patients/7/objectifs"), jetonRoles("ADMIN")).getResponse().getStatus())
+                .isEqualTo(403);
+        assertThat(appel(get("/api/coaching/programmes"), jetonRoles("ADMIN")).getResponse().getStatus())
                 .isEqualTo(403);
         assertThat(appel(get("/api/coaching/patients/7/objectifs"), null).getResponse().getStatus()).isEqualTo(401);
         // Le nutritionniste ne peut rien faire d'autre dans Coaching

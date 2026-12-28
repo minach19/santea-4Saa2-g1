@@ -7,11 +7,11 @@ import { AppointmentApi } from '../../core/api/appointment.api';
 import { ResultatAnalyse } from '../../core/api/models';
 import { RendezVous } from '../../core/api/rdv.models';
 import { ResultatApi } from '../../core/api/resultat.api';
-import { UserApi } from '../../core/api/user.api';
+import { MesPatientsApi } from '../../core/api/mes-patients.api';
 import { User } from '../../core/api/user.models';
 import { isApiError } from '../../core/http/api-error';
 import { formatDateFr } from '../../core/util/dates';
-import { roleLabel, statutClass, statutLabel } from '../../core/util/labels';
+import { statutClass, statutLabel } from '../../core/util/labels';
 import { SparklineComponent } from '../../shared/charts/sparkline';
 import { EmptyStateComponent } from '../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../shared/ui/error-state';
@@ -33,10 +33,12 @@ import {
   ModuleTimelineItem, TIMELINE_MODULES, TimelineLinks, TimelineModule, accountItems, rdvItems, resultItems, santeItems, sortTimeline,
 } from './data/timeline';
 
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 type TabId = 'chronologie' | 'profil' | 'analyses' | 'rendez-vous' | 'sante';
 
 /**
- * Dossier patient 360° (administration et médecins) : profil, analyses, rendez-vous et santé quotidienne d'un patient,
+ * Dossier patient 360° (médecin, ses patients seulement) : profil, analyses, rendez-vous et santé quotidienne d'un patient,
  * avec une chronologie qui les réunit. Chaque section se charge indépendamment : si un service est arrêté,
  * les autres restent utilisables. Lecture seule ; le patient et l'onglet sont dans l'URL.
  */
@@ -51,11 +53,10 @@ type TabId = 'chronologie' | 'profil' | 'analyses' | 'rendez-vous' | 'sante';
   templateUrl: './dossier.html',
 })
 export class DossierPage {
-  /** Paramètre de route :id (absent : écran de recherche) et zone (donnée de route). */
+  /** Paramètre de route :id (absent : liste de ses patients). */
   readonly id = input<string>();
-  readonly area = input.required<'admin' | 'medecin'>();
 
-  private readonly users = inject(UserApi);
+  private readonly users = inject(MesPatientsApi);
   private readonly resultatApi = inject(ResultatApi);
   private readonly appointmentApi = inject(AppointmentApi);
   private readonly router = inject(Router);
@@ -74,7 +75,6 @@ export class DossierPage {
 
   protected readonly modules = TIMELINE_MODULES;
   protected readonly formatDate = formatDateFr;
-  protected readonly roleLabel = roleLabel;
   protected readonly statutLabel = statutLabel;
   protected readonly statutClass = statutClass;
 
@@ -86,8 +86,6 @@ export class DossierPage {
     const t = this.params().get('onglet');
     return t === 'profil' || t === 'analyses' || t === 'rendez-vous' || t === 'sante' ? t : 'chronologie';
   });
-  protected readonly base = computed(() => `/${this.area()}`);
-  protected readonly isAdmin = computed(() => this.area() === 'admin');
 
   protected readonly tabs = computed<TabItem[]>(() => [
     { id: 'chronologie', label: 'Chronologie' },
@@ -97,10 +95,10 @@ export class DossierPage {
     { id: 'sante', label: 'Santé quotidienne', count: this.sante.status() === 'ready' ? this.sante.journees().length : undefined },
   ]);
 
-  private readonly links = computed<TimelineLinks>(() => ({
-    resultat: this.isAdmin() ? (id) => ['/admin/resultats', String(id)] : null,
-    rdv: (id) => [`/${this.area()}/rendez-vous`, id],
-  }));
+  private readonly links: TimelineLinks = {
+    resultat: (id) => ['/medecin/resultats', String(id)],
+    rdv: (id) => ['/medecin/rendez-vous', id],
+  };
 
   protected readonly series = computed(() => buildSeries(this.results.data() ?? []));
   protected readonly rdvList = computed(() => [...(this.rdvs.data() ?? [])].sort((a, b) => compareStart(b, a)));
@@ -111,8 +109,8 @@ export class DossierPage {
     const active = this.activeModules();
     const items = [
       ...accountItems(this.patient.data()),
-      ...resultItems(this.results.data() ?? [], this.links()),
-      ...rdvItems(this.rdvs.data() ?? [], (id) => this.dir.name(id), this.links()),
+      ...resultItems(this.results.data() ?? [], this.links),
+      ...rdvItems(this.rdvs.data() ?? [], (id) => this.dir.name(id), this.links),
       ...(this.sante.status() === 'ready' ? santeItems(this.sante.journees()) : []),
     ];
     return sortTimeline(items.filter((i) => active.includes(i.module)));
@@ -132,11 +130,11 @@ export class DossierPage {
       this.results.reset();
       this.rdvs.reset();
       if (id === null) return;
-      this.patient.load(this.users.getFull(id));
+      this.patient.load(this.users.get(id));
     });
     effect(() => {
       const p = this.patient.data();
-      if (!p || p.role !== 'PATIENT') return;
+      if (!p) return;
       // untracked : ces appels lisent/écrivent des signaux (ex. statut du store santé) qui ne doivent pas relancer l'effet.
       untracked(() => {
         this.results.load(this.resultatApi.list({ userId: p.id }));
@@ -153,22 +151,20 @@ export class DossierPage {
 
   protected spark(rows: readonly ResultatAnalyse[]): number[] { return rows.map((r) => r.valeur); }
 
-  protected isPatient(): boolean { return this.patient.data()?.role === 'PATIENT'; }
-
-  /** Recherche par numéro (ouvre le dossier) ou par nom (GET /api/users/recherche). */
+  /** Recherche par numéro (ouvre le dossier) ou par nom, parmi ses patients. */
   protected search(raw: string): void {
     const t = raw.trim();
     this.searchError.set(null);
     this.matches.set([]);
     if (!t) { this.searchError.set('Saisissez un numéro ou un nom.'); return; }
-    if (/^\d+$/.test(t)) { this.router.navigate([this.base(), 'dossier', t]); return; }
+    if (/^\d+$/.test(t)) { this.router.navigate(['/medecin/dossier', t]); return; }
     this.searching.set(true);
-    this.users.search(t).subscribe({
+    this.users.list().subscribe({
       next: (list) => {
         this.searching.set(false);
-        const patients = list.filter((u) => u.role === 'PATIENT');
+        const patients = list.filter((u) => plain(`${u.prenom} ${u.nom} ${u.prenom}`).includes(plain(t)));
         this.matches.set(patients);
-        if (!patients.length) this.searchError.set('Aucun patient ne correspond à cette recherche.');
+        if (!patients.length) this.searchError.set('Aucun de vos patients ne correspond à cette recherche.');
       },
       error: (e: unknown) => {
         this.searching.set(false);

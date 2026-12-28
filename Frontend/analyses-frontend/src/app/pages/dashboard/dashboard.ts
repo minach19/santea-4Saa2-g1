@@ -43,14 +43,14 @@ export class DashboardPage {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
     return [
-      { label: 'Analyses', icon: 'flask', value: this.analyses().length, link: '/admin/analyses' },
-      { label: 'Résultats', icon: 'clipboard', value: rs.length, link: '/admin/resultats' },
+      { label: 'Analyses', icon: 'flask', value: this.analyses().length, link: '/medecin/analyses' },
+      { label: 'Résultats', icon: 'clipboard', value: rs.length, link: '/medecin/resultats' },
       {
         label: 'Résultats du mois', icon: 'calendar',
         value: rs.filter((r) => { const t = parseIsoDate(r.dateResultat); return t >= monthStart && t < nextMonth; }).length,
-        link: '/admin/resultats',
+        link: '/medecin/resultats',
       },
-      { label: 'Patients distincts', icon: 'users', value: new Set(rs.map((r) => r.userId)).size, link: '/admin/resultats' },
+      { label: 'Patients distincts', icon: 'users', value: new Set(rs.map((r) => r.userId)).size, link: '/medecin/resultats' },
     ];
   });
 

@@ -38,6 +38,12 @@ public class RendezVousController {
         return rendezVousService.afficherTous();
     }
 
+    // Numeros des patients du medecin connecte (lu aussi par les services analyses et sante quotidienne)
+    @GetMapping("/mes-patients")
+    public java.util.Set<String> mesPatients() {
+        return acces.mesPatients();
+    }
+
     // Rechercher un rendez-vous par son ID
     @GetMapping("/{id}")
     public ResponseEntity<RendezVous> rechercherParId(

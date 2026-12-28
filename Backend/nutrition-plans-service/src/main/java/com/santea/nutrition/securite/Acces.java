@@ -26,13 +26,13 @@ public class Acces {
     private final PlanNutritionnelRepository plans;
     private final RepasPlanifieRepository repas;
 
-    /** Nutritionnistes, coachs et administration lisent tous les patients ; un patient, seulement lui-meme. */
+    /** Nutritionnistes et coachs lisent tous les patients ; un patient, seulement lui-meme. */
     public void lirePatient(Long patientId) {
         if (!professionnel()) exiger(moi().equals(patientId));
     }
 
     public void lireNutritionniste(Long nutritionistId) {
-        if (!a("ADMIN")) exiger(moi().equals(nutritionistId));
+        exiger(moi().equals(nutritionistId));
     }
 
     public void lirePlan(Long planId) {
@@ -40,12 +40,12 @@ public class Acces {
     }
 
     public void modifierPlan(Long planId) {
-        if (!a("ADMIN")) exigerAuteur(plan(planId));
+        exigerAuteur(plan(planId));
     }
 
     /** On n'ecrit qu'en son propre nom : le nutritionniste comme auteur, le patient comme patient. */
     public void ecrirePour(Long patientId, Long nutritionistId) {
-        if (!a("ADMIN")) exiger(moi().equals(a("NUTRITIONNISTE") ? nutritionistId : patientId));
+        exiger(moi().equals(a("NUTRITIONNISTE") ? nutritionistId : patientId));
     }
 
     public void lireRepas(Long repasId) {
@@ -53,7 +53,7 @@ public class Acces {
     }
 
     public void modifierRepas(Long repasId) {
-        if (!a("ADMIN")) exigerAuteur(planDuRepas(repasId));
+        exigerAuteur(planDuRepas(repasId));
     }
 
     private void exigerAuteur(PlanNutritionnel p) { ecrirePour(p.getPatientId(), p.getNutritionistId()); }
@@ -74,7 +74,7 @@ public class Acces {
         return numero;
     }
 
-    private static boolean professionnel() { return a("NUTRITIONNISTE") || a("COACH") || a("ADMIN"); }
+    private static boolean professionnel() { return a("NUTRITIONNISTE") || a("COACH"); }
 
     private static void exiger(boolean condition) { if (!condition) throw refus(); }
 

@@ -41,10 +41,6 @@
             <div style="display:grid;gap:8px">
               <a class="btn btn-primary" [routerLink]="['/admin/utilisateurs', u.id, 'modifier']"><app-icon name="edit" size="sm" /> Modifier</a>
               <button type="button" class="btn btn-ghost" (click)="toggleStatus()" [disabled]="busy()">{{ u.statut === 'ACTIF' ? 'Suspendre le compte' : 'Réactiver le compte' }}</button>
-              @if (isPatient()) {
-                <a class="btn btn-ghost" [routerLink]="['/admin/dossier', u.id]"><app-icon name="activity" size="sm" /> Dossier patient 360°</a>
-                <a class="btn btn-ghost" [routerLink]="['/admin/rendez-vous']" [queryParams]="{ patient: u.id }"><app-icon name="calendar" size="sm" /> Ses rendez-vous</a>
-              }
               <button type="button" class="btn btn-danger" (click)="remove()" [disabled]="busy()"><app-icon name="trash" size="sm" /> Supprimer</button>
             </div>
           </section>

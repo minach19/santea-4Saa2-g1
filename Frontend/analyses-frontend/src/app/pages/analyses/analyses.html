@@ -68,7 +68,7 @@
                     <td data-label="Description"><span class="clamp muted">{{ a.description || '—' }}</span></td>
                     <td data-label="Résultats" class="num">
                       @if (counts().get(a.id); as n) {
-                        <a class="chip-link" routerLink="/admin/resultats" [queryParams]="{ analyseId: a.id }">{{ n }} <app-icon name="chevron-right" size="sm" /></a>
+                        <a class="chip-link" routerLink="/medecin/resultats" [queryParams]="{ analyseId: a.id }">{{ n }} <app-icon name="chevron-right" size="sm" /></a>
                       } @else { <span class="muted">0</span> }
                     </td>
                     <td class="actions">
@@ -97,7 +97,7 @@
     <p><strong>« {{ c.nom }} »</strong> est utilisée par des résultats existants : elle ne peut pas être supprimée tant qu'ils existent. Supprimez d'abord ces résultats, ou conservez l'analyse.</p>
     <ng-container ngProjectAs="[actions]">
       <button type="button" class="btn btn-ghost" (click)="conflict.set(null)">Fermer</button>
-      <a class="btn btn-primary" data-autofocus routerLink="/admin/resultats" [queryParams]="{ analyseId: c.id }" (click)="conflict.set(null)">
+      <a class="btn btn-primary" data-autofocus routerLink="/medecin/resultats" [queryParams]="{ analyseId: c.id }" (click)="conflict.set(null)">
         <app-icon name="filter" size="sm" /> Voir ces résultats
       </a>
     </ng-container>

@@ -32,13 +32,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/actuator/**", "/error", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/rendezvous", "/api/rendezvous/statut/**", "/api/consultations").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/rendezvous/*/confirmer").hasAnyRole("MEDECIN", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/rendezvous/*").hasAnyRole("MEDECIN", "ADMIN")
-                        .requestMatchers("/api/rendezvous/**").hasAnyRole("PATIENT", "MEDECIN", "ADMIN")
+                        // Les listes de toute la plateforme ne sont ouvertes a personne
+                        .requestMatchers(HttpMethod.GET, "/api/rendezvous", "/api/rendezvous/statut/**", "/api/consultations").denyAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/rendezvous/*/confirmer").hasAnyRole("MEDECIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/rendezvous/*").hasAnyRole("MEDECIN")
+                        .requestMatchers("/api/rendezvous/mes-patients").hasRole("MEDECIN")
+                        .requestMatchers("/api/rendezvous/**").hasAnyRole("PATIENT", "MEDECIN")
                         // Compte rendu : lu par le patient, redige par le professionnel du rendez-vous
-                        .requestMatchers(HttpMethod.GET, "/api/consultations/**").hasAnyRole("PATIENT", "MEDECIN", "ADMIN")
-                        .requestMatchers("/api/consultations/**").hasAnyRole("MEDECIN", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/consultations/**").hasAnyRole("PATIENT", "MEDECIN")
+                        .requestMatchers("/api/consultations/**").hasAnyRole("MEDECIN")
                         .requestMatchers("/api/rabbitmq/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(SecurityConfig::rolesDuRealm)));

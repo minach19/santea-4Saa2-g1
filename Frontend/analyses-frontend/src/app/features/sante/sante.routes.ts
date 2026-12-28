@@ -21,22 +21,16 @@ export const PATIENT_SANTE_ROUTES: Routes = [
   },
 ];
 
-/** Routes du module côté personnel : suivi en lecture seule d'un patient ; le catalogue de symptômes est réservé à l'administration. */
-export function staffSanteRoutes(area: 'admin' | 'medecin'): Routes {
-  const routes: Routes = [
-    {
-      path: 'sante',
-      title: 'Santé quotidienne' + SUFFIX,
-      data: { area },
-      loadComponent: () => import('./staff/sante-patient').then((m) => m.SantePatientPage),
-    },
-  ];
-  if (area === 'admin') {
-    routes.push({
-      path: 'sante/symptomes',
-      title: 'Symptômes' + SUFFIX,
-      loadComponent: () => import('./staff/symptomes-admin').then((m) => m.SymptomesAdminPage),
-    });
-  }
-  return routes;
-}
+/** Routes du module côté médecin : suivi en lecture seule de ses patients et catalogue de symptômes proposé à tous les patients. */
+export const MEDECIN_SANTE_ROUTES: Routes = [
+  {
+    path: 'sante',
+    title: 'Santé quotidienne' + SUFFIX,
+    loadComponent: () => import('./staff/sante-patient').then((m) => m.SantePatientPage),
+  },
+  {
+    path: 'sante/symptomes',
+    title: 'Symptômes' + SUFFIX,
+    loadComponent: () => import('./staff/symptomes').then((m) => m.SymptomesPage),
+  },
+];

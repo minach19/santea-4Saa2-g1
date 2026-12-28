@@ -67,8 +67,8 @@ const UTILISATEURS_ADMIN: ModuleNav = {
   icon: 'users',
   accent: 'var(--mod-users)',
   items: [
-    { label: 'Utilisateurs', icon: 'users', path: '/admin/utilisateurs' },
-    { label: 'Dossier patient', icon: 'activity', path: '/admin/dossier' },
+    { label: 'Utilisateurs', icon: 'users', path: '/admin/utilisateurs', exact: true },
+    { label: 'Nouvel utilisateur', icon: 'plus', path: '/admin/utilisateurs/nouveau' },
   ],
 };
 
@@ -80,24 +80,16 @@ const DOSSIER_MEDECIN: ModuleNav = {
   items: [{ label: 'Dossier patient', icon: 'activity', path: '/medecin/dossier' }],
 };
 
-const ANALYSES_ADMIN: ModuleNav = {
+const ANALYSES_MEDECIN: ModuleNav = {
   id: 'analyses',
   label: 'Analyses',
   icon: 'flask',
   accent: 'var(--mod-analyses)',
   items: [
-    { label: 'Tableau de bord', icon: 'grid', path: '/admin/synthese-analyses' },
-    { label: 'Analyses', icon: 'flask', path: '/admin/analyses' },
-    { label: 'Résultats', icon: 'clipboard', path: '/admin/resultats' },
+    { label: 'Tableau de bord', icon: 'grid', path: '/medecin/synthese-analyses' },
+    { label: 'Analyses', icon: 'flask', path: '/medecin/analyses' },
+    { label: 'Résultats', icon: 'clipboard', path: '/medecin/resultats' },
   ],
-};
-
-const SUPERVISION: ModuleNav = {
-  id: 'supervision',
-  label: 'Supervision',
-  icon: 'server',
-  accent: 'var(--mod-users)',
-  items: [{ label: 'Supervision', icon: 'server', path: '/admin/supervision' }],
 };
 
 const SANTE_ACCENT = 'var(--mod-sante)';
@@ -121,17 +113,9 @@ const SANTE_MEDECIN: ModuleNav = {
   label: 'Santé quotidienne',
   icon: 'heart',
   accent: SANTE_ACCENT,
-  items: [{ label: 'Suivi d’un patient', icon: 'heart', path: '/medecin/sante' }],
-};
-
-const SANTE_ADMIN: ModuleNav = {
-  id: 'sante',
-  label: 'Santé quotidienne',
-  icon: 'heart',
-  accent: SANTE_ACCENT,
   items: [
-    { label: 'Suivi d’un patient', icon: 'heart', path: '/admin/sante', exact: true },
-    { label: 'Symptômes', icon: 'clipboard', path: '/admin/sante/symptomes' },
+    { label: 'Suivi d’un patient', icon: 'heart', path: '/medecin/sante', exact: true },
+    { label: 'Symptômes', icon: 'clipboard', path: '/medecin/sante/symptomes' },
   ],
 };
 
@@ -160,17 +144,6 @@ const RDV_MEDECIN: ModuleNav = {
   ],
 };
 
-const RDV_ADMIN: ModuleNav = {
-  id: 'rendezvous',
-  label: 'Rendez-vous',
-  icon: 'calendar',
-  accent: RDV_ACCENT,
-  items: [
-    { label: 'Rendez-vous', icon: 'calendar', path: '/admin/rendez-vous', exact: true },
-    { label: 'Nouveau rendez-vous', icon: 'plus', path: '/admin/rendez-vous/nouveau' },
-  ],
-};
-
 const NUTRITION_ACCENT = 'var(--mod-nutrition)';
 
 const NUTRITION_PATIENT: ModuleNav = {
@@ -182,41 +155,6 @@ const NUTRITION_PATIENT: ModuleNav = {
     { label: 'Ma nutrition', icon: 'leaf', path: '/patient/nutrition', exact: true },
     { label: 'Mes plans', icon: 'clipboard', path: '/patient/nutrition/plans' },
     { label: 'Recettes', icon: 'search', path: '/patient/nutrition/recettes' },
-  ],
-};
-
-const NUTRITION_ADMIN: ModuleNav = {
-  id: 'nutrition',
-  label: 'Nutrition',
-  icon: 'leaf',
-  accent: NUTRITION_ACCENT,
-  items: [
-    { label: 'Nutritionnistes', icon: 'leaf', path: '/admin/nutrition', exact: true },
-    { label: 'Plans nutritionnels', icon: 'clipboard', path: '/admin/nutrition/plans' },
-    { label: 'Rendez-vous nutrition', icon: 'calendar', path: '/admin/nutrition/rendez-vous' },
-  ],
-};
-
-const COACHING_ADMIN: ModuleNav = {
-  id: 'coaching',
-  label: 'Coaching',
-  icon: 'dumbbell',
-  accent: 'var(--mod-coach)',
-  items: [
-    { label: 'Programmes sportifs', icon: 'dumbbell', path: '/admin/programmes', exact: true },
-    { label: 'Nouveau programme', icon: 'plus', path: '/admin/programmes/nouveau' },
-    { label: 'Coachs sportifs', icon: 'users', path: '/admin/coaching', exact: true },
-  ],
-};
-
-const PHARMACIE_ADMIN: ModuleNav = {
-  id: 'pharmacie',
-  label: 'Pharmacie',
-  icon: 'pill',
-  accent: 'var(--mod-pharmacie)',
-  items: [
-    { label: 'Pharmacies', icon: 'pill', path: '/admin/pharmacie', exact: true },
-    { label: 'Produits et stocks', icon: 'clipboard', path: '/admin/pharmacie/produits' },
   ],
 };
 
@@ -249,17 +187,6 @@ const COACHING_COACH: ModuleNav = {
     { label: 'Programmes sportifs', icon: 'dumbbell', path: '/coach/programmes', exact: true },
     { label: 'Nouveau programme', icon: 'plus', path: '/coach/programmes/nouveau' },
     { label: 'Coachs sportifs', icon: 'users', path: '/coach/annuaire', exact: true },
-  ],
-};
-
-const NUTRITION_COACH: ModuleNav = {
-  id: 'nutrition',
-  label: 'Nutrition',
-  icon: 'leaf',
-  accent: NUTRITION_ACCENT,
-  items: [
-    { label: 'Plans de mes patients', icon: 'clipboard', path: '/coach/nutrition/plans' },
-    { label: 'Nutritionnistes', icon: 'leaf', path: '/coach/nutrition', exact: true },
   ],
 };
 
@@ -305,25 +232,23 @@ const PHARMACIE_PATIENT: ModuleNav = {
 
 export const AREA_MODULES: Readonly<Record<Area, ModuleNav[]>> = {
   patient: [ACCUEIL_PATIENT, ANALYSES_PATIENT, RDV_PATIENT, SANTE_PATIENT, NUTRITION_PATIENT, COACHING_PATIENT, PHARMACIE_PATIENT],
-  admin: [ACCUEIL_ADMIN, ANALYSES_ADMIN, RDV_ADMIN, SANTE_ADMIN, NUTRITION_ADMIN, COACHING_ADMIN, PHARMACIE_ADMIN, UTILISATEURS_ADMIN, SUPERVISION],
-  medecin: [ACCUEIL_MEDECIN, RDV_MEDECIN, SANTE_MEDECIN, DOSSIER_MEDECIN],
+  admin: [ACCUEIL_ADMIN, UTILISATEURS_ADMIN],
+  medecin: [ACCUEIL_MEDECIN, RDV_MEDECIN, DOSSIER_MEDECIN, SANTE_MEDECIN, ANALYSES_MEDECIN],
   nutritionniste: [ACCUEIL_NUTRITIONNISTE, NUTRITION_NUTRITIONNISTE],
-  coach: [ACCUEIL_COACH, COACHING_COACH, NUTRITION_COACH],
+  coach: [ACCUEIL_COACH, COACHING_COACH],
   pharmacien: [PHARMACIE_PHARMACIEN],
 };
 
-/** Le chemin « /admin/patients/:id » (dossier patient) appartient au module Analyses. */
+/** Le chemin « /medecin/patients/:id » (analyses d'un patient) appartient au module Analyses. */
 const EXTRA_PREFIXES: Readonly<Record<string, string[]>> = {
-  'admin:analyses': ['/admin/patients'],
-  'admin:rendezvous': ['/admin/rendez-vous'],
+  'medecin:analyses': ['/medecin/patients'],
+  'admin:utilisateurs': ['/admin/utilisateurs'],
   'patient:rendezvous': ['/patient/rendez-vous'],
   'medecin:rendezvous': ['/medecin/rendez-vous'],
-  'admin:sante': ['/admin/sante'],
   'medecin:sante': ['/medecin/sante'],
   'patient:sante': ['/patient/sante'],
   'patient:nutrition': ['/patient/nutrition'],
   'coach:coaching': ['/coach/programmes'],
-  'admin:coaching': ['/admin/programmes'],
   'nutritionniste:nutrition': ['/nutritionniste/patients'],
 };
 

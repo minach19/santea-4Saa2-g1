@@ -36,13 +36,14 @@ public class SecurityConfig {
                         // Retour de Google apres l'autorisation : sans jeton, protege par son parametre "state"
                         .requestMatchers(HttpMethod.GET, "/api/rendezvous/google-calendar/callback").permitAll()
                         .requestMatchers("/api/rendezvous/google-calendar/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/rendezvous", "/api/rendezvous/statut/**", "/api/consultations").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/rendezvous/*/confirmer").hasAnyRole("MEDECIN", "NUTRITIONNISTE", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/rendezvous/*").hasAnyRole("MEDECIN", "NUTRITIONNISTE", "ADMIN")
-                        .requestMatchers("/api/rendezvous/**").hasAnyRole("PATIENT", "MEDECIN", "NUTRITIONNISTE", "ADMIN")
+                        // Les listes de toute la plateforme ne sont ouvertes a personne
+                        .requestMatchers(HttpMethod.GET, "/api/rendezvous", "/api/rendezvous/statut/**", "/api/consultations").denyAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/rendezvous/*/confirmer").hasAnyRole("MEDECIN", "NUTRITIONNISTE")
+                        .requestMatchers(HttpMethod.DELETE, "/api/rendezvous/*").hasAnyRole("MEDECIN", "NUTRITIONNISTE")
+                        .requestMatchers("/api/rendezvous/**").hasAnyRole("PATIENT", "MEDECIN", "NUTRITIONNISTE")
                         // Compte rendu : lu par le patient, redige par le professionnel du rendez-vous
-                        .requestMatchers(HttpMethod.GET, "/api/consultations/**").hasAnyRole("PATIENT", "MEDECIN", "NUTRITIONNISTE", "ADMIN")
-                        .requestMatchers("/api/consultations/**").hasAnyRole("MEDECIN", "NUTRITIONNISTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/consultations/**").hasAnyRole("PATIENT", "MEDECIN", "NUTRITIONNISTE")
+                        .requestMatchers("/api/consultations/**").hasAnyRole("MEDECIN", "NUTRITIONNISTE")
                         .requestMatchers("/api/rabbitmq/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(SecurityConfig::rolesDuRealm)));

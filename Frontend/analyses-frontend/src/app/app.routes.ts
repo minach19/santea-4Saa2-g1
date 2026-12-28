@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
 import { guestGuard, roleGuard } from './core/session/role.guard';
-import { staffRdvRoutes } from './features/rendezvous/rdv.routes';
+import { MEDECIN_RDV_ROUTES } from './features/rendezvous/rdv.routes';
 import { COACHING_ROUTES } from './features/coaching/coaching.routes';
-import { dossierRoutes } from './features/dossier/dossier.routes';
-import { staffSanteRoutes } from './features/sante/sante.routes';
+import { DOSSIER_ROUTES } from './features/dossier/dossier.routes';
+import { MEDECIN_SANTE_ROUTES } from './features/sante/sante.routes';
 import { UTILISATEURS_ROUTES } from './features/utilisateurs/utilisateurs.routes';
 
 const SUFFIX = ' · SANTÉA Analyses';
@@ -55,86 +55,7 @@ export const routes: Routes = [
             data: { area: 'admin' },
             loadComponent: () => import('./features/dashboard/staff-dashboard').then((m) => m.StaffDashboardPage),
           },
-          {
-            path: 'synthese-analyses',
-            title: 'Synthèse des analyses' + SUFFIX,
-            loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
-          },
-          {
-            path: 'analyses',
-            title: 'Analyses' + SUFFIX,
-            loadComponent: () => import('./pages/analyses/analyses').then((m) => m.AnalysesPage),
-          },
-          {
-            path: 'resultats',
-            title: 'Résultats' + SUFFIX,
-            loadComponent: () => import('./pages/resultats/resultats').then((m) => m.ResultatsPage),
-          },
-          {
-            path: 'resultats/:id',
-            title: 'Détail du résultat' + SUFFIX,
-            loadComponent: () => import('./pages/resultats/resultat-detail').then((m) => m.ResultatDetailPage),
-          },
-          {
-            path: 'patients/:userId',
-            title: 'Dossier patient' + SUFFIX,
-            loadComponent: () => import('./pages/patient/patient').then((m) => m.PatientPage),
-          },
-          ...staffRdvRoutes('/admin/rendez-vous', 'all'),
-          ...staffSanteRoutes('admin'),
-          {
-            path: 'nutrition',
-            title: 'Nutrition' + SUFFIX,
-            loadComponent: () => import('./features/nutrition/admin/nutrition-admin').then((m) => m.NutritionAdminPage),
-          },
-          {
-            path: 'nutrition/plans',
-            title: 'Plans nutritionnels' + SUFFIX,
-            data: { mode: 'admin' },
-            loadComponent: () => import('./features/nutrition/plans/plans-page').then((m) => m.PlansPage),
-          },
-          {
-            path: 'nutrition/rendez-vous',
-            title: 'Rendez-vous nutrition' + SUFFIX,
-            data: { mode: 'admin' },
-            loadComponent: () => import('./features/rendezvous/nutrition/rdv-nutrition-page').then((m) => m.RdvNutritionPage),
-          },
-          ...COACHING_ROUTES,
-          {
-            path: 'coaching',
-            title: 'Coachs sportifs' + SUFFIX,
-            data: {
-              heading: 'Coachs sportifs',
-              subtitle: 'Les coachs de la plateforme, lus dans le service utilisateur.',
-              role: 'COACH',
-              areaLabel: 'Administration',
-              icon: 'dumbbell',
-              accent: 'var(--mod-coach)',
-              singular: 'coach',
-              plural: 'coachs',
-              adminLinks: true,
-            },
-            loadComponent: () => import('./features/professionnels/professionnels-page').then((m) => m.ProfessionnelsPage),
-          },
-          {
-            path: 'pharmacie',
-            title: 'Pharmacie' + SUFFIX,
-            data: { areaLabel: 'Administration', adminLinks: true },
-            loadComponent: () => import('./features/pharmacie/pharmacie-page').then((m) => m.PharmaciePage),
-          },
-          {
-            path: 'pharmacie/produits',
-            title: 'Produits et stocks' + SUFFIX,
-            data: { areaLabel: 'Administration' },
-            loadComponent: () => import('./features/pharmacie/produits-page').then((m) => m.ProduitsPage),
-          },
           ...UTILISATEURS_ROUTES,
-          ...dossierRoutes('admin'),
-          {
-            path: 'supervision',
-            title: 'Supervision' + SUFFIX,
-            loadComponent: () => import('./pages/supervision/supervision').then((m) => m.SupervisionPage),
-          },
           {
             path: '**',
             title: 'Page introuvable' + SUFFIX,
@@ -161,9 +82,34 @@ export const routes: Routes = [
             data: { area: 'medecin' },
             loadComponent: () => import('./features/dashboard/staff-dashboard').then((m) => m.StaffDashboardPage),
           },
-          ...staffRdvRoutes('/medecin/rendez-vous', 'doctor'),
-          ...staffSanteRoutes('medecin'),
-          ...dossierRoutes('medecin'),
+          ...MEDECIN_RDV_ROUTES,
+          {
+            path: 'synthese-analyses',
+            title: 'Synthèse des analyses' + SUFFIX,
+            loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
+          },
+          {
+            path: 'analyses',
+            title: 'Analyses' + SUFFIX,
+            loadComponent: () => import('./pages/analyses/analyses').then((m) => m.AnalysesPage),
+          },
+          {
+            path: 'resultats',
+            title: 'Résultats' + SUFFIX,
+            loadComponent: () => import('./pages/resultats/resultats').then((m) => m.ResultatsPage),
+          },
+          {
+            path: 'resultats/:id',
+            title: 'Détail du résultat' + SUFFIX,
+            loadComponent: () => import('./pages/resultats/resultat-detail').then((m) => m.ResultatDetailPage),
+          },
+          {
+            path: 'patients/:userId',
+            title: 'Analyses du patient' + SUFFIX,
+            loadComponent: () => import('./pages/patient/patient').then((m) => m.PatientPage),
+          },
+          ...MEDECIN_SANTE_ROUTES,
+          ...DOSSIER_ROUTES,
           {
             path: '**',
             title: 'Page introuvable' + SUFFIX,
@@ -237,27 +183,6 @@ export const routes: Routes = [
             loadComponent: () => import('./features/coaching/coach-dashboard').then((m) => m.CoachDashboardPage),
           },
           ...COACHING_ROUTES,
-          {
-            path: 'nutrition/plans',
-            title: 'Plans nutritionnels' + SUFFIX,
-            data: { mode: 'coach' },
-            loadComponent: () => import('./features/nutrition/plans/plans-page').then((m) => m.PlansPage),
-          },
-          {
-            path: 'nutrition',
-            title: 'Nutritionnistes' + SUFFIX,
-            data: {
-              heading: 'Nutritionnistes',
-              subtitle: 'Les nutritionnistes de la plateforme, à contacter pour vos patients.',
-              role: 'NUTRITIONNISTE',
-              areaLabel: 'Coach',
-              icon: 'leaf',
-              accent: 'var(--mod-nutrition)',
-              singular: 'nutritionniste',
-              plural: 'nutritionnistes',
-            },
-            loadComponent: () => import('./features/professionnels/professionnels-page').then((m) => m.ProfessionnelsPage),
-          },
           {
             path: 'annuaire',
             title: 'Coachs sportifs' + SUFFIX,

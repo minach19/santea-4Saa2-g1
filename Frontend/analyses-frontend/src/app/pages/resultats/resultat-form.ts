@@ -3,7 +3,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { Analyse, ResultatAnalyse, UserProfile } from '../../core/api/models';
+import { User } from '../../core/api/user.models';
 import { ResultatApi } from '../../core/api/resultat.api';
+import { MesPatientsApi } from '../../core/api/mes-patients.api';
 import { UserApi } from '../../core/api/user.api';
 import { ApiError } from '../../core/http/api-error';
 import { toIsoDate, initials } from '../../core/util/dates';
@@ -44,8 +46,11 @@ type Lookup =
         <div class="field">
           <label for="rf-user">N° du patient *</label>
           <input id="rf-user" class="input num" type="number" min="1" step="1" inputmode="numeric" formControlName="userId"
-                 placeholder="Ex. 1" [class.invalid]="invalid(form.controls.userId)" [attr.aria-invalid]="invalid(form.controls.userId)"
+                 placeholder="Choisir parmi vos patients" list="rf-patients" [class.invalid]="invalid(form.controls.userId)" [attr.aria-invalid]="invalid(form.controls.userId)"
                  aria-describedby="rf-user-hint" />
+          <datalist id="rf-patients">
+            @for (p of patients(); track p.id) { <option [value]="p.id">{{ p.prenom }} {{ p.nom }}</option> }
+          </datalist>
           <div id="rf-user-hint" class="lookup" aria-live="polite">
             @switch (lookup().state) {
               @case ('loading') { <span class="muted">Recherche du patient…</span> }
@@ -55,7 +60,7 @@ type Lookup =
                   <span><strong>{{ name() }}</strong> <span class="muted">· {{ role() }}</span></span>
                 </span>
               }
-              @case ('notfound') { <span class="notfound"><app-icon name="alert" size="sm" /> Patient introuvable</span> }
+              @case ('notfound') { <span class="notfound"><app-icon name="alert" size="sm" /> Ce patient n’est pas dans votre liste</span> }
               @case ('unavailable') { <span class="muted">Vérification indisponible : l'identifiant sera validé à l'enregistrement.</span> }
             }
           </div>
@@ -80,7 +85,7 @@ type Lookup =
 
         <div class="field">
           <label for="rf-com">Commentaire</label>
-          <textarea id="rf-com" class="textarea" formControlName="commentaire" placeholder="Observation du biologiste (facultatif)"></textarea>
+          <textarea id="rf-com" class="textarea" formControlName="commentaire" placeholder="Votre observation (facultatif)"></textarea>
         </div>
 
         <div class="form-actions">
@@ -115,6 +120,9 @@ export class ResultatFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly mesPatients = inject(MesPatientsApi);
+  protected readonly patients = signal<User[]>([]);
+
   protected readonly saving = signal(false);
   protected readonly formError = signal('');
   protected readonly lookup = signal<Lookup>({ state: 'idle' });
@@ -137,10 +145,11 @@ export class ResultatFormComponent implements OnInit {
         switchMap((id) => {
           if (id == null || !Number.isInteger(id) || id < 1) return of<Lookup>({ state: 'idle' });
           this.lookup.set({ state: 'loading' });
-          return this.userApi.get(id).pipe(
+          const user$ = this.resultat() ? this.userApi.get(id) : this.mesPatients.get(id);
+          return user$.pipe(
             map((user): Lookup => ({ state: 'found', user })),
-            // 404 = introuvable ; toute autre erreur = on dégrade en silence (le backend valide à l'enregistrement)
-            catchError((e: ApiError) => of<Lookup>({ state: e.status === 404 ? 'notfound' : 'unavailable' })),
+            // 404 = introuvable, 403 = suivi par un autre médecin ; toute autre erreur = on dégrade en silence (le backend valide à l'enregistrement)
+            catchError((e: ApiError) => of<Lookup>({ state: e.status === 404 || e.status === 403 ? 'notfound' : 'unavailable' })),
           );
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -157,6 +166,7 @@ export class ResultatFormComponent implements OnInit {
       this.form.controls.userId.disable();
       this.ids.next(r.userId);
     } else {
+      this.mesPatients.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (l) => this.patients.set(l), error: () => undefined });
       const u = this.presetUserId();
       const a = this.presetAnalyseId();
       if (a != null) this.form.controls.analyseId.setValue(a);

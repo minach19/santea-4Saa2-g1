@@ -31,7 +31,7 @@ public class ResultatAnalyseController {
     public List<ResultatAnalyseResponse> lister(@RequestParam(required = false) Long userId,
                                                 @RequestParam(required = false) Long analyseId) {
         acces.lireResultats(userId);
-        return service.lister(userId, analyseId);
+        return acces.visibles(service.lister(userId, analyseId));
     }
 
     @GetMapping("/{id}")
@@ -42,6 +42,7 @@ public class ResultatAnalyseController {
 
     @PostMapping
     public ResponseEntity<ResultatAnalyseResponse> creer(@Valid @RequestBody ResultatAnalyseRequest req) {
+        acces.gererPatient(req.userId());
         ResultatAnalyseResponse creee = service.creer(req);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(creee.id()).toUri();
@@ -51,11 +52,13 @@ public class ResultatAnalyseController {
     @PutMapping("/{id}")
     public ResultatAnalyseResponse modifier(@PathVariable Long id,
                                             @Valid @RequestBody ResultatAnalyseUpdateRequest req) {
+        acces.gererPatient(service.patientDuResultat(id));
         return service.modifier(id, req);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        acces.gererPatient(service.patientDuResultat(id));
         service.supprimer(id);
         return ResponseEntity.noContent().build();
     }

@@ -71,12 +71,15 @@ class AccesTest {
     }
 
     @Test
-    void leCoachLitEtLAdministrationPeutTout() {
+    void leCoachLitEtLAdministrationNAccedeARien() {
         connecter("COACH", 30);
         assertDoesNotThrow(() -> acces.lirePlan(3L));
         refuse(() -> acces.modifierPlan(3L));
         connecter("ADMIN", 1);
-        assertDoesNotThrow(() -> { acces.modifierPlan(3L); acces.ecrirePour(13L, 20L); acces.lireNutritionniste(20L); });
+        refuse(() -> acces.lirePlan(3L));
+        refuse(() -> acces.lirePatient(13L));
+        refuse(() -> acces.modifierPlan(3L));
+        refuse(() -> acces.ecrirePour(13L, 20L));
     }
 
     @Test

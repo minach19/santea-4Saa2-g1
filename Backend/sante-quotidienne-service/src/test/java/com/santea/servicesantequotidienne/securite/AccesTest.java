@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -61,11 +62,22 @@ class AccesTest {
 
     @Test
     void lesSoignantsLisentSansModifier() {
-        for (String role : List.of("MEDECIN", "NUTRITIONNISTE", "ADMIN")) {
+        when(utilisateurs.patientsDuMedecin("jeton")).thenReturn(Set.of(13L));
+        for (String role : List.of("MEDECIN", "NUTRITIONNISTE")) {
             connecter(role, 2);
             assertDoesNotThrow(() -> acces.lire(13L));
             refuse(() -> acces.saJournee(5L));
         }
+    }
+
+    @Test
+    void leMedecinNeLitQueSesPatientsEtLAdministrationPersonne() {
+        when(utilisateurs.patientsDuMedecin("jeton")).thenReturn(Set.of(11L));
+        connecter("MEDECIN", 2);
+        assertDoesNotThrow(() -> acces.lire(11L));
+        refuse(() -> acces.lire(13L));
+        connecter("ADMIN", 1);
+        refuse(() -> acces.lire(13L));
     }
 
     @Test

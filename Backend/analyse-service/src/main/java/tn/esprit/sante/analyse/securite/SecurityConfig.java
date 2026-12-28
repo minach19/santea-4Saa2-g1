@@ -32,12 +32,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/actuator/**", "/error", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        // Resultats : lus par le patient, les medecins et l'administration, ecrits par l'administration
-                        .requestMatchers(HttpMethod.GET, "/api/analyses/*/resultats-analyses").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/resultats-analyses/**").hasAnyRole("PATIENT", "MEDECIN", "ADMIN")
-                        // Catalogue commun d'analyses : lu par tous les comptes
-                        .requestMatchers(HttpMethod.GET, "/api/analyses/**").authenticated()
-                        .requestMatchers("/api/analyses/**", "/api/resultats-analyses/**").hasRole("ADMIN")
+                        // Resultats : lus par le patient et ses medecins, ecrits par ses medecins
+                        .requestMatchers(HttpMethod.GET, "/api/analyses/*/resultats-analyses").hasRole("MEDECIN")
+                        .requestMatchers(HttpMethod.GET, "/api/resultats-analyses/**").hasAnyRole("PATIENT", "MEDECIN")
+                        // Catalogue commun d'analyses : lu par les patients, tenu par les medecins
+                        .requestMatchers(HttpMethod.GET, "/api/analyses/**").hasAnyRole("PATIENT", "MEDECIN")
+                        .requestMatchers("/api/analyses/**", "/api/resultats-analyses/**").hasRole("MEDECIN")
                         // Toujours limites a l'utilisateur connecte, par leurs controleurs
                         .requestMatchers("/api/notifications/**", "/api/bilans/**").authenticated()
                         .anyRequest().denyAll())

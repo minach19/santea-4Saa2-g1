@@ -20,7 +20,7 @@
                 <dt>Patient</dt>
                 <dd>
                   {{ dir.name(r.patientId) }}
-                  @if (isAdmin()) { · <a [routerLink]="['/admin/patients', r.patientId]">Dossier</a> · <a [routerLink]="[base()]" [queryParams]="{ patient: r.patientId }">Ses rendez-vous</a> }
+                  · <a [routerLink]="['/medecin/dossier', r.patientId]">Dossier</a> · <a [routerLink]="[base()]" [queryParams]="{ patient: r.patientId }">Ses rendez-vous</a>
                 </dd>
               </div>
               <div>

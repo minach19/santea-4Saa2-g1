@@ -1,5 +1,5 @@
 <div class="page">
-  <a class="crumb" routerLink="/admin/resultats"><app-icon name="arrow-left" size="sm" /> Tous les résultats</a>
+  <a class="crumb" routerLink="/medecin/resultats"><app-icon name="arrow-left" size="sm" /> Tous les résultats</a>
 
   @switch (state()) {
     @case ('loading') {
@@ -67,7 +67,7 @@
                 @for (r of g.items.slice().reverse(); track r.id) {
                   <li>
                     <span class="dot" aria-hidden="true"></span>
-                    <a [routerLink]="['/admin/resultats', r.id]">
+                    <a [routerLink]="['/medecin/resultats', r.id]">
                       <span class="d num">{{ r.dateResultat | date: 'dd/MM/yyyy' }}</span>
                       <span class="v num">{{ r.valeur | number: '1.0-3' }} <small>{{ g.analyse.unite }}</small></span>
                       @if (r.commentaire) { <span class="c muted">{{ r.commentaire }}</span> }

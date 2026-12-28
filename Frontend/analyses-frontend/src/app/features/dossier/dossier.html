@@ -1,6 +1,6 @@
 <div class="page" style="--acc: var(--mod-users)">
   <app-page-header title="Dossier patient" subtitle="Vue d’ensemble d’un patient : profil, analyses, rendez-vous et santé quotidienne."
-    [crumbs]="[{ label: isAdmin() ? 'Administration' : 'Médecin' }, { label: 'Dossier patient' }]" />
+    [crumbs]="[{ label: 'Médecin' }, { label: 'Dossier patient' }]" />
 
   <form novalidate class="toolbar" role="search" aria-label="Rechercher un patient" (submit)="$event.preventDefault(); search(q.value)">
     <div class="field grow">
@@ -13,23 +13,18 @@
   @if (matches().length) {
     <ul class="card" style="list-style:none;margin:0 0 var(--s3);padding:var(--s1);display:grid;gap:4px" aria-label="Patients trouvés">
       @for (m of matches(); track m.id) {
-        <li><a class="btn btn-ghost" style="width:100%;justify-content:flex-start" [routerLink]="[base(), 'dossier', m.id]">{{ m.prenom }} {{ m.nom }} · n° {{ m.id }}</a></li>
+        <li><a class="btn btn-ghost" style="width:100%;justify-content:flex-start" [routerLink]="['/medecin/dossier', m.id]">{{ m.prenom }} {{ m.nom }} · n° {{ m.id }}</a></li>
       }
     </ul>
   }
 
-  @if (patientId() === null && !isAdmin()) {
+  @if (patientId() === null) {
     <app-mes-patients />
-  } @else if (patientId() === null) {
-    <app-empty-state art="search" title="Choisissez un patient" message="Saisissez son numéro, ou une partie de son nom, pour ouvrir son dossier." />
   } @else {
     @switch (patient.status()) {
-      @case ('error') { <app-error-state [error]="patient.error()" title="Patient introuvable" (retry)="search(q.value)" /> }
+      @case ('error') { <app-error-state [error]="patient.error()" title="Dossier inaccessible" (retry)="search(q.value)" /> }
       @case ('ready') {
         @if (patient.data(); as p) {
-          @if (!isPatient()) {
-            <app-empty-state art="search" title="Ce n’est pas un patient" [message]="'Le compte n° ' + p.id + ' est un compte « ' + roleLabel(p.role) + ' ».'" />
-          } @else {
             <div class="card" style="display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s3)">
               <span class="avatar lg" aria-hidden="true">{{ p.prenom.charAt(0) }}{{ p.nom.charAt(0) }}</span>
               <div style="flex:1;min-width:200px">
@@ -37,7 +32,7 @@
                 <p class="muted">Patient n° {{ p.id }} · {{ p.email }}</p>
               </div>
               <span class="badge" [class]="'badge ' + statutClass(p.statut)">{{ statutLabel(p.statut) }}</span>
-              @if (isAdmin()) { <a class="btn btn-ghost btn-sm" [routerLink]="['/admin/patients', p.id]">Dossier analyses</a> }
+              <a class="btn btn-ghost btn-sm" [routerLink]="['/medecin/patients', p.id]">Ses analyses</a>
             </div>
 
             <div class="grid cols-4 stagger" style="margin-bottom:var(--s3)">
@@ -101,7 +96,7 @@
                               @for (r of results.data(); track r.id) {
                                 <tr>
                                   <td data-label="Date" class="num">{{ formatDate(r.dateResultat) }}</td>
-                                  <td data-label="Analyse">@if (isAdmin()) { <a class="row-link" [routerLink]="['/admin/resultats', r.id]">{{ r.analyse.nom }}</a> } @else { {{ r.analyse.nom }} }</td>
+                                  <td data-label="Analyse"><a class="row-link" [routerLink]="['/medecin/resultats', r.id]">{{ r.analyse.nom }}</a></td>
                                   <td data-label="Valeur" class="num">{{ r.valeur | number: '1.0-2' }} {{ r.analyse.unite }}</td>
                                   <td data-label="Commentaire">{{ r.commentaire || '—' }}</td>
                                 </tr>
@@ -127,7 +122,7 @@
                             <tbody>
                               @for (r of rdvList(); track r.id) {
                                 <tr>
-                                  <td data-label="Date et heure" class="num"><a class="row-link" [routerLink]="[base(), 'rendez-vous', r.id]">{{ formatDate(r.dateRendezVous) }} · {{ r.heureDebut }}</a></td>
+                                  <td data-label="Date et heure" class="num"><a class="row-link" [routerLink]="['/medecin/rendez-vous', r.id]">{{ formatDate(r.dateRendezVous) }} · {{ r.heureDebut }}</a></td>
                                   <td data-label="Médecin">{{ dir.name(r.doctorId) }}</td>
                                   <td data-label="Motif">{{ r.motif }}</td>
                                   <td data-label="Statut"><app-rdv-status [status]="r.status" /></td>
@@ -158,7 +153,6 @@
                 }
               }
             </div>
-          }
         }
       }
       @default { <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:120px"></div></div> }

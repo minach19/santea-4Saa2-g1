@@ -1,15 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AnalyseApi } from '../../core/api/analyse.api';
 import { AppointmentApi } from '../../core/api/appointment.api';
-import { EurekaApi, RegisteredService } from '../../core/api/eureka.api';
-import { Analyse, ResultatAnalyse } from '../../core/api/models';
 import { RendezVous } from '../../core/api/rdv.models';
-import { ResultatApi } from '../../core/api/resultat.api';
 import { UserApi } from '../../core/api/user.api';
-import { StatistiquesUsers } from '../../core/api/user.models';
+import { Role, StatistiquesUsers } from '../../core/api/user.models';
 import { AuthSession } from '../../core/session/auth-session';
 import { toIsoDate, formatDateFr } from '../../core/util/dates';
+import { roleLabel } from '../../core/util/labels';
 import { IconComponent } from '../../shared/ui/icon';
 import { PageHeaderComponent } from '../../shared/ui/page-header';
 import { StatCardComponent } from '../../shared/ui/stat-card';
@@ -19,11 +16,10 @@ import { UserDirectory } from '../rendezvous/data/user-directory';
 import { RdvStatusComponent } from '../rendezvous/ui/rdv-status';
 
 const NEXT_COUNT = 6;
+const ROLES: readonly Role[] = ['PATIENT', 'MEDECIN', 'NUTRITIONNISTE', 'COACH', 'PHARMACIEN', 'ADMIN'];
 
 /**
- * Tableau de bord du personnel : indicateurs de plusieurs modules calculés côté client.
- * Médecin : ses rendez-vous. Administration : utilisateurs, analyses, résultats, rendez-vous et services Eureka.
- * Chaque source se charge seule : un service arrêté n'efface pas les autres indicateurs.
+ * Tableau de bord du personnel. Médecin : ses rendez-vous. Administration : les utilisateurs seulement.
  */
 @Component({
   selector: 'app-staff-dashboard',
@@ -37,21 +33,15 @@ export class StaffDashboardPage {
 
   private readonly session = inject(AuthSession);
   private readonly appointments = inject(AppointmentApi);
-  private readonly analyseApi = inject(AnalyseApi);
-  private readonly resultatApi = inject(ResultatApi);
   private readonly users = inject(UserApi);
-  private readonly eureka = inject(EurekaApi);
   protected readonly dir = inject(UserDirectory);
 
   protected readonly rdvs = new SectionState<RendezVous[]>();
-  protected readonly analyses = new SectionState<Analyse[]>();
-  protected readonly results = new SectionState<ResultatAnalyse[]>();
   protected readonly stats = new SectionState<StatistiquesUsers>();
-  protected readonly services = new SectionState<RegisteredService[]>();
   protected readonly formatDate = formatDateFr;
 
   protected readonly isAdmin = computed(() => this.area() === 'admin');
-  protected readonly base = computed(() => `/${this.area()}`);
+  protected readonly roles = computed(() => ROLES.map((r) => ({ label: roleLabel(r), count: this.stats.data()?.parRole[r] ?? 0 })));
   protected readonly firstName = computed(() => this.session.user()?.prenom ?? '');
 
   protected readonly counts = computed(() => {
@@ -66,7 +56,6 @@ export class StaffDashboardPage {
     };
   });
   protected readonly next = computed(() => (this.rdvs.data() ?? []).filter((r) => isUpcoming(r)).sort(compareStart).slice(0, NEXT_COUNT));
-  protected readonly servicesUp = computed(() => (this.services.data() ?? []).filter((s) => s.status === 'UP').length);
 
   constructor() {
     effect(() => {
@@ -74,11 +63,7 @@ export class StaffDashboardPage {
       if (this.area() === 'medecin') {
         if (user) this.rdvs.load(this.appointments.byDoctor(user.id));
       } else {
-        this.rdvs.load(this.appointments.list());
-        this.analyses.load(this.analyseApi.list());
-        this.results.load(this.resultatApi.list());
         this.stats.load(this.users.statistics());
-        this.services.load(this.eureka.services());
       }
     });
     effect(() => this.dir.ensure(this.next().map((r) => r.patientId)));

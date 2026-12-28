@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AREA_MODULES, Area } from '../../core/nav/areas';
 import { NavState } from '../../core/nav/nav-state';
+import { MesPatientsApi } from '../../core/api/mes-patients.api';
 import { UserApi } from '../../core/api/user.api';
 import { User } from '../../core/api/user.models';
 import { PaletteService } from '../../core/ui/palette.service';
@@ -36,7 +37,7 @@ function normalize(s: string): string {
 
 /**
  * Palette de commandes (Ctrl+K ou ⌘K) : saute vers n'importe quelle page de la zone courante et, pour le personnel,
- * ouvre un patient par son numéro ou son nom (GET /api/users/recherche, ouvert).
+ * ouvre une fiche par son numéro ou son nom : ses patients pour un médecin, tous les comptes pour l'administration.
  */
 @Component({
   selector: 'app-command-palette',
@@ -90,6 +91,7 @@ export class CommandPaletteComponent {
   private readonly router = inject(Router);
   private readonly nav = inject(NavState);
   private readonly users = inject(UserApi);
+  private readonly mesPatients = inject(MesPatientsApi);
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
 
   protected readonly query = signal('');
@@ -110,15 +112,23 @@ export class CommandPaletteComponent {
     );
   });
 
-  /** Patients correspondant à la saisie (numéro ou nom) : réservé au personnel. */
+  /** Comptes correspondant à la saisie (numéro ou nom) : ses patients pour un médecin, tous pour l'administration. */
   private readonly lookup$ = new Subject<string>();
   private readonly found = toSignal(
     this.lookup$.pipe(
       debounceTime(250),
       distinctUntilChanged(),
       switchMap((q) => {
-        if (q.length < 2) return of<User[]>([]);
-        return (/^\d+$/.test(q) ? this.users.getFull(Number(q)).pipe(switchMap((u) => of([u]))) : this.users.search(q)).pipe(catchError(() => of<User[]>([])));
+        const area = this.area();
+        const numero = /^\d+$/.test(q);
+        if ((q.length < 2 && !numero) || (area !== 'admin' && area !== 'medecin')) return of<User[]>([]);
+        if (area === 'medecin') {
+          return this.mesPatients.list().pipe(
+            map((l) => l.filter((u) => (numero ? String(u.id) === q : normalize(`${u.prenom} ${u.nom} ${u.prenom}`).includes(normalize(q))))),
+            catchError(() => of<User[]>([])),
+          );
+        }
+        return (numero ? this.users.getFull(Number(q)).pipe(switchMap((u) => of([u]))) : this.users.search(q)).pipe(catchError(() => of<User[]>([])));
       }),
     ),
     { initialValue: [] as User[] },
@@ -126,23 +136,22 @@ export class CommandPaletteComponent {
 
   private readonly patientCommands = computed<Command[]>(() => {
     const area = this.area();
-    if (area !== 'admin' && area !== 'medecin') return [];
-    const q = this.query().trim();
-    const patients = this.found().filter((u) => u.role === 'PATIENT');
-    const withNumber: Command[] = patients.flatMap((p) => {
+    if (area === 'admin') {
+      return this.found().map((u) => (
+        { id: `user-${u.id}`, label: `Fiche de ${u.prenom} ${u.nom} (n° ${u.id})`, group: 'Utilisateur', icon: 'user', link: ['/admin/utilisateurs', String(u.id)] }
+      ));
+    }
+    if (area !== 'medecin') return [];
+    return this.found().flatMap((p): Command[] => {
       const who = `${p.prenom} ${p.nom} (n° ${p.id})`;
-      const cmds: Command[] = [
-        { id: `dossier-${p.id}`, label: `Dossier de ${who}`, group: 'Patient', icon: 'activity', link: [`/${area}`, 'dossier', String(p.id)] },
-        { id: `sante-${p.id}`, label: `Santé quotidienne de ${who}`, group: 'Patient', icon: 'heart', link: [`/${area}/sante`], query: { patient: String(p.id) } },
-        { id: `rdv-${p.id}`, label: `Rendez-vous de ${who}`, group: 'Patient', icon: 'calendar', link: [`/${area}/rendez-vous`], query: { patient: String(p.id) } },
+      const query = { patient: String(p.id) };
+      return [
+        { id: `dossier-${p.id}`, label: `Dossier de ${who}`, group: 'Patient', icon: 'activity', link: ['/medecin/dossier', String(p.id)] },
+        { id: `sante-${p.id}`, label: `Santé quotidienne de ${who}`, group: 'Patient', icon: 'heart', link: ['/medecin/sante'], query },
+        { id: `analyses-${p.id}`, label: `Analyses de ${who}`, group: 'Patient', icon: 'flask', link: ['/medecin/patients', String(p.id)] },
+        { id: `rdv-${p.id}`, label: `Rendez-vous de ${who}`, group: 'Patient', icon: 'calendar', link: ['/medecin/rendez-vous'], query },
       ];
-      if (area === 'admin') cmds.push({ id: `user-${p.id}`, label: `Fiche utilisateur de ${who}`, group: 'Patient', icon: 'user', link: ['/admin/utilisateurs', String(p.id)] });
-      return cmds;
     });
-    // Numéro saisi mais compte introuvable ou non patient : on propose quand même d'ouvrir le dossier par numéro
-    return withNumber.length || !/^\d+$/.test(q) ? withNumber : [
-      { id: `dossier-${q}`, label: `Ouvrir le dossier du patient n° ${q}`, group: 'Patient', icon: 'activity', link: [`/${area}`, 'dossier', q] },
-    ];
   });
 
   protected readonly results = computed<Command[]>(() => {

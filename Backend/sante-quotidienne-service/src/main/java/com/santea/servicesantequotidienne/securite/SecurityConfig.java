@@ -32,11 +32,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/error").permitAll()
-                        // Catalogue commun de symptomes : lu par tous les comptes, modifie par l'administration
+                        // Catalogue commun de symptomes : lu par tous les comptes, tenu par les medecins
                         .requestMatchers(HttpMethod.GET, "/api/symptomes/**").authenticated()
-                        .requestMatchers("/api/symptomes/**").hasRole("ADMIN")
+                        .requestMatchers("/api/symptomes/**").hasRole("MEDECIN")
                         // Suivi d'un patient : lu par lui et par ses soignants, ecrit par lui seul
-                        .requestMatchers(HttpMethod.GET, "/api/journees/user/**").hasAnyRole("PATIENT", "MEDECIN", "NUTRITIONNISTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/journees/user/**").hasAnyRole("PATIENT", "MEDECIN", "NUTRITIONNISTE")
                         .requestMatchers("/api/journees/**", "/api/symptomes-quotidiens/**").hasRole("PATIENT")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(SecurityConfig::rolesDuRealm)));

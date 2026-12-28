@@ -26,9 +26,12 @@ public class Acces {
         this.symptomes = symptomes;
     }
 
-    /** Les soignants lisent tous les suivis ; un patient, seulement le sien. */
+    /** Un medecin lit le suivi de ses patients, un nutritionniste tous les suivis, un patient seulement le sien. */
     public void lire(Long patientId) {
-        if (!a("MEDECIN") && !a("NUTRITIONNISTE") && !a("ADMIN")) soi(patientId);
+        if (a("NUTRITIONNISTE")) return;
+        if (!a("MEDECIN")) soi(patientId);
+        else if (!utilisateurs.patientsDuMedecin(connexion().getToken().getTokenValue()).contains(patientId))
+            throw new AccessDeniedException("Ce patient n'est pas suivi par ce medecin");
     }
 
     public void soi(Long patientId) {

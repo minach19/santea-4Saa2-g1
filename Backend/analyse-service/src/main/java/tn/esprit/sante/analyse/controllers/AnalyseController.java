@@ -8,6 +8,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.sante.analyse.dto.AnalyseRequest;
 import tn.esprit.sante.analyse.dto.ResultatAnalyseResponse;
 import tn.esprit.sante.analyse.entities.Analyse;
+import tn.esprit.sante.analyse.securite.Acces;
 import tn.esprit.sante.analyse.services.AnalyseService;
 import tn.esprit.sante.analyse.services.ResultatAnalyseService;
 
@@ -21,10 +22,12 @@ public class AnalyseController {
 
     private final AnalyseService service;
     private final ResultatAnalyseService resultatService;
+    private final Acces acces;
 
-    public AnalyseController(AnalyseService service, ResultatAnalyseService resultatService) {
+    public AnalyseController(AnalyseService service, ResultatAnalyseService resultatService, Acces acces) {
         this.service = service;
         this.resultatService = resultatService;
+        this.acces = acces;
     }
 
     @GetMapping
@@ -54,6 +57,6 @@ public class AnalyseController {
 
     @GetMapping("/{id}/resultats-analyses")
     public List<ResultatAnalyseResponse> resultats(@PathVariable Long id) {
-        return resultatService.listerParAnalyse(id);
+        return acces.visibles(resultatService.listerParAnalyse(id));
     }
 }

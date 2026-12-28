@@ -1,5 +1,5 @@
 <div class="page">
-  <a class="crumb" routerLink="/admin/resultats"><app-icon name="arrow-left" size="sm" /> Tous les résultats</a>
+  <a class="crumb" routerLink="/medecin/resultats"><app-icon name="arrow-left" size="sm" /> Tous les résultats</a>
 
   @switch (state()) {
     @case ('loading') {
@@ -60,7 +60,7 @@
                 </div>
               </div>
             }
-            <a class="btn btn-ghost" [routerLink]="['/admin/patients', d.userId]"><app-icon name="activity" size="sm" /> Dossier du patient</a>
+            <a class="btn btn-ghost" [routerLink]="['/medecin/patients', d.userId]"><app-icon name="activity" size="sm" /> Dossier du patient</a>
           </section>
         </div>
 

@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FichePatient, SuiviApi } from '../../core/api/suivi.api';
+import { MesPatientsApi } from '../../core/api/mes-patients.api';
+import { User } from '../../core/api/user.models';
 import { EmptyStateComponent } from '../../shared/ui/empty-state';
 import { ErrorStateComponent } from '../../shared/ui/error-state';
 import { IconComponent } from '../../shared/ui/icon';
 import { SectionState } from './data/section-state';
 
-/** Patients dont le médecin connecté est le médecin traitant. */
+/** Patients du médecin connecté : rendez-vous avec lui, ou associés par l'administration. Ouvre le dossier ou le suivi de santé. */
 @Component({
   selector: 'app-mes-patients',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,7 +21,7 @@ import { SectionState } from './data/section-state';
           @if (list.data()?.length) {
             <ul class="stagger">
               @for (p of list.data(); track p.id) {
-                <li><a class="card" [routerLink]="['/medecin/dossier', p.id]">
+                <li><a class="card" [routerLink]="page() === 'sante' ? ['/medecin/sante'] : ['/medecin/dossier', p.id]" [queryParams]="page() === 'sante' ? { patient: p.id } : null">
                   <span class="avatar" aria-hidden="true">{{ p.prenom.charAt(0) }}{{ p.nom.charAt(0) }}</span>
                   <span class="nm"><strong>{{ p.prenom }} {{ p.nom }}</strong><small class="muted">{{ p.telephone || p.email }}</small></span>
                   <app-icon name="chevron-right" size="sm" />
@@ -28,7 +29,7 @@ import { SectionState } from './data/section-state';
               }
             </ul>
           } @else {
-            <app-empty-state art="search" title="Aucun patient attitré" message="L’administration vous associe vos patients. Vous pouvez déjà chercher un dossier ci-dessus." />
+            <app-empty-state art="search" title="Aucun patient pour le moment" message="Un patient apparaît ici dès qu’il prend rendez-vous avec vous, ou quand l’administration vous l’associe." />
           }
         }
         @default { <div class="card" aria-busy="true" aria-label="Chargement"><div class="skeleton" style="height:90px"></div></div> }
@@ -44,8 +45,9 @@ import { SectionState } from './data/section-state';
   `,
 })
 export class MesPatientsComponent {
-  private readonly api = inject(SuiviApi);
-  protected readonly list = new SectionState<FichePatient[]>();
+  readonly page = input<'dossier' | 'sante'>('dossier');
+  private readonly api = inject(MesPatientsApi);
+  protected readonly list = new SectionState<User[]>();
   constructor() { this.load(); }
-  protected load(): void { this.list.load(this.api.mesPatients()); }
+  protected load(): void { this.list.load(this.api.list()); }
 }

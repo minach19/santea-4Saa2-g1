@@ -1,14 +1,10 @@
 import { Routes } from '@angular/router';
 
-const SUFFIX = ' · SANTÉA Dossier patient';
+const loadComponent = () => import('./dossier').then((m) => m.DossierPage);
+const title = 'Dossier patient · SANTÉA Dossier patient';
 
-/** Routes du dossier patient 360° (administration et médecin) : `/dossier` propose la recherche, `/dossier/:id` ouvre un patient. */
-export function dossierRoutes(area: 'admin' | 'medecin'): Routes {
-  const route = (path: string) => ({
-    path,
-    title: 'Dossier patient' + SUFFIX,
-    data: { area },
-    loadComponent: () => import('./dossier').then((m) => m.DossierPage),
-  });
-  return [route('dossier'), route('dossier/:id')];
-}
+/** Routes du dossier patient 360° (médecin) : `/dossier` liste ses patients, `/dossier/:id` en ouvre un. */
+export const DOSSIER_ROUTES: Routes = [
+  { path: 'dossier', title, loadComponent },
+  { path: 'dossier/:id', title, loadComponent },
+];

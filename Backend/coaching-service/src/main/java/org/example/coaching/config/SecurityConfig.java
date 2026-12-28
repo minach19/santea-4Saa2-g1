@@ -33,7 +33,7 @@ import java.util.Map;
  * <ul>
  *   <li>Authentification : signature (cles publiques du realm), emetteur et expiration verifies par
  *       Spring Security a partir de spring.security.oauth2.resourceserver.jwt.issuer-uri.</li>
- *   <li>Autorisation : /api/coaching/** reserve aux roles de realm COACH et ADMIN
+ *   <li>Autorisation : /api/coaching/** reserve au role de realm COACH
  *       (claim realm_access.roles, comme dans User Service), sauf /mes-programmes, reserve au role PATIENT.</li>
  *   <li>Publics : /actuator/health et /actuator/info (supervision), requetes OPTIONS (CORS).</li>
  * </ul>
@@ -43,7 +43,6 @@ import java.util.Map;
 public class SecurityConfig {
 
     static final String ROLE_COACH = "COACH";
-    static final String ROLE_ADMIN = "ADMIN";
     static final String ROLE_NUTRITIONNISTE = "NUTRITIONNISTE";
     static final String ROLE_PATIENT = "PATIENT";
 
@@ -69,10 +68,10 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         // Lecture des objectifs sportifs d'un patient par Nutrition (nutritionniste connecte)
                         .requestMatchers(HttpMethod.GET, "/api/coaching/patients/*/objectifs")
-                                .hasAnyRole(ROLE_COACH, ROLE_ADMIN, ROLE_NUTRITIONNISTE)
+                                .hasAnyRole(ROLE_COACH, ROLE_NUTRITIONNISTE)
                         // Le patient lit seulement ses propres programmes
                         .requestMatchers(HttpMethod.GET, "/api/coaching/mes-programmes").hasRole(ROLE_PATIENT)
-                        .requestMatchers("/api/coaching/**").hasAnyRole(ROLE_COACH, ROLE_ADMIN)
+                        .requestMatchers("/api/coaching/**").hasRole(ROLE_COACH)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesDuRealm()))
@@ -84,7 +83,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Roles de realm Keycloak (realm_access.roles) -> ROLE_COACH, ROLE_ADMIN... Les roles de client sont ignores. */
+    /** Roles de realm Keycloak (realm_access.roles) -> ROLE_COACH, ROLE_PATIENT... Les roles de client sont ignores. */
     static Converter<Jwt, AbstractAuthenticationToken> rolesDuRealm() {
         return jwt -> {
             Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");

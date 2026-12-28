@@ -47,17 +47,9 @@ nav ul { list-style: none; margin: 0; padding: 0; }
 .drop a:focus-visible, nav .row:focus-visible { outline-offset: -2px; }
 .sidebar :focus-visible { outline-color: #67E8F9; }
 
-.patient-jump { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .1); }
-.patient-jump label { font-size: .84rem; color: #B7D3DC; font-weight: 600; }
-.jump-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 8px; }
-.jump-row input { min-width: 0; width: 100%; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(7, 26, 36, .55); color: #fff; appearance: textfield; }
-.jump-row input::-webkit-inner-spin-button { appearance: none; margin: 0; }
-.jump-row input::placeholder { color: #9FBFCB; }
-.go { height: 42px; border-radius: 10px; border: 0; color: #04242A; background: linear-gradient(135deg, #2DD4BF, #67E8F9); display: grid; place-items: center; cursor: pointer; }
 
-/* Écrans bas : lignes plus serrées ; le dossier patient reste dans « Utilisateurs ». */
+/* Écrans bas : lignes plus serrées. */
 @media (max-height: 780px) { .sidebar { gap: 14px; padding: 16px 16px 12px; } .modules { gap: 2px; } .row { min-height: 40px; } .drop a { min-height: 34px; } }
-@media (max-height: 680px) { .patient-jump { display: none; } }
 @media (prefers-reduced-motion: reduce) { .row, .chev, .drop, .drop a { transition: none; } }
 
 /* ---------- Colonne principale ---------- */

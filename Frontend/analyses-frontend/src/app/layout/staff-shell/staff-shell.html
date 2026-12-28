@@ -33,16 +33,6 @@
         }
       </ul>
     </nav>
-
-    @if (area() === 'admin') {
-      <form novalidate class="patient-jump" (submit)="$event.preventDefault(); goPatient(pid)">
-        <label for="pid">Ouvrir un dossier patient</label>
-        <div class="jump-row">
-          <input #pid id="pid" type="number" min="1" inputmode="numeric" placeholder="N° patient" />
-          <button type="submit" class="go" aria-label="Ouvrir le dossier du patient"><app-icon name="chevron-right" size="sm" /></button>
-        </div>
-      </form>
-    }
   </aside>
 
   @if (navOpen()) { <div class="backdrop" (click)="navOpen.set(false)"></div> }

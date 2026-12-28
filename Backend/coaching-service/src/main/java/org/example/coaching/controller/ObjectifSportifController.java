@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Communication synchrone Nutrition -> Coaching : objectifs sportifs actuels d'un patient.
- * Ouvert aux roles COACH, ADMIN et NUTRITIONNISTE (voir SecurityConfig), en lecture seule.
+ * Ouvert aux roles COACH et NUTRITIONNISTE (voir SecurityConfig), en lecture seule.
  * 200 avec une liste eventuellement vide.
  */
 @RestController

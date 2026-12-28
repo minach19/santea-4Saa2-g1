@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 const SUFFIX = ' · SANTÉA Coaching';
 const formulaire = () => import('./programmes/programme-formulaire').then((m) => m.ProgrammeFormulaire);
 
-/** Pages Coaching sportif, montées sous /coach et sous /admin (liens internes : voir adresseProgrammes). */
+/** Pages Coaching sportif, montées sous /coach (liens internes : voir adresseProgrammes). */
 export const COACHING_ROUTES: Routes = [
   {
     path: 'programmes',

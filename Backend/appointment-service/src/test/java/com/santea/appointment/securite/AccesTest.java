@@ -1,6 +1,8 @@
 package com.santea.appointment.securite;
 
+import com.santea.appointment.client.SuiviClient;
 import com.santea.appointment.client.UserClient;
+import com.santea.appointment.dto.PatientSuivi;
 import com.santea.appointment.dto.ProfilConnecte;
 import com.santea.appointment.dto.RendezVousRequest;
 import com.santea.appointment.enums.StatusRendezVous;
@@ -19,6 +21,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -26,9 +29,10 @@ import static org.mockito.Mockito.*;
 class AccesTest {
 
     private final UserClient utilisateurs = mock(UserClient.class);
+    private final SuiviClient suivi = mock(SuiviClient.class);
     private final RendezVousRepository rendezVous = mock(RendezVousRepository.class);
     private final ConsultationRepository consultations = mock(ConsultationRepository.class);
-    private final Acces acces = new Acces(utilisateurs, rendezVous, consultations);
+    private final Acces acces = new Acces(utilisateurs, suivi, rendezVous, consultations);
     private final RendezVous rdv = rdv("r1", "13", StatusRendezVous.CONFIRMED);
 
     private static RendezVous rdv(String id, String patient, StatusRendezVous statut) {
@@ -55,6 +59,7 @@ class AccesTest {
         Consultation c = new Consultation();
         c.setRendezVousId("r1");
         when(rendezVous.findById("r1")).thenReturn(Optional.of(rdv));
+        when(rendezVous.findByDoctorId("20")).thenReturn(List.of(rdv, rdv("r9", "11", StatusRendezVous.CANCELLED)));
         when(consultations.findById("c1")).thenReturn(Optional.of(c));
     }
 
@@ -102,6 +107,30 @@ class AccesTest {
     }
 
     @Test
+    void leMedecinNAtteintQueSesPatients() {
+        connecter("MEDECIN", 20);
+        assertEquals(Set.of("13"), acces.mesPatients());
+        assertDoesNotThrow(() -> { acces.lire("r1"); acces.lirePatient("13"); acces.lireConsultation("c1"); });
+        refuse(() -> acces.lirePatient("11")); // rendez-vous annule
+        refuse(() -> acces.ecrirePour(demande("11", "20")));
+        connecter("MEDECIN", 21);
+        introuvable(() -> acces.lire("r1"));
+        refuse(() -> acces.lirePatient("13"));
+        assertThrows(ConsultationNotFoundException.class, () -> acces.lireConsultation("c1"));
+        // Associe par l'administration : le dossier s'ouvre, mais le rendez-vous reste gere par son medecin
+        when(suivi.mesPatients("Bearer jeton")).thenReturn(List.of(new PatientSuivi(13L)));
+        assertDoesNotThrow(() -> { acces.lire("r1"); acces.lirePatient("13"); acces.lireConsultation("c1"); acces.ecrirePour(demande("13", "21")); });
+        introuvable(() -> acces.gerer("r1"));
+    }
+
+    @Test
+    void sansLeServiceDesAssociationsLAgendaSuffit() {
+        connecter("MEDECIN", 20);
+        when(suivi.mesPatients("Bearer jeton")).thenThrow(mock(feign.FeignException.ServiceUnavailable.class));
+        assertEquals(Set.of("13"), acces.mesPatients());
+    }
+
+    @Test
     void lAgendaCacheLesAutresPatients() {
         List<RendezVous> agenda = List.of(rdv, rdv("r2", "11", StatusRendezVous.PENDING), rdv("r3", "11", StatusRendezVous.CANCELLED));
         connecter("PATIENT", 13);
@@ -130,9 +159,18 @@ class AccesTest {
     }
 
     @Test
-    void lAdministrationPeutToutEtLInconnuRien() {
+    void lAdministrationNAccedePasAuxRendezVous() {
         connecter("ADMIN", 1);
-        assertDoesNotThrow(() -> { acces.lire("r1"); acces.gerer("r1"); acces.lirePatient("13"); acces.ecrirePour(demande("13", "20")); });
+        introuvable(() -> acces.lire("r1"));
+        introuvable(() -> acces.gerer("r1"));
+        refuse(() -> acces.lirePatient("13"));
+        refuse(() -> acces.ecrirePour(demande("13", "20")));
+        assertThrows(ConsultationNotFoundException.class, () -> acces.lireConsultation("c1"));
+        assertTrue(acces.agenda("20", List.of(rdv)).stream().allMatch(r -> r.getPatientId() == null));
+    }
+
+    @Test
+    void unInconnuNAccedeARien() {
         connecter("PATIENT", 13);
         introuvable(() -> acces.lire("absent"));
         when(utilisateurs.moi("Bearer jeton")).thenReturn(new ProfilConnecte(13L, "SUSPENDU"));

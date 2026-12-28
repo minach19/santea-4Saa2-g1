@@ -12,14 +12,14 @@ import { PageHeaderComponent } from '../../../shared/ui/page-header';
 import { SanteStore } from '../data/sante-store';
 import { textOrNull } from '../data/sante-utils';
 
-/** Catalogue de symptômes proposé aux patients (administration) : liste, ajout, modification, suppression. */
+/** Catalogue de symptômes proposé aux patients, tenu par les médecins : liste, ajout, modification, suppression. */
 @Component({
-  selector: 'app-symptomes-admin',
+  selector: 'app-symptomes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, EmptyStateComponent, ErrorStateComponent, IconComponent, PageHeaderComponent],
-  templateUrl: './symptomes-admin.html',
+  templateUrl: './symptomes.html',
 })
-export class SymptomesAdminPage {
+export class SymptomesPage {
   private readonly api = inject(SanteQuotidienneApi);
   private readonly store = inject(SanteStore);
   private readonly confirm = inject(ConfirmService);
