@@ -115,7 +115,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [tests-backend, tests-modules, site]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40   # laisse la place a 3 essais de 6 minutes et a l'envoi
     permissions:
       contents: read
       packages: write
